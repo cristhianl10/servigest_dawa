@@ -72,7 +72,7 @@ corepack pnpm --filter @servigest/web build
 docker compose up --build
 ```
 
-Los servicios `db` y `api` están listos para usar. El servicio `web` requiere `apps/web/Dockerfile`, que todavía no está incluido en el repositorio; mientras tanto ejecute el frontend con `corepack pnpm dev:web`.
+Los tres servicios (`db`, `api` y `web`) quedan disponibles. El frontend se sirve en `http://localhost:8080` y nginx redirige `/api` hacia el contenedor `api`, por lo que no se requiere CORS ni configurar `VITE_API_URL` (por defecto `/api`). Para apuntar a otra API, use el argumento de build `VITE_API_URL`.
 
 ## Cuentas de demostración (solo desarrollo)
 
@@ -95,7 +95,6 @@ El backend y el frontend están implementados y verificados con typecheck, build
 - pruebas de componentes UI y de rendimiento (p95);
 - despliegue público y checklist de seguridad operativa;
 - envío real de correo para recuperación de contraseña;
-- evidencia manual de accesibilidad, manuales y video;
-- `Dockerfile` del frontend.
+- evidencia manual de accesibilidad, manuales y video.
 
 **Problema conocido:** el caso `TC-ADJ-02` falla en Windows porque `path.basename` trata `\` como separador de ruta; en Linux el resultado es `factura_rara.pdf`. La lógica es anterior a la refactorización a nombres en español.
