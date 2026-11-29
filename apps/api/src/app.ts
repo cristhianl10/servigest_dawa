@@ -1,6 +1,7 @@
 import express, { Express } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
 import { middlewareIdSolicitud } from './presentation/middlewares/request-id';
 import { registradorHttp } from './infrastructure/logging/http-logger.ts';
 import { middlewareManejadorErrores } from './presentation/middlewares/error-handler';
@@ -23,6 +24,9 @@ import {
 
 export function crearAplicacion(): Express {
   const app = express();
+
+  // Cabeceras de seguridad. CSP se desactiva porque Swagger UI carga recursos desde unpkg.
+  app.use(helmet({ contentSecurityPolicy: false }));
 
   // Configuración de CORS
   const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
