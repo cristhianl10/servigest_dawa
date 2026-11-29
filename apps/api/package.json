@@ -11,6 +11,7 @@
     "test": "vitest run && tsx --test tests/unit/*/*.node.test.ts",
     "test:unit": "vitest run",
     "test:node": "tsx --test tests/unit/*/*.node.test.ts",
+    "test:integration": "cross-env RUN_DB_TESTS=true vitest run tests/integration",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -41,6 +42,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^6.0.2",
     "@types/uuid": "^9.0.8",
+    "cross-env": "^10.1.0",
     "prisma": "^5.12.0",
     "supertest": "^6.3.4",
     "tsx": "^4.7.2",

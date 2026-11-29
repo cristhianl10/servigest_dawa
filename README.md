@@ -39,7 +39,9 @@ corepack pnpm --filter @servigest/api prisma:generate
 corepack pnpm --filter @servigest/api exec prisma migrate deploy
 ```
 
-La migración inicial está en `apps/api/prisma/migrations/`. El esquema y los datos seed SQL alternativos están en `database/`.
+La migración inicial está en `apps/api/prisma/migrations/`. El esquema y los datos seed SQL alternativos están en `database/`. Para cargarlos en una base vacía, ejecute `01-init-schema.sql` y luego `02-seed-data.sql` (el primero inserta roles y estados que la migración no incluye).
+
+Las pruebas de integración requieren `DATABASE_URL` y `JWT_SECRET` apuntando a una base de prueba; se ejecutan con `corepack pnpm --filter @servigest/api test:integration` y se omiten automáticamente en `test` normal. Las pruebas solo leen datos, pero conviene usar una base desechable para no depender del estado de la base de desarrollo.
 
 También puede levantar PostgreSQL con Docker:
 
@@ -63,6 +65,7 @@ La API expone `GET /api/health` y la documentación OpenAPI en `/api/docs`.
 ```bash
 corepack pnpm -r typecheck
 corepack pnpm --filter @servigest/api test
+corepack pnpm --filter @servigest/api test:integration
 corepack pnpm --filter @servigest/shared build
 corepack pnpm --filter @servigest/api build
 corepack pnpm --filter @servigest/web build
