@@ -5,10 +5,16 @@ import { RepositorioAutenticacionPrisma } from './auth.repository.ts';
 import { prisma } from '../../infrastructure/prisma/client.ts';
 import { autenticar } from '../../presentation/middlewares/auth.ts';
 import { limitadorInicioSesion } from '../../presentation/middlewares/rate-limit.ts';
+import { crearServicioCorreo } from '../../infrastructure/mail/mailer.ts';
 
 export function crearRutasAutenticacion(authService?: ServicioAutenticacion): Router {
   const router = Router();
-  const service = authService ?? new ServicioAutenticacion(new RepositorioAutenticacionPrisma(prisma));
+  const servicioCorreo = crearServicioCorreo();
+  const service =
+    authService ??
+    new ServicioAutenticacion(new RepositorioAutenticacionPrisma(prisma), {
+      alSolicitarRestablecimiento: (correo, token) => servicioCorreo.enviarRestablecimiento(correo, token),
+    });
   const controller = new ControladorAutenticacion(service);
 
   router.post('/login', limitadorInicioSesion, controller.iniciarSesion);

@@ -29,6 +29,8 @@ cp .env.example .env
 
 Ajuste `DATABASE_URL` y `JWT_SECRET` en `.env`. Los valores incluidos son **solo de desarrollo**.
 
+Para recuperación de contraseña configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`. Sin SMTP el endpoint sigue respondiendo `202` pero no envía correo; en desarrollo puede activar `LOG_RESET_LINK=true` para imprimir el enlace en los logs. Nunca habilite esa opción en producción.
+
 ### Base de datos
 
 ```bash
@@ -94,7 +96,7 @@ El backend y el frontend están implementados y verificados con typecheck, build
 - pruebas de integración contra PostgreSQL y cobertura ≥80 % en dominio/servicios;
 - pruebas de componentes UI y de rendimiento (p95);
 - despliegue público y checklist de seguridad operativa;
-- envío real de correo para recuperación de contraseña;
-- evidencia manual de accesibilidad, manuales y video.
+- evidencia manual de accesibilidad, manuales y video;
+- ejecución de la matriz E2E y de pruebas de integración en un entorno con PostgreSQL.
 
 **Problema conocido:** el caso `TC-ADJ-02` falla en Windows porque `path.basename` trata `\` como separador de ruta; en Linux el resultado es `factura_rara.pdf`. La lógica es anterior a la refactorización a nombres en español.

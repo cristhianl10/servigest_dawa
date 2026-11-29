@@ -37,7 +37,7 @@ describe('Módulo de Seguridad y Autenticación (TC-AUTH / RF-AUTH / NFR-SEG)', 
     const repository = new RepositorioAutenticacionMemoria([testUser, inactiveUser]);
     let resetToken: string | null = null;
     const service = new ServicioAutenticacion(repository, {
-      onPasswordResetRequested: (_email, token) => {
+      alSolicitarRestablecimiento: (_email, token) => {
         resetToken = token;
       },
     });
@@ -156,7 +156,7 @@ describe('Módulo de Seguridad y Autenticación (TC-AUTH / RF-AUTH / NFR-SEG)', 
     let unknownCalled = false;
     const unknownRepo = new RepositorioAutenticacionMemoria();
     const unknownService = new ServicioAutenticacion(unknownRepo, {
-      onPasswordResetRequested: () => {
+      alSolicitarRestablecimiento: () => {
         unknownCalled = true;
       },
     });

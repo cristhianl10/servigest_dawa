@@ -51,7 +51,7 @@ export interface IRepositorioAutenticacion {
 }
 
 export interface OpcionesServicioAutenticacion {
-  onPasswordResetRequested?: (email: string, rawToken: string) => Promise<void> | void;
+  alSolicitarRestablecimiento?: (email: string, rawToken: string) => Promise<void> | void;
 }
 
 export interface ResultadoInicioSesion {
@@ -76,11 +76,11 @@ export interface ResultadoRefresco {
 
 export class ServicioAutenticacion {
   private readonly repository: IRepositorioAutenticacion;
-  private readonly onPasswordResetRequested?: OpcionesServicioAutenticacion['onPasswordResetRequested'];
+  private readonly alSolicitarRestablecimiento?: OpcionesServicioAutenticacion['alSolicitarRestablecimiento'];
 
   constructor(repository: IRepositorioAutenticacion, options: OpcionesServicioAutenticacion = {}) {
     this.repository = repository;
-    this.onPasswordResetRequested = options.onPasswordResetRequested;
+    this.alSolicitarRestablecimiento = options.alSolicitarRestablecimiento;
   }
 
   public async iniciarSesion(email: string, password: string): Promise<ResultadoInicioSesion> {
@@ -257,9 +257,9 @@ export class ServicioAutenticacion {
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
     await this.repository.crearTokenRestablecimiento(user.id, hash, expiresAt);
 
-    if (this.onPasswordResetRequested) {
+    if (this.alSolicitarRestablecimiento) {
       try {
-        await this.onPasswordResetRequested(user.email, raw);
+        await this.alSolicitarRestablecimiento(user.email, raw);
       } catch {
         // El envío de correo no debe revelar si el correo existe ni romper la respuesta 202.
       }
