@@ -134,6 +134,19 @@ El frontend y backend están implementados y conectados a una instancia PostgreS
 6. Hacer revisión responsive y de teclado.
 7. Actualizar este documento con fecha, resultado y evidencia de cada corrección.
 
+## Actualización 2026-11-29
+
+Tras la refactorización a nombres en español y los cambios posteriores en `dev/jeremy`:
+
+- La refactorización conservó rutas HTTP, campos JSON, esquema Prisma, variables de entorno y clases CSS.
+- Se agregó migración inicial de Prisma, README raíz, `Dockerfile` del frontend con proxy nginx y servicio SMTP para recuperación de contraseña.
+- Se activaron cabeceras de seguridad con `helmet` (CSP desactivada por Swagger UI).
+- Se corrigió el saneado de nombres de adjuntos para que no dependa del sistema operativo; las 100 pruebas unitarias de API pasan.
+
+Pendientes sin evidencia en el repositorio: integración real contra PostgreSQL,
+ejecución de la matriz E2E, pruebas de rendimiento, despliegue público y revisión
+manual de accesibilidad.
+
 ## Regla para futuras auditorías
 
 Cuando se solicite “revisar lo faltante”, leer primero este documento, comprobar cada pendiente contra el código actual y actualizar los estados. No marcar un requisito como completo solo porque exista código: debe haber una prueba o evidencia reproducible.

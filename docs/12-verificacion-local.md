@@ -54,3 +54,20 @@ cliente@servigest.ec
 Esta verificación no sustituye las pruebas de integración completas ni los flujos
 E2E definidos en `docs/05-pruebas.md`. Siguen pendientes la matriz completa por
 roles, los dos flujos E2E, SSE desde navegador y el despliegue público.
+
+## Actualización 2026-11-29
+
+Después de esta verificación se completaron, en la rama `dev/jeremy`:
+
+| Ítem | Estado |
+| :--- | :--- |
+| Especificaciones Playwright (`auth-session`, `business-flow`, `authorization-matrix`, `accessibility-responsive`) | Implementadas; requieren ejecución con PostgreSQL y frontend levantados. |
+| Migración inicial de Prisma | Generada en `apps/api/prisma/migrations/`. |
+| README raíz de instalación | Agregado. |
+| `Dockerfile` del frontend y proxy nginx `/api` | Agregados; `docker compose up --build` levanta los tres servicios. |
+| Correo de recuperación | Servicio SMTP cableado; sin SMTP no se envía y se registra aviso. |
+| Cabeceras de seguridad | `helmet` activo en la API. |
+| Pruebas unitarias API | 100/100 en verde (incluye correo y cabeceras). |
+
+Sigue pendiente la ejecución real de E2E/integración, la evidencia de rendimiento y
+el despliegue público.
