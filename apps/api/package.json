@@ -12,6 +12,7 @@
     "test:unit": "vitest run",
     "test:node": "tsx --test tests/unit/*/*.node.test.ts",
     "test:integration": "cross-env RUN_DB_TESTS=true vitest run tests/integration",
+    "test:performance": "cross-env RUN_PERF_TESTS=true vitest run tests/performance",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {

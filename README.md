@@ -43,6 +43,8 @@ La migración inicial está en `apps/api/prisma/migrations/`. El esquema y los d
 
 Las pruebas de integración requieren `DATABASE_URL` y `JWT_SECRET` apuntando a una base de prueba; se ejecutan con `corepack pnpm --filter @servigest/api test:integration` y se omiten automáticamente en `test` normal. Las pruebas solo leen datos, pero conviene usar una base desechable para no depender del estado de la base de desarrollo.
 
+`test:performance` inserta 10 000 solicitudes con prefijo `PERF-` y las elimina al terminar; mide 20 llamadas a `/api/dashboard/indicadores` y exige p95 < 2 s. Resultado obtenido en entorno local: **p95 231 ms**.
+
 También puede levantar PostgreSQL con Docker:
 
 ```bash
@@ -66,6 +68,7 @@ La API expone `GET /api/health` y la documentación OpenAPI en `/api/docs`.
 corepack pnpm -r typecheck
 corepack pnpm --filter @servigest/api test
 corepack pnpm --filter @servigest/api test:integration
+corepack pnpm --filter @servigest/api test:performance
 corepack pnpm --filter @servigest/shared build
 corepack pnpm --filter @servigest/api build
 corepack pnpm --filter @servigest/web build
