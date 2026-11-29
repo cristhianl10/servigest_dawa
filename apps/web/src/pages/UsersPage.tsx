@@ -1,25 +1,25 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { Role } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/Toast';
-import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Card, Modal, PageHeader, Pagination, Badge } from '../components/Ui';
+import type { Rol } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarAviso } from '../components/Toast';
+import { BloqueVacio, BloqueError, BloqueCarga } from '../components/Feedback';
+import { Tarjeta, Modal, EncabezadoPagina, Paginacion, Etiqueta } from '../components/Ui';
 import { api } from '../lib/api';
-import { PasswordField } from '../components/PasswordField';
-import type { Client, User } from '../lib/types';
-import { ROLE_LABELS, errorMessage, formatDateTime } from '../lib/utils';
+import { CampoContrasena } from '../components/PasswordField';
+import type { Cliente, Usuario } from '../lib/types';
+import { ETIQUETAS_ROL, mensajeError, formatearFechaHora } from '../lib/utils';
 
-interface UserFormState {
+interface EstadoFormularioUsuario {
   fullName: string;
   email: string;
   phone: string;
-  role: Role;
+  role: Rol;
   clientId: string;
   temporaryPassword: string;
 }
 
-const EMPTY_FORM: UserFormState = {
+const EMPTY_FORM: EstadoFormularioUsuario = {
   fullName: '',
   email: '',
   phone: '',
@@ -28,11 +28,11 @@ const EMPTY_FORM: UserFormState = {
   temporaryPassword: '',
 };
 
-const ROLES: Role[] = ['ADMIN', 'COORDINADOR', 'TECNICO', 'CLIENTE'];
+const ROLES: Rol[] = ['ADMIN', 'COORDINADOR', 'TECNICO', 'CLIENTE'];
 
-export function UsersPage() {
-  const { user: currentUser } = useAuth();
-  const toast = useToast();
+export function PaginaUsuarios() {
+  const { user: currentUser } = usarAutenticacion();
+  const aviso = usarAviso();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -40,9 +40,9 @@ export function UsersPage() {
   const [status, setStatus] = useState('');
   const [page, setPage] = useState(1);
 
-  const [editing, setEditing] = useState<User | null>(null);
+  const [editing, setEditing] = useState<Usuario | null>(null);
   const [creating, setCreating] = useState(false);
-  const [form, setForm] = useState<UserFormState>(EMPTY_FORM);
+  const [form, setForm] = useState<EstadoFormularioUsuario>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
   const query = useQuery({
@@ -52,14 +52,14 @@ export function UsersPage() {
       if (search.trim()) params.set('search', search.trim());
       if (role) params.set('role', role);
       if (status) params.set('status', status);
-      return api.list<User>(`/usuarios?${params.toString()}`);
+      return api.listar<Usuario>(`/usuarios?${params.toString()}`);
     },
     placeholderData: keepPreviousData,
   });
 
   const clientsQuery = useQuery({
     queryKey: ['clients', 'options'],
-    queryFn: () => api.list<Client>('/clientes?page=1&pageSize=100&status=ACTIVO'),
+    queryFn: () => api.listar<Cliente>('/clientes?page=1&pageSize=100&status=ACTIVO'),
     enabled: creating || form.role === 'CLIENTE',
   });
 
@@ -73,7 +73,7 @@ export function UsersPage() {
     setEditing(null);
   };
 
-  const openEdit = (user: User) => {
+  const openEdit = (user: Usuario) => {
     setForm({
       fullName: user.fullName,
       email: user.email,
@@ -95,22 +95,22 @@ export function UsersPage() {
     event.preventDefault();
 
     if (form.role === 'CLIENTE' && !form.clientId) {
-      toast.error('Cliente requerido', 'Los usuarios con rol Cliente deben estar asociados a un cliente.');
+      aviso.fallo('Cliente requerido', 'Los usuarios con rol Cliente deben estar asociados a un cliente.');
       return;
     }
 
     setSaving(true);
     try {
       if (editing) {
-        await api.patch(`/usuarios/${editing.id}`, {
+        await api.actualizar(`/usuarios/${editing.id}`, {
           fullName: form.fullName.trim(),
           phone: form.phone.trim() || null,
           role: form.role,
           clientId: form.role === 'CLIENTE' ? form.clientId : null,
         });
-        toast.success('Usuario actualizado');
+        aviso.exito('Usuario actualizado');
       } else {
-        await api.post('/usuarios', {
+        await api.enviar('/usuarios', {
           email: form.email.trim(),
           fullName: form.fullName.trim(),
           phone: form.phone.trim() || null,
@@ -118,48 +118,48 @@ export function UsersPage() {
           clientId: form.role === 'CLIENTE' ? form.clientId : null,
           temporaryPassword: form.temporaryPassword,
         });
-        toast.success('Usuario creado', 'Deberá cambiar la contraseña al ingresar.');
+        aviso.exito('Usuario creado', 'Deberá cambiar la contraseña al ingresar.');
       }
       closeModal();
       void queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (err) {
-      toast.error('No se pudo guardar el usuario', errorMessage(err));
+      aviso.fallo('No se pudo guardar el usuario', mensajeError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const deactivate = async (user: User) => {
+  const deactivate = async (user: Usuario) => {
     if (!window.confirm(`¿Desactivar a ${user.fullName}?`)) return;
     try {
-      await api.delete(`/usuarios/${user.id}`);
-      toast.success('Usuario desactivado');
+      await api.eliminar(`/usuarios/${user.id}`);
+      aviso.exito('Usuario desactivado');
       void queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (err) {
-      toast.error('No se pudo desactivar el usuario', errorMessage(err));
+      aviso.fallo('No se pudo desactivar el usuario', mensajeError(err));
     }
   };
 
-  const activate = async (user: User) => {
+  const activate = async (user: Usuario) => {
     try {
-      await api.patch(`/usuarios/${user.id}`, { status: 'ACTIVO' });
-      toast.success('Usuario reactivado');
+      await api.actualizar(`/usuarios/${user.id}`, { status: 'ACTIVO' });
+      aviso.exito('Usuario reactivado');
       void queryClient.invalidateQueries({ queryKey: ['users'] });
     } catch (err) {
-      toast.error('No se pudo reactivar el usuario', errorMessage(err));
+      aviso.fallo('No se pudo reactivar el usuario', mensajeError(err));
     }
   };
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Administración"
         title="Usuarios"
         description="Cuentas, roles y acceso al sistema."
         actions={<button type="button" className="btn btn-primary" onClick={openCreate}>Nuevo usuario</button>}
       />
 
-      <Card>
+      <Tarjeta>
         <div className="toolbar">
           <input
             className="search-input"
@@ -170,7 +170,7 @@ export function UsersPage() {
           />
           <select value={role} onChange={(event) => setRole(event.target.value)} aria-label="Filtrar por rol">
             <option value="">Todos los roles</option>
-            {ROLES.map((item) => <option key={item} value={item}>{ROLE_LABELS[item]}</option>)}
+            {ROLES.map((item) => <option key={item} value={item}>{ETIQUETAS_ROL[item]}</option>)}
           </select>
           <select value={status} onChange={(event) => setStatus(event.target.value)} aria-label="Filtrar por estado">
             <option value="">Todos los estados</option>
@@ -179,10 +179,10 @@ export function UsersPage() {
           </select>
         </div>
 
-        {query.isLoading && <LoadingBlock label="Cargando usuarios…" />}
-        {query.isError && <ErrorBlock error={query.error} onRetry={() => void query.refetch()} />}
+        {query.isLoading && <BloqueCarga label="Cargando usuarios…" />}
+        {query.isError && <BloqueError error={query.error} onRetry={() => void query.refetch()} />}
         {query.data && query.data.data.length === 0 && (
-          <EmptyBlock title="Sin usuarios" description="No hay cuentas que coincidan con los filtros." />
+          <BloqueVacio title="Sin usuarios" description="No hay cuentas que coincidan con los filtros." />
         )}
         {query.data && query.data.data.length > 0 && (
           <div className="table-wrap">
@@ -203,13 +203,13 @@ export function UsersPage() {
                       <strong>{item.fullName}</strong>
                       <small>{item.email}</small>
                     </td>
-                    <td><Badge tone="neutral">{ROLE_LABELS[item.role]}</Badge></td>
+                    <td><Etiqueta tone="neutral">{ETIQUETAS_ROL[item.role]}</Etiqueta></td>
                     <td>
-                      <Badge tone={item.status === 'ACTIVO' ? 'success' : 'neutral'}>
+                      <Etiqueta tone={item.status === 'ACTIVO' ? 'success' : 'neutral'}>
                         {item.status === 'ACTIVO' ? 'Activo' : 'Inactivo'}
-                      </Badge>
+                      </Etiqueta>
                     </td>
-                    <td>{formatDateTime(item.lastLoginAt)}</td>
+                    <td>{formatearFechaHora(item.lastLoginAt)}</td>
                     <td className="align-right">
                       <div className="row-actions">
                         <button type="button" className="btn btn-ghost btn-sm" onClick={() => openEdit(item)}>
@@ -240,9 +240,9 @@ export function UsersPage() {
         )}
 
         {query.data && (
-          <Pagination page={query.data.meta.page} totalPages={query.data.meta.totalPages} onChange={setPage} />
+          <Paginacion page={query.data.meta.page} totalPages={query.data.meta.totalPages} onChange={setPage} />
         )}
-      </Card>
+      </Tarjeta>
 
       <Modal
         open={creating || Boolean(editing)}
@@ -294,9 +294,9 @@ export function UsersPage() {
               <span>Rol</span>
               <select
                 value={form.role}
-                onChange={(event) => setForm({ ...form, role: event.target.value as Role })}
+                onChange={(event) => setForm({ ...form, role: event.target.value as Rol })}
               >
-                {ROLES.map((item) => <option key={item} value={item}>{ROLE_LABELS[item]}</option>)}
+                {ROLES.map((item) => <option key={item} value={item}>{ETIQUETAS_ROL[item]}</option>)}
               </select>
             </label>
 
@@ -318,7 +318,7 @@ export function UsersPage() {
           </div>
 
           {!editing && (
-            <PasswordField
+            <CampoContrasena
               label="Contraseña temporal"
               value={form.temporaryPassword}
               onChange={(event) => setForm({ ...form, temporaryPassword: event.target.value })}

@@ -1,31 +1,31 @@
 import { PrismaClient } from '@prisma/client';
-import type { NotificationListFilter, NotificationType } from '@servigest/shared';
+import type { FiltroListaNotificaciones, TipoNotificacion } from '@servigest/shared';
 
-export interface NotificationRecord {
+export interface RegistroNotificacion {
   id: string;
   userId: string;
   requestId: string | null;
-  type: NotificationType;
+  type: TipoNotificacion;
   title: string;
   body: string;
   readAt: Date | null;
   createdAt: Date;
 }
 
-export interface NotificationListResult {
-  items: NotificationRecord[];
+export interface ResultadoListaNotificaciones {
+  items: RegistroNotificacion[];
   total: number;
   unreadCount: number;
 }
 
-export interface INotificationRepository {
-  list(userId: string, filter: NotificationListFilter): Promise<NotificationListResult>;
-  findById(id: string): Promise<NotificationRecord | null>;
-  markRead(id: string, readAt: Date): Promise<NotificationRecord>;
-  markAllRead(userId: string, readAt: Date): Promise<number>;
+export interface IRepositorioNotificaciones {
+  listar(userId: string, filter: FiltroListaNotificaciones): Promise<ResultadoListaNotificaciones>;
+  buscarPorId(id: string): Promise<RegistroNotificacion | null>;
+  marcarLeida(id: string, readAt: Date): Promise<RegistroNotificacion>;
+  marcarTodasLeidas(userId: string, readAt: Date): Promise<number>;
 }
 
-function toRecord(row: {
+function aRegistro(row: {
   id: string;
   userId: string;
   requestId: string | null;
@@ -34,12 +34,12 @@ function toRecord(row: {
   body: string;
   readAt: Date | null;
   createdAt: Date;
-}): NotificationRecord {
+}): RegistroNotificacion {
   return {
     id: row.id,
     userId: row.userId,
     requestId: row.requestId,
-    type: row.type as NotificationType,
+    type: row.type as TipoNotificacion,
     title: row.title,
     body: row.body,
     readAt: row.readAt,
@@ -47,13 +47,13 @@ function toRecord(row: {
   };
 }
 
-export class PrismaNotificationRepository implements INotificationRepository {
+export class RepositorioNotificacionesPrisma implements IRepositorioNotificaciones {
   constructor(private readonly prisma: PrismaClient) {}
 
-  public async list(
+  public async listar(
     userId: string,
-    filter: NotificationListFilter
-  ): Promise<NotificationListResult> {
+    filter: FiltroListaNotificaciones
+  ): Promise<ResultadoListaNotificaciones> {
     const where = {
       userId,
       ...(filter.unread ? { readAt: null } : {}),
@@ -70,23 +70,23 @@ export class PrismaNotificationRepository implements INotificationRepository {
       this.prisma.notification.count({ where: { userId, readAt: null } }),
     ]);
 
-    return { items: rows.map(toRecord), total, unreadCount };
+    return { items: rows.map(aRegistro), total, unreadCount };
   }
 
-  public async findById(id: string): Promise<NotificationRecord | null> {
+  public async buscarPorId(id: string): Promise<RegistroNotificacion | null> {
     const row = await this.prisma.notification.findUnique({ where: { id } });
-    return row ? toRecord(row) : null;
+    return row ? aRegistro(row) : null;
   }
 
-  public async markRead(id: string, readAt: Date): Promise<NotificationRecord> {
+  public async marcarLeida(id: string, readAt: Date): Promise<RegistroNotificacion> {
     const row = await this.prisma.notification.update({
       where: { id },
       data: { readAt },
     });
-    return toRecord(row);
+    return aRegistro(row);
   }
 
-  public async markAllRead(userId: string, readAt: Date): Promise<number> {
+  public async marcarTodasLeidas(userId: string, readAt: Date): Promise<number> {
     const result = await this.prisma.notification.updateMany({
       where: { userId, readAt: null },
       data: { readAt },
@@ -95,21 +95,21 @@ export class PrismaNotificationRepository implements INotificationRepository {
   }
 }
 
-export interface SeedNotification {
+export interface NotificacionSemilla {
   id: string;
   userId: string;
   requestId?: string | null;
-  type: NotificationType;
+  type: TipoNotificacion;
   title: string;
   body: string;
   readAt?: Date | null;
   createdAt: Date;
 }
 
-export class InMemoryNotificationRepository implements INotificationRepository {
-  private notifications: NotificationRecord[];
+export class RepositorioNotificacionesMemoria implements IRepositorioNotificaciones {
+  private notifications: RegistroNotificacion[];
 
-  constructor(seed: SeedNotification[] = []) {
+  constructor(seed: NotificacionSemilla[] = []) {
     this.notifications = seed.map((item) => ({
       id: item.id,
       userId: item.userId,
@@ -122,10 +122,10 @@ export class InMemoryNotificationRepository implements INotificationRepository {
     }));
   }
 
-  public async list(
+  public async listar(
     userId: string,
-    filter: NotificationListFilter
-  ): Promise<NotificationListResult> {
+    filter: FiltroListaNotificaciones
+  ): Promise<ResultadoListaNotificaciones> {
     const own = this.notifications.filter((item) => item.userId === userId);
     const filtered = filter.unread ? own.filter((item) => item.readAt === null) : own;
     const sorted = [...filtered].sort(
@@ -140,11 +140,11 @@ export class InMemoryNotificationRepository implements INotificationRepository {
     };
   }
 
-  public async findById(id: string): Promise<NotificationRecord | null> {
+  public async buscarPorId(id: string): Promise<RegistroNotificacion | null> {
     return this.notifications.find((item) => item.id === id) ?? null;
   }
 
-  public async markRead(id: string, readAt: Date): Promise<NotificationRecord> {
+  public async marcarLeida(id: string, readAt: Date): Promise<RegistroNotificacion> {
     const notification = this.notifications.find((item) => item.id === id);
     if (!notification) {
       throw new Error(`Notification ${id} not found`);
@@ -153,7 +153,7 @@ export class InMemoryNotificationRepository implements INotificationRepository {
     return notification;
   }
 
-  public async markAllRead(userId: string, readAt: Date): Promise<number> {
+  public async marcarTodasLeidas(userId: string, readAt: Date): Promise<number> {
     let count = 0;
     for (const item of this.notifications) {
       if (item.userId === userId && item.readAt === null) {

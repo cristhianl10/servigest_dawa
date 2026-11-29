@@ -1,20 +1,20 @@
 import { Request, Response, NextFunction } from 'express';
-import { AuthService } from './auth.service.ts';
+import { ServicioAutenticacion } from './auth.service.ts';
 import {
-  changePasswordDtoSchema,
-  forgotPasswordDtoSchema,
-  loginDtoSchema,
-  resetPasswordDtoSchema,
-  updateProfileDtoSchema,
+  esquemaCambiarContrasena,
+  esquemaOlvidarContrasena,
+  esquemaInicioSesion,
+  esquemaRestablecerContrasena,
+  esquemaActualizarPerfil,
 } from '@servigest/shared';
 
-export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+export class ControladorAutenticacion {
+  constructor(private readonly authService: ServicioAutenticacion) {}
 
-  public login = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public iniciarSesion = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const validated = loginDtoSchema.parse(req.body);
-      const result = await this.authService.login(validated.email, validated.password);
+      const validated = esquemaInicioSesion.parse(req.body);
+      const result = await this.authService.iniciarSesion(validated.email, validated.password);
 
       // Cookie segura para Refresh Token (NFR-SEG-02 / ADR-003)
       res.cookie('refresh_token', result.refreshToken, {
@@ -37,10 +37,10 @@ export class AuthController {
     }
   };
 
-  public refresh = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public refrescar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const rawToken = req.cookies?.refresh_token;
-      const result = await this.authService.refresh(rawToken);
+      const result = await this.authService.refrescar(rawToken);
 
       // Rotación de cookie
       res.cookie('refresh_token', result.refreshToken, {
@@ -62,10 +62,10 @@ export class AuthController {
     }
   };
 
-  public logout = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public cerrarSesion = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const rawToken = req.cookies?.refresh_token;
-      await this.authService.logout(rawToken);
+      await this.authService.cerrarSesion(rawToken);
 
       res.clearCookie('refresh_token', { path: '/api/auth' });
       res.status(204).send();
@@ -77,7 +77,7 @@ export class AuthController {
   public me = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const currentUser = res.locals.user;
-      const user = await this.authService.getMe(currentUser.id);
+      const user = await this.authService.obtenerPerfil(currentUser.id);
       res.status(200).json({ data: this.toProfile(user) });
     } catch (err) {
       next(err);
@@ -87,23 +87,23 @@ export class AuthController {
   public updateMe = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const currentUser = res.locals.user;
-      const input = updateProfileDtoSchema.parse(req.body);
-      const user = await this.authService.updateProfile(currentUser.id, input);
+      const input = esquemaActualizarPerfil.parse(req.body);
+      const user = await this.authService.actualizarPerfil(currentUser.id, input);
       res.status(200).json({ data: this.toProfile(user) });
     } catch (err) {
       next(err);
     }
   };
 
-  public changePassword = async (
+  public cambiarContrasena = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
       const currentUser = res.locals.user;
-      const input = changePasswordDtoSchema.parse(req.body);
-      await this.authService.changePassword(
+      const input = esquemaCambiarContrasena.parse(req.body);
+      await this.authService.cambiarContrasena(
         currentUser.id,
         input.currentPassword,
         input.newPassword
@@ -115,10 +115,10 @@ export class AuthController {
     }
   };
 
-  public forgotPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public olvidarContrasena = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = forgotPasswordDtoSchema.parse(req.body);
-      await this.authService.forgotPassword(input.email);
+      const input = esquemaOlvidarContrasena.parse(req.body);
+      await this.authService.olvidarContrasena(input.email);
       res.status(202).json({
         data: { message: 'Si el correo existe, se enviaron instrucciones.' },
       });
@@ -127,10 +127,10 @@ export class AuthController {
     }
   };
 
-  public resetPassword = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public restablecerContrasena = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = resetPasswordDtoSchema.parse(req.body);
-      await this.authService.resetPassword(input.token, input.newPassword);
+      const input = esquemaRestablecerContrasena.parse(req.body);
+      await this.authService.restablecerContrasena(input.token, input.newPassword);
       res.status(200).json({ data: { message: 'Contraseña actualizada correctamente.' } });
     } catch (err) {
       next(err);

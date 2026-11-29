@@ -1,7 +1,7 @@
-import { type Priority, SLA_HOURS } from '@servigest/shared';
-import type { RequestStatus } from '@servigest/shared';
+import { type Prioridad, HORAS_SLA } from '@servigest/shared';
+import type { EstadoSolicitud } from '@servigest/shared';
 
-export interface SlaCalendarConfig {
+export interface ConfiguracionCalendarioSla {
   startHour: number; // 8
   startMinute: number; // 0
   endHour: number; // 17
@@ -13,7 +13,7 @@ export interface SlaCalendarConfig {
   timeZoneOffsetMinutes: number; // -300 for America/Guayaquil (UTC-5)
 }
 
-export const DEFAULT_SLA_CONFIG: SlaCalendarConfig = {
+export const CONFIGURACION_SLA_PREDETERMINADA: ConfiguracionCalendarioSla = {
   startHour: 8,
   startMinute: 0,
   endHour: 17,
@@ -25,12 +25,12 @@ export const DEFAULT_SLA_CONFIG: SlaCalendarConfig = {
   timeZoneOffsetMinutes: -300, // UTC-5
 };
 
-export class SlaEngine {
-  private readonly config: SlaCalendarConfig;
+export class MotorSla {
+  private readonly config: ConfiguracionCalendarioSla;
   private readonly holidays: Set<string>;
 
   constructor(
-    config: SlaCalendarConfig = DEFAULT_SLA_CONFIG,
+    config: ConfiguracionCalendarioSla = CONFIGURACION_SLA_PREDETERMINADA,
     holidays: Set<string> = new Set()
   ) {
     this.config = config;
@@ -163,11 +163,11 @@ export class SlaEngine {
    */
   public calculateDueAt(
     createdAt: Date,
-    priority: Priority,
+    priority: Prioridad,
     slaPausedMinutes: number = 0,
     customSlaHours?: number
   ): Date {
-    const hours = customSlaHours ?? SLA_HOURS[priority];
+    const hours = customSlaHours ?? HORAS_SLA[priority];
     let remainingMinutes = hours * 60 + Math.max(0, slaPausedMinutes);
     let cursor = this.nextBusinessMoment(createdAt);
 
@@ -239,7 +239,7 @@ export class SlaEngine {
     return Math.round(totalMinutes);
   }
 
-  public isOverdue(dueAt: Date, status: RequestStatus, now: Date = new Date()): boolean {
+  public isOverdue(dueAt: Date, status: EstadoSolicitud, now: Date = new Date()): boolean {
     if (['RESUELTA', 'CERRADA', 'CANCELADA'].includes(status)) {
       return false;
     }

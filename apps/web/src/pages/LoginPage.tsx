@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { useAuth } from '../auth/AuthContext';
-import { ApiError } from '../lib/api';
-import { errorMessage } from '../lib/utils';
-import { PasswordField } from '../components/PasswordField';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { ErrorApi } from '../lib/api';
+import { mensajeError } from '../lib/utils';
+import { CampoContrasena } from '../components/PasswordField';
 
-export function LoginPage() {
-  const { user, loading, login } = useAuth();
+export function PaginaInicioSesion() {
+  const { user, loading, iniciarSesion } = usarAutenticacion();
   const navigate = useNavigate();
   const location = useLocation();
   const [email, setEmail] = useState('');
@@ -25,11 +25,11 @@ export function LoginPage() {
     setRequestId(null);
     setSubmitting(true);
     try {
-      await login({ email, password });
+      await iniciarSesion({ email, password });
       navigate(from, { replace: true });
     } catch (err) {
-      setError(errorMessage(err));
-      if (err instanceof ApiError) setRequestId(err.requestId ?? null);
+      setError(mensajeError(err));
+      if (err instanceof ErrorApi) setRequestId(err.requestId ?? null);
     } finally {
       setSubmitting(false);
     }
@@ -88,7 +88,7 @@ export function LoginPage() {
                 placeholder="nombre@empresa.ec"
               />
             </label>
-            <PasswordField
+            <CampoContrasena
               label="Contraseña"
               value={password}
               onChange={(event) => setPassword(event.target.value)}

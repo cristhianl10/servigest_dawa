@@ -58,7 +58,7 @@ async function login(api: APIRequestContext, email: string): Promise<Session> {
   return body.data;
 }
 
-async function apiRequest(
+async function solicitarApi(
   api: APIRequestContext,
   token: string,
   path: string,
@@ -86,7 +86,7 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
   const coordinator = await login(request, users.coordinator);
   const technician = await login(request, users.technician);
 
-  const created = await apiRequest(request, client.accessToken, '/solicitudes', {
+  const created = await solicitarApi(request, client.accessToken, '/solicitudes', {
     method: 'POST',
     data: {
       siteId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
@@ -104,13 +104,13 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
   await page.goto('/solicitudes');
   await expect(page.getByText(requestCode)).toBeVisible();
 
-  const approved = await apiRequest(request, coordinator.accessToken, `/solicitudes/${requestId}/estado`, {
+  const approved = await solicitarApi(request, coordinator.accessToken, `/solicitudes/${requestId}/estado`, {
     method: 'PATCH',
     data: { action: 'aprobar', version: created.data.version },
   });
   expect(approved.data.status).toBe('APROBADA');
 
-  const assigned = await apiRequest(request, coordinator.accessToken, `/solicitudes/${requestId}/asignaciones`, {
+  const assigned = await solicitarApi(request, coordinator.accessToken, `/solicitudes/${requestId}/asignaciones`, {
     method: 'POST',
     data: {
       technicianId: '11111111-aaaa-aaaa-aaaa-111111111111',
@@ -119,13 +119,13 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
   });
   expect(assigned.data.status).toBe('VIGENTE');
 
-  const started = await apiRequest(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
+  const started = await solicitarApi(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
     method: 'PATCH',
     data: { action: 'iniciar', version: approved.data.version + 1 },
   });
   expect(started.data.status).toBe('EN_PROCESO');
 
-  const resolved = await apiRequest(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
+  const resolved = await solicitarApi(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
     method: 'PATCH',
     data: {
       action: 'resolver',
@@ -137,7 +137,7 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
 
   await expect(page.locator('.nav-badge')).toBeVisible({ timeout: 10_000 });
 
-  const history = await apiRequest(request, client.accessToken, `/solicitudes/${requestId}/historial`);
+  const history = await solicitarApi(request, client.accessToken, `/solicitudes/${requestId}/historial`);
   expect(history.data.length).toBeGreaterThanOrEqual(5);
   expect(history.data.map((item: { toStatus: string }) => item.toStatus)).toEqual(
     expect.arrayContaining(['REGISTRADA', 'APROBADA', 'ASIGNADA', 'EN_PROCESO', 'RESUELTA'])
@@ -149,7 +149,7 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
   const coordinator = await login(request, users.coordinator);
   const technician = await login(request, users.technician);
 
-  const created = await apiRequest(request, client.accessToken, '/solicitudes', {
+  const created = await solicitarApi(request, client.accessToken, '/solicitudes', {
     method: 'POST',
     data: {
       siteId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
@@ -160,19 +160,19 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
   });
   const requestId = created.data.id as string;
 
-  const approved = await apiRequest(request, coordinator.accessToken, `/solicitudes/${requestId}/estado`, {
+  const approved = await solicitarApi(request, coordinator.accessToken, `/solicitudes/${requestId}/estado`, {
     method: 'PATCH',
     data: { action: 'aprobar', version: created.data.version },
   });
-  await apiRequest(request, coordinator.accessToken, `/solicitudes/${requestId}/asignaciones`, {
+  await solicitarApi(request, coordinator.accessToken, `/solicitudes/${requestId}/asignaciones`, {
     method: 'POST',
     data: { technicianId: '11111111-aaaa-aaaa-aaaa-111111111111', version: approved.data.version },
   });
-  const started = await apiRequest(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
+  const started = await solicitarApi(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
     method: 'PATCH',
     data: { action: 'iniciar', version: approved.data.version + 1 },
   });
-  const resolved = await apiRequest(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
+  const resolved = await solicitarApi(request, technician.accessToken, `/solicitudes/${requestId}/estado`, {
     method: 'PATCH',
     data: {
       action: 'resolver',
@@ -185,7 +185,7 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
   await page.goto(`/solicitudes/${requestId}`);
   await expect(page.locator('.status-resuelta').first()).toBeVisible();
 
-  const closed = await apiRequest(request, client.accessToken, `/solicitudes/${requestId}/estado`, {
+  const closed = await solicitarApi(request, client.accessToken, `/solicitudes/${requestId}/estado`, {
     method: 'PATCH',
     data: { action: 'cerrar', version: resolved.data.version },
   });
@@ -197,7 +197,7 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
   });
   expect(forbidden.status()).toBe(409);
 
-  const reopened = await apiRequest(request, coordinator.accessToken, `/solicitudes/${requestId}/reabrir`, {
+  const reopened = await solicitarApi(request, coordinator.accessToken, `/solicitudes/${requestId}/reabrir`, {
     method: 'POST',
     data: {
       version: closed.data.version,
@@ -206,14 +206,14 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
   });
   expect(reopened.data.status).toBe('APROBADA');
 
-  const history = await apiRequest(request, client.accessToken, `/solicitudes/${requestId}/historial`);
+  const history = await solicitarApi(request, client.accessToken, `/solicitudes/${requestId}/historial`);
   expect(history.data.map((item: { action: string }) => item.action)).toContain('REAPERTURA');
 });
 
 test('E2E-03: SSE entrega la notificación del cambio de estado', async ({ request }) => {
   const client = await login(request, users.client);
   const coordinator = await login(request, users.coordinator);
-  const created = await apiRequest(request, client.accessToken, '/solicitudes', {
+  const created = await solicitarApi(request, client.accessToken, '/solicitudes', {
     method: 'POST',
     data: {
       siteId: 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
@@ -223,7 +223,7 @@ test('E2E-03: SSE entrega la notificación del cambio de estado', async ({ reque
     },
   });
   const stream = await openNotificationStream(client.accessToken);
-  await apiRequest(request, coordinator.accessToken, `/solicitudes/${created.data.id}/estado`, {
+  await solicitarApi(request, coordinator.accessToken, `/solicitudes/${created.data.id}/estado`, {
     method: 'PATCH',
     data: { action: 'aprobar', version: created.data.version },
   });

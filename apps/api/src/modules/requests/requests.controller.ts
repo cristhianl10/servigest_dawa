@@ -1,26 +1,26 @@
 import { Request, Response, NextFunction } from 'express';
-import { RequestsService } from './requests.service.ts';
+import { ServicioSolicitudes } from './requests.service.ts';
 import {
-  createRequestDtoSchema,
-  editRequestDtoSchema,
-  transitionDtoSchema,
-  reopenRequestDtoSchema,
-  assignTechnicianDtoSchema,
-  requestListFilterSchema,
+  esquemaRegistrarSolicitud,
+  esquemaEditarSolicitud,
+  esquemaTransicion,
+  esquemaReabrirSolicitud,
+  esquemaAsignarTecnico,
+  esquemaFiltroListaSolicitudes,
 } from '@servigest/shared';
 
-export class RequestsController {
-  private readonly service: RequestsService;
+export class ControladorSolicitudes {
+  private readonly service: ServicioSolicitudes;
 
-  constructor(service: RequestsService) {
+  constructor(service: ServicioSolicitudes) {
     this.service = service;
   }
 
-  public create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const validated = createRequestDtoSchema.parse(req.body);
+      const validated = esquemaRegistrarSolicitud.parse(req.body);
       const actor = res.locals.user;
-      const request = await this.service.createRequest(validated, actor);
+      const request = await this.service.registrarSolicitud(validated, actor);
 
       res.status(201).json({
         data: request,
@@ -30,11 +30,11 @@ export class RequestsController {
     }
   };
 
-  public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const validatedFilter = requestListFilterSchema.parse(req.query);
+      const validatedFilter = esquemaFiltroListaSolicitudes.parse(req.query);
       const actor = res.locals.user;
-      const result = await this.service.listRequests(actor, validatedFilter);
+      const result = await this.service.listarSolicitudes(actor, validatedFilter);
 
       res.status(200).json({
         data: result.data,
@@ -50,11 +50,11 @@ export class RequestsController {
     }
   };
 
-  public update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const validated = editRequestDtoSchema.parse(req.body);
+      const validated = esquemaEditarSolicitud.parse(req.body);
       const actor = res.locals.user;
-      const request = await this.service.editRequest(req.params.id, validated, actor);
+      const request = await this.service.editarSolicitud(req.params.id, validated, actor);
 
       res.status(200).json({
         data: request,
@@ -66,9 +66,9 @@ export class RequestsController {
 
   public reopen = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const validated = reopenRequestDtoSchema.parse(req.body);
+      const validated = esquemaReabrirSolicitud.parse(req.body);
       const actor = res.locals.user;
-      const request = await this.service.reopenRequest(req.params.id, validated, actor);
+      const request = await this.service.reabrirSolicitud(req.params.id, validated, actor);
 
       res.status(200).json({
         data: request,
@@ -78,10 +78,10 @@ export class RequestsController {
     }
   };
 
-  public getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const actor = res.locals.user;
-      const request = await this.service.getRequestById(req.params.id, actor);
+      const request = await this.service.obtenerSolicitudPorId(req.params.id, actor);
 
       res.status(200).json({
         data: request,
@@ -93,9 +93,9 @@ export class RequestsController {
 
   public transition = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const validated = transitionDtoSchema.parse(req.body);
+      const validated = esquemaTransicion.parse(req.body);
       const actor = res.locals.user;
-      const updated = await this.service.transitionStatus(req.params.id, validated, actor);
+      const updated = await this.service.cambiarEstadoSolicitud(req.params.id, validated, actor);
 
       res.status(200).json({
         data: updated,
@@ -107,9 +107,9 @@ export class RequestsController {
 
   public assign = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const validated = assignTechnicianDtoSchema.parse(req.body);
+      const validated = esquemaAsignarTecnico.parse(req.body);
       const actor = res.locals.user;
-      const assignment = await this.service.assignTechnician(req.params.id, validated, actor);
+      const assignment = await this.service.asignarTecnico(req.params.id, validated, actor);
 
       res.status(201).json({
         data: assignment,
@@ -119,10 +119,10 @@ export class RequestsController {
     }
   };
 
-  public getHistory = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public obtenerHistorial = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       const actor = res.locals.user;
-      const history = await this.service.getHistory(req.params.id, actor);
+      const history = await this.service.obtenerHistorial(req.params.id, actor);
 
       res.status(200).json({
         data: history,

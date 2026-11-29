@@ -1,26 +1,26 @@
-import type { NotificationListFilter } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import type { FiltroListaNotificaciones } from '@servigest/shared';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 import type {
-  INotificationRepository,
-  NotificationListResult,
-  NotificationRecord,
+  IRepositorioNotificaciones,
+  ResultadoListaNotificaciones,
+  RegistroNotificacion,
 } from './notifications.repository.ts';
 
-export class NotificationsService {
-  constructor(private readonly repository: INotificationRepository) {}
+export class ServicioNotificaciones {
+  constructor(private readonly repository: IRepositorioNotificaciones) {}
 
-  public list(userId: string, filter: NotificationListFilter): Promise<NotificationListResult> {
-    return this.repository.list(userId, filter);
+  public listar(userId: string, filter: FiltroListaNotificaciones): Promise<ResultadoListaNotificaciones> {
+    return this.repository.listar(userId, filter);
   }
 
-  public async markRead(
+  public async marcarLeida(
     userId: string,
     notificationId: string,
     now: Date = new Date()
-  ): Promise<NotificationRecord> {
-    const notification = await this.repository.findById(notificationId);
+  ): Promise<RegistroNotificacion> {
+    const notification = await this.repository.buscarPorId(notificationId);
     if (!notification || notification.userId !== userId) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'RECURSO_NO_ENCONTRADO',
         404,
         'La notificación no existe.'
@@ -31,10 +31,10 @@ export class NotificationsService {
       return notification;
     }
 
-    return this.repository.markRead(notification.id, now);
+    return this.repository.marcarLeida(notification.id, now);
   }
 
-  public async markAllRead(userId: string, now: Date = new Date()): Promise<number> {
-    return this.repository.markAllRead(userId, now);
+  public async marcarTodasLeidas(userId: string, now: Date = new Date()): Promise<number> {
+    return this.repository.marcarTodasLeidas(userId, now);
   }
 }

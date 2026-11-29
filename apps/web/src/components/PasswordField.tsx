@@ -1,12 +1,12 @@
 import { useId, useState, type InputHTMLAttributes } from 'react';
-import { Icon } from './Icon';
+import { Icono } from './Icon';
 
-type PasswordFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
+type PropiedadesCampoContrasena = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   label: string;
   hint?: string;
 };
 
-export function PasswordField({ label, hint, id, ...inputProps }: PasswordFieldProps) {
+export function CampoContrasena({ label, hint, id, ...inputProps }: PropiedadesCampoContrasena) {
   const generatedId = useId();
   const inputId = id ?? generatedId;
   const hintId = hint ? `${inputId}-hint` : undefined;
@@ -29,7 +29,7 @@ export function PasswordField({ label, hint, id, ...inputProps }: PasswordFieldP
           aria-pressed={visible}
           onClick={() => setVisible((current) => !current)}
         >
-          <Icon name={visible ? 'eyeOff' : 'eye'} size={17} />
+          <Icono name={visible ? 'eyeOff' : 'eye'} size={17} />
         </button>
       </span>
       {hint && <small id={hintId}>{hint}</small>}

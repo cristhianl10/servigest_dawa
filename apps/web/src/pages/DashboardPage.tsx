@@ -1,29 +1,29 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import type { DashboardOverview, MySummary, Priority, RequestStatus } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { EmptyState, ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Icon } from '../components/Icon';
-import { Card, PageHeader, StatCard } from '../components/Ui';
+import type { ResumenPanel, MiResumen, Prioridad, EstadoSolicitud } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { EstadoVacio, BloqueError, BloqueCarga } from '../components/Feedback';
+import { Icono } from '../components/Icon';
+import { Tarjeta, EncabezadoPagina, TarjetaEstadistica } from '../components/Ui';
 import { api } from '../lib/api';
 import {
-  PRIORITY_LABELS,
-  STATUS_LABELS,
-  monthRange,
-  priorityTone,
-  statusTone,
+  ETIQUETAS_PRIORIDAD,
+  ETIQUETAS_ESTADO,
+  rangoMes,
+  tonoPrioridad,
+  tonoEstado,
 } from '../lib/utils';
 
-type DashboardData = DashboardOverview | MySummary;
+type DatosPanel = ResumenPanel | MiResumen;
 
-function isOverview(data: DashboardData): data is DashboardOverview {
+function esResumen(data: DatosPanel): data is ResumenPanel {
   return 'technicianLoad' in data;
 }
 
-export function DashboardPage() {
-  const { user } = useAuth();
-  const defaults = useMemo(monthRange, []);
+export function PaginaPanel() {
+  const { user } = usarAutenticacion();
+  const defaults = useMemo(rangoMes, []);
   const [from, setFrom] = useState(defaults.from);
   const [to, setTo] = useState(defaults.to);
 
@@ -33,7 +33,7 @@ export function DashboardPage() {
 
   const query = useQuery({
     queryKey: ['dashboard', endpoint, from, to],
-    queryFn: () => api.get<DashboardData>(`${endpoint}?from=${from}&to=${to}`),
+    queryFn: () => api.obtener<DatosPanel>(`${endpoint}?from=${from}&to=${to}`),
     enabled: Boolean(from && to),
   });
 
@@ -43,14 +43,14 @@ export function DashboardPage() {
   const maxPriority = Math.max(1, ...(data?.byPriority.map((item) => item.count) ?? [1]));
   const maxEvolution = Math.max(
     1,
-    ...(data && isOverview(data)
+    ...(data && esResumen(data)
       ? data.evolution.map((item) => Math.max(item.created, item.resolved))
       : [1])
   );
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow={isGlobal ? 'Operación global' : 'Mi actividad'}
         title="Dashboard"
         description={
@@ -72,32 +72,32 @@ export function DashboardPage() {
             </div>
             {canCreate && (
               <Link to="/solicitudes/nueva" className="btn btn-primary">
-                <Icon name="plus" size={16} /> Nueva solicitud
+                <Icono name="plus" size={16} /> Nueva solicitud
               </Link>
             )}
           </>
         }
       />
 
-      {query.isLoading && <LoadingBlock label="Calculando indicadores…" />}
-      {query.isError && <ErrorBlock error={query.error} onRetry={() => void query.refetch()} />}
+      {query.isLoading && <BloqueCarga label="Calculando indicadores…" />}
+      {query.isError && <BloqueError error={query.error} onRetry={() => void query.refetch()} />}
 
       {data && (
         <>
           <div className="stat-grid">
-            <StatCard label="Solicitudes del rango" value={total} hint="Creadas en el período" tone="brand" />
-            <StatCard
+            <TarjetaEstadistica label="Solicitudes del rango" value={total} hint="Creadas en el período" tone="brand" />
+            <TarjetaEstadistica
               label="Tiempo promedio"
               value={`${data.avgResolutionHours.toFixed(1)} h`}
               hint="Resolución, descontando pausas"
             />
-            <StatCard
+            <TarjetaEstadistica
               label="Cumplimiento SLA"
               value={`${data.slaCompliance.percentage.toFixed(1)}%`}
               hint={`${data.slaCompliance.within} de ${data.slaCompliance.total} resueltas a tiempo`}
               tone={data.slaCompliance.percentage >= 90 ? 'success' : 'danger'}
             />
-            <StatCard
+            <TarjetaEstadistica
               label="Vencidas abiertas"
               value={data.overdue}
               hint="Requieren atención inmediata"
@@ -106,14 +106,14 @@ export function DashboardPage() {
           </div>
 
           {total === 0 && data.overdue === 0 ? (
-            <EmptyState
+            <EstadoVacio
               title="Sin actividad en el rango"
               message="Cambia las fechas o registra una nueva solicitud para comenzar."
             />
           ) : (
             <>
               <div className="grid grid-2 dashboard-grid">
-                <Card>
+                <Tarjeta>
                   <div className="card-heading">
                     <h2>Distribución por estado</h2>
                     <p>Solicitudes creadas en el período.</p>
@@ -123,23 +123,23 @@ export function DashboardPage() {
                     {data.byStatus.map((item) => (
                       <div className="bar-row" key={item.status}>
                         <div className="bar-label">
-                          <span className={`badge ${statusTone(item.status as RequestStatus)}`}>
-                            {STATUS_LABELS[item.status as RequestStatus]}
+                          <span className={`badge ${tonoEstado(item.status as EstadoSolicitud)}`}>
+                            {ETIQUETAS_ESTADO[item.status as EstadoSolicitud]}
                           </span>
                           <strong>{item.count}</strong>
                         </div>
                         <div className="bar-track">
                           <span
-                            className={`bar-fill ${statusTone(item.status as RequestStatus)}`}
+                            className={`bar-fill ${tonoEstado(item.status as EstadoSolicitud)}`}
                             style={{ width: `${(item.count / maxStatus) * 100}%` }}
                           />
                         </div>
                       </div>
                     ))}
                   </div>
-                </Card>
+                </Tarjeta>
 
-                <Card>
+                <Tarjeta>
                   <div className="card-heading">
                     <h2>Distribución por prioridad</h2>
                     <p>Volumen según criticidad declarada.</p>
@@ -149,26 +149,26 @@ export function DashboardPage() {
                     {data.byPriority.map((item) => (
                       <div className="bar-row" key={item.priority}>
                         <div className="bar-label">
-                          <span className={`badge ${priorityTone(item.priority as Priority)}`}>
-                            {PRIORITY_LABELS[item.priority as Priority]}
+                          <span className={`badge ${tonoPrioridad(item.priority as Prioridad)}`}>
+                            {ETIQUETAS_PRIORIDAD[item.priority as Prioridad]}
                           </span>
                           <strong>{item.count}</strong>
                         </div>
                         <div className="bar-track">
                           <span
-                            className={`bar-fill ${priorityTone(item.priority as Priority)}`}
+                            className={`bar-fill ${tonoPrioridad(item.priority as Prioridad)}`}
                             style={{ width: `${(item.count / maxPriority) * 100}%` }}
                           />
                         </div>
                       </div>
                     ))}
                   </div>
-                </Card>
+                </Tarjeta>
               </div>
 
-              {isOverview(data) && (
+              {esResumen(data) && (
                 <>
-                                <Card>
+                                <Tarjeta>
                   <div className="card-heading">
                     <h2>Evolución del rango</h2>
                     <p>Creadas vs. resueltas por período.</p>
@@ -211,10 +211,10 @@ export function DashboardPage() {
                       ))}
                     </tbody>
                   </table>
-                </Card>
+                </Tarjeta>
   
   
-                <Card>
+                <Tarjeta>
                   <div className="card-heading">
                     <h2>Carga de técnicos</h2>
                     <p>Asignaciones vigentes frente a la capacidad máxima.</p>
@@ -257,7 +257,7 @@ export function DashboardPage() {
                       </tbody>
                     </table>
                   </div>
-                </Card>
+                </Tarjeta>
                 </>
               )}
             </>

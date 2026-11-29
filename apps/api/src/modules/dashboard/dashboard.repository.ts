@@ -1,58 +1,58 @@
 import { PrismaClient } from '@prisma/client';
-import type { Priority, RequestStatus } from '@servigest/shared';
+import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
 
-export interface DashboardFilters {
+export interface FiltrosPanel {
   from: Date;
   to: Date;
   clientId?: string;
   categoryId?: number;
 }
 
-export interface DashboardScope {
+export interface AlcancePanel {
   clientId?: string;
   technicianId?: string;
 }
 
-export interface DashboardRequestRecord {
+export interface RegistroSolicitudPanel {
   id: string;
   clientId: string;
   categoryId: number;
   assignedTechnicianId: string | null;
-  status: RequestStatus;
-  priority: Priority;
+  status: EstadoSolicitud;
+  priority: Prioridad;
   createdAt: Date;
   resolvedAt: Date | null;
   dueAt: Date;
   slaPausedMinutes: number;
 }
 
-export interface TechnicianLoadRecord {
+export interface RegistroCargaTecnico {
   technicianId: string;
   fullName: string;
   active: number;
   capacity: number;
 }
 
-export interface IDashboardRepository {
-  findRequests(
-    filters: DashboardFilters,
-    scope?: DashboardScope
-  ): Promise<DashboardRequestRecord[]>;
-  countOverdue(
-    filters: DashboardFilters,
+export interface IRepositorioPanel {
+  buscarSolicitudes(
+    filters: FiltrosPanel,
+    scope?: AlcancePanel
+  ): Promise<RegistroSolicitudPanel[]>;
+  contarVencidas(
+    filters: FiltrosPanel,
     now: Date,
-    scope?: DashboardScope
+    scope?: AlcancePanel
   ): Promise<number>;
-  listTechnicianLoad(): Promise<TechnicianLoadRecord[]>;
+  listarCargaTecnicos(): Promise<RegistroCargaTecnico[]>;
 }
 
-export class PrismaDashboardRepository implements IDashboardRepository {
+export class RepositorioPanelPrisma implements IRepositorioPanel {
   constructor(private readonly prisma: PrismaClient) {}
 
-  public async findRequests(
-    filters: DashboardFilters,
-    scope: DashboardScope = {}
-  ): Promise<DashboardRequestRecord[]> {
+  public async buscarSolicitudes(
+    filters: FiltrosPanel,
+    scope: AlcancePanel = {}
+  ): Promise<RegistroSolicitudPanel[]> {
     const rows = await this.prisma.serviceRequest.findMany({
       where: {
         ...(filters.clientId ? { clientId: filters.clientId } : {}),
@@ -83,8 +83,8 @@ export class PrismaDashboardRepository implements IDashboardRepository {
       clientId: row.clientId,
       categoryId: row.categoryId,
       assignedTechnicianId: row.assignedTechnicianId,
-      status: row.status.code as RequestStatus,
-      priority: row.priority as Priority,
+      status: row.status.code as EstadoSolicitud,
+      priority: row.priority as Prioridad,
       createdAt: row.createdAt,
       resolvedAt: row.resolvedAt,
       dueAt: row.dueAt,
@@ -92,10 +92,10 @@ export class PrismaDashboardRepository implements IDashboardRepository {
     }));
   }
 
-  public countOverdue(
-    filters: DashboardFilters,
+  public contarVencidas(
+    filters: FiltrosPanel,
     now: Date,
-    scope: DashboardScope = {}
+    scope: AlcancePanel = {}
   ): Promise<number> {
     return this.prisma.serviceRequest.count({
       where: {
@@ -110,7 +110,7 @@ export class PrismaDashboardRepository implements IDashboardRepository {
     });
   }
 
-  public async listTechnicianLoad(): Promise<TechnicianLoadRecord[]> {
+  public async listarCargaTecnicos(): Promise<RegistroCargaTecnico[]> {
     const rows = await this.prisma.technician.findMany({
       select: {
         id: true,
@@ -131,24 +131,24 @@ export class PrismaDashboardRepository implements IDashboardRepository {
   }
 }
 
-export interface DashboardSeed {
-  requests?: DashboardRequestRecord[];
-  technicianLoad?: TechnicianLoadRecord[];
+export interface SemillaPanel {
+  requests?: RegistroSolicitudPanel[];
+  technicianLoad?: RegistroCargaTecnico[];
 }
 
-export class InMemoryDashboardRepository implements IDashboardRepository {
-  private readonly requests: DashboardRequestRecord[];
-  private readonly technicianLoad: TechnicianLoadRecord[];
+export class RepositorioPanelMemoria implements IRepositorioPanel {
+  private readonly requests: RegistroSolicitudPanel[];
+  private readonly technicianLoad: RegistroCargaTecnico[];
 
-  constructor(seed: DashboardSeed = {}) {
+  constructor(seed: SemillaPanel = {}) {
     this.requests = seed.requests ?? [];
     this.technicianLoad = seed.technicianLoad ?? [];
   }
 
-  public async findRequests(
-    filters: DashboardFilters,
-    scope: DashboardScope = {}
-  ): Promise<DashboardRequestRecord[]> {
+  public async buscarSolicitudes(
+    filters: FiltrosPanel,
+    scope: AlcancePanel = {}
+  ): Promise<RegistroSolicitudPanel[]> {
     return this.requests.filter((request) => {
       if (filters.clientId && request.clientId !== filters.clientId) return false;
       if (filters.categoryId && request.categoryId !== filters.categoryId) return false;
@@ -168,10 +168,10 @@ export class InMemoryDashboardRepository implements IDashboardRepository {
     });
   }
 
-  public async countOverdue(
-    filters: DashboardFilters,
+  public async contarVencidas(
+    filters: FiltrosPanel,
     now: Date,
-    scope: DashboardScope = {}
+    scope: AlcancePanel = {}
   ): Promise<number> {
     return this.requests.filter((request) => {
       if (filters.clientId && request.clientId !== filters.clientId) return false;
@@ -190,7 +190,7 @@ export class InMemoryDashboardRepository implements IDashboardRepository {
     }).length;
   }
 
-  public async listTechnicianLoad(): Promise<TechnicianLoadRecord[]> {
+  public async listarCargaTecnicos(): Promise<RegistroCargaTecnico[]> {
     return this.technicianLoad.map((item) => ({ ...item }));
   }
 }

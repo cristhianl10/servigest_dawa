@@ -1,95 +1,95 @@
 import { Request, Response, NextFunction } from 'express';
 import {
-  createHolidayDtoSchema,
-  createServiceCategoryDtoSchema,
-  createSpecialtyDtoSchema,
-  updateParameterDtoSchema,
-  updateServiceCategoryDtoSchema,
-  updateSpecialtyDtoSchema,
+  esquemaCrearFeriado,
+  esquemaCrearCategoriaServicio,
+  esquemaCrearEspecialidad,
+  esquemaActualizarParametro,
+  esquemaActualizarCategoriaServicio,
+  esquemaActualizarEspecialidad,
 } from '@servigest/shared';
 import { z } from 'zod';
-import { CatalogsService } from './catalogs.service.ts';
+import { ServicioCatalogos } from './catalogs.service.ts';
 
 const idSchema = z.coerce.number().int().positive();
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-export class CatalogsController {
-  constructor(private readonly service: CatalogsService) {}
+export class ControladorCatalogos {
+  constructor(private readonly service: ServicioCatalogos) {}
 
-  public listSpecialties = async (
+  public listarEspecialidades = async (
     _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      res.status(200).json({ data: await this.service.listSpecialties() });
+      res.status(200).json({ data: await this.service.listarEspecialidades() });
     } catch (err) {
       next(err);
     }
   };
 
-  public createSpecialty = async (
+  public crearEspecialidad = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const input = createSpecialtyDtoSchema.parse(req.body);
-      const specialty = await this.service.createSpecialty(input);
+      const input = esquemaCrearEspecialidad.parse(req.body);
+      const specialty = await this.service.crearEspecialidad(input);
       res.status(201).location(`/api/especialidades/${specialty.id}`).json({ data: specialty });
     } catch (err) {
       next(err);
     }
   };
 
-  public updateSpecialty = async (
+  public actualizarEspecialidad = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
       const id = idSchema.parse(req.params.id);
-      const input = updateSpecialtyDtoSchema.parse(req.body);
-      res.status(200).json({ data: await this.service.updateSpecialty(id, input) });
+      const input = esquemaActualizarEspecialidad.parse(req.body);
+      res.status(200).json({ data: await this.service.actualizarEspecialidad(id, input) });
     } catch (err) {
       next(err);
     }
   };
 
-  public deactivateSpecialty = async (
+  public desactivarEspecialidad = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
       const id = idSchema.parse(req.params.id);
-      await this.service.deactivateSpecialty(id);
+      await this.service.desactivarEspecialidad(id);
       res.status(204).send();
     } catch (err) {
       next(err);
     }
   };
 
-  public listCategories = async (
+  public listarCategorias = async (
     _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      res.status(200).json({ data: await this.service.listCategories() });
+      res.status(200).json({ data: await this.service.listarCategorias() });
     } catch (err) {
       next(err);
     }
   };
 
-  public createCategory = async (
+  public crearCategoria = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const input = createServiceCategoryDtoSchema.parse(req.body);
-      const category = await this.service.createCategory(input);
+      const input = esquemaCrearCategoriaServicio.parse(req.body);
+      const category = await this.service.crearCategoria(input);
       res
         .status(201)
         .location(`/api/categorias-servicio/${category.id}`)
@@ -99,108 +99,108 @@ export class CatalogsController {
     }
   };
 
-  public updateCategory = async (
+  public actualizarCategoria = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
       const id = idSchema.parse(req.params.id);
-      const input = updateServiceCategoryDtoSchema.parse(req.body);
-      res.status(200).json({ data: await this.service.updateCategory(id, input) });
+      const input = esquemaActualizarCategoriaServicio.parse(req.body);
+      res.status(200).json({ data: await this.service.actualizarCategoria(id, input) });
     } catch (err) {
       next(err);
     }
   };
 
-  public deactivateCategory = async (
+  public desactivarCategoria = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
       const id = idSchema.parse(req.params.id);
-      await this.service.deactivateCategory(id);
+      await this.service.desactivarCategoria(id);
       res.status(204).send();
     } catch (err) {
       next(err);
     }
   };
 
-  public listStatuses = async (
+  public listarEstados = async (
     _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      res.status(200).json({ data: await this.service.listStatuses() });
+      res.status(200).json({ data: await this.service.listarEstados() });
     } catch (err) {
       next(err);
     }
   };
 
-  public listParameters = async (
+  public listarParametros = async (
     _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      res.status(200).json({ data: await this.service.listParameters() });
+      res.status(200).json({ data: await this.service.listarParametros() });
     } catch (err) {
       next(err);
     }
   };
 
-  public updateParameter = async (
+  public actualizarParametro = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const input = updateParameterDtoSchema.parse(req.body);
+      const input = esquemaActualizarParametro.parse(req.body);
       const actor = res.locals.user as { id: string };
       res
         .status(200)
-        .json({ data: await this.service.updateParameter(req.params.key, input, actor.id) });
+        .json({ data: await this.service.actualizarParametro(req.params.key, input, actor.id) });
     } catch (err) {
       next(err);
     }
   };
 
-  public listHolidays = async (
+  public listarFeriados = async (
     _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      res.status(200).json({ data: await this.service.listHolidays() });
+      res.status(200).json({ data: await this.service.listarFeriados() });
     } catch (err) {
       next(err);
     }
   };
 
-  public createHoliday = async (
+  public crearFeriado = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const input = createHolidayDtoSchema.parse(req.body);
-      const holiday = await this.service.createHoliday(input);
+      const input = esquemaCrearFeriado.parse(req.body);
+      const holiday = await this.service.crearFeriado(input);
       res.status(201).location(`/api/feriados/${holiday.date}`).json({ data: holiday });
     } catch (err) {
       next(err);
     }
   };
 
-  public deleteHoliday = async (
+  public eliminarFeriado = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
       const date = dateSchema.parse(req.params.date);
-      await this.service.deleteHoliday(date);
+      await this.service.eliminarFeriado(date);
       res.status(204).send();
     } catch (err) {
       next(err);

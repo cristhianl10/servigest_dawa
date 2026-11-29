@@ -1,10 +1,10 @@
-import type { Priority, RequestStatus } from '@servigest/shared';
+import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
 
-export function cn(...classes: Array<string | false | null | undefined>): string {
+export function combinarClases(...classes: Array<string | false | null | undefined>): string {
   return classes.filter(Boolean).join(' ');
 }
 
-export const STATUS_LABELS: Record<RequestStatus, string> = {
+export const ETIQUETAS_ESTADO: Record<EstadoSolicitud, string> = {
   REGISTRADA: 'Registrada',
   APROBADA: 'Aprobada',
   ASIGNADA: 'Asignada',
@@ -15,21 +15,21 @@ export const STATUS_LABELS: Record<RequestStatus, string> = {
   CANCELADA: 'Cancelada',
 };
 
-export const PRIORITY_LABELS: Record<Priority, string> = {
+export const ETIQUETAS_PRIORIDAD: Record<Prioridad, string> = {
   CRITICA: 'Crítica',
   ALTA: 'Alta',
   MEDIA: 'Media',
   BAJA: 'Baja',
 };
 
-export const ROLE_LABELS: Record<string, string> = {
+export const ETIQUETAS_ROL: Record<string, string> = {
   ADMIN: 'Administrador',
   COORDINADOR: 'Coordinador',
   TECNICO: 'Técnico',
   CLIENTE: 'Cliente',
 };
 
-export function formatDateTime(value?: string | null): string {
+export function formatearFechaHora(value?: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
@@ -39,38 +39,38 @@ export function formatDateTime(value?: string | null): string {
   }).format(date);
 }
 
-export function formatDate(value?: string | null): string {
+export function formatearFecha(value?: string | null): string {
   if (!value) return '—';
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' }).format(date);
 }
 
-export function formatBytes(bytes: number): string {
+export function formatearBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function toDateInput(date: Date): string {
+export function aFechaInput(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-export function monthRange(): { from: string; to: string } {
+export function rangoMes(): { from: string; to: string } {
   const now = new Date();
   const first = new Date(Date.UTC(now.getFullYear(), now.getMonth(), 1));
-  return { from: toDateInput(first), to: toDateInput(now) };
+  return { from: aFechaInput(first), to: aFechaInput(now) };
 }
 
-export function statusTone(status: RequestStatus): string {
+export function tonoEstado(status: EstadoSolicitud): string {
   return `status-${status.toLowerCase().replace('_', '-')}`;
 }
 
-export function priorityTone(priority: Priority): string {
+export function tonoPrioridad(priority: Prioridad): string {
   return `priority-${priority.toLowerCase()}`;
 }
 
-export function errorMessage(err: unknown): string {
+export function mensajeError(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;
   return 'Ocurrió un error inesperado.';
 }

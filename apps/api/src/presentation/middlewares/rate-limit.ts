@@ -1,32 +1,32 @@
 import { Request, Response, NextFunction } from 'express';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
-interface Bucket {
+interface Cubeta {
   count: number;
   resetAt: number;
 }
 
 const WINDOW_MS = Number(process.env.LOGIN_RATE_LIMIT_WINDOW_MS ?? 15 * 60 * 1000);
 const MAX_ATTEMPTS = Number(process.env.LOGIN_RATE_LIMIT_MAX_ATTEMPTS ?? 5);
-const buckets = new Map<string, Bucket>();
+const buckets = new Map<string, Cubeta>();
 
-function keyFor(req: Request): string {
+function clavePara(req: Request): string {
   const email = typeof req.body?.email === 'string' ? req.body.email.toLowerCase() : 'anonimo';
   return `${req.ip ?? 'desconocida'}:${email}`;
 }
 
-function cleanup(now: number): void {
+function limpieza(now: number): void {
   if (buckets.size < 1000) return;
   for (const [key, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(key);
   }
 }
 
-export function loginRateLimiter(req: Request, _res: Response, next: NextFunction): void {
+export function limitadorInicioSesion(req: Request, _res: Response, next: NextFunction): void {
   const now = Date.now();
-  cleanup(now);
+  limpieza(now);
 
-  const key = keyFor(req);
+  const key = clavePara(req);
   const current = buckets.get(key);
 
   if (!current || current.resetAt <= now) {
@@ -38,7 +38,7 @@ export function loginRateLimiter(req: Request, _res: Response, next: NextFunctio
   if (current.count >= MAX_ATTEMPTS) {
     const retryAfterSeconds = Math.ceil((current.resetAt - now) / 1000);
     next(
-      new DomainError(
+      new ErrorDominio(
         'DEMASIADOS_INTENTOS',
         429,
         'Se superó el límite de intentos de inicio de sesión. Intente más tarde.',
@@ -52,6 +52,6 @@ export function loginRateLimiter(req: Request, _res: Response, next: NextFunctio
   next();
 }
 
-export function resetLoginRateLimit(req: Request): void {
-  buckets.delete(keyFor(req));
+export function reiniciarLimiteInicioSesion(req: Request): void {
+  buckets.delete(clavePara(req));
 }

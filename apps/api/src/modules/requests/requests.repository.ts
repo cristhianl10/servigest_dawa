@@ -1,18 +1,18 @@
 import { Prisma, PrismaClient } from '@prisma/client';
-import type { Priority } from '@servigest/shared';
-import type { RequestStatus } from '@servigest/shared';
-import type { NotificationType } from '@servigest/shared';
-import type { Role } from '@servigest/shared';
+import type { Prioridad } from '@servigest/shared';
+import type { EstadoSolicitud } from '@servigest/shared';
+import type { TipoNotificacion } from '@servigest/shared';
+import type { Rol } from '@servigest/shared';
 
-export interface ServiceRequestRecord {
+export interface RegistroSolicitudServicio {
   id: string;
   code: string;
   clientId: string;
   siteId: string;
   assetId?: string | null;
   categoryId: number;
-  priority: Priority;
-  status: RequestStatus;
+  priority: Prioridad;
+  status: EstadoSolicitud;
   statusId: number;
   description: string;
   resolution?: string | null;
@@ -32,7 +32,7 @@ export interface ServiceRequestRecord {
   updatedAt: Date;
 }
 
-export interface RequestAssignmentRecord {
+export interface RegistroAsignacionSolicitud {
   id: string;
   requestId: string;
   technicianId: string;
@@ -43,34 +43,34 @@ export interface RequestAssignmentRecord {
   endedAt?: Date | null;
 }
 
-export interface RequestHistoryRecord {
+export interface RegistroHistorialSolicitud {
   id: number;
   requestId: string;
   actorId?: string | null;
   action: 'CREACION' | 'TRANSICION' | 'ASIGNACION' | 'REASIGNACION' | 'REAPERTURA' | 'EDICION' | 'ADJUNTO';
-  fromStatus?: RequestStatus | null;
-  toStatus?: RequestStatus | null;
+  fromStatus?: EstadoSolicitud | null;
+  toStatus?: EstadoSolicitud | null;
   comment?: string | null;
   metadata?: Record<string, unknown> | null;
   createdAt: Date;
 }
 
-export interface RequestHistoryDetailRecord extends RequestHistoryRecord {
+export interface RegistroDetalleHistorialSolicitud extends RegistroHistorialSolicitud {
   actor?: {
     id: string;
     fullName: string;
-    role: Role;
+    role: Rol;
   } | null;
 }
 
-export interface ClientSiteRecord {
+export interface RegistroSedeCliente {
   id: string;
   clientId: string;
   name: string;
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-export interface AssetRecord {
+export interface RegistroEquipo {
   id: string;
   siteId: string;
   code: string;
@@ -78,16 +78,16 @@ export interface AssetRecord {
   status: 'OPERATIVO' | 'FUERA_SERVICIO';
 }
 
-export interface ServiceCategoryRecord {
+export interface RegistroCategoriaServicio {
   id: number;
   code: string;
   name: string;
   specialtyId: number;
-  defaultPriority: Priority;
+  defaultPriority: Prioridad;
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-export interface TechnicianRecord {
+export interface RegistroTecnico {
   id: string;
   userId: string;
   employeeCode: string;
@@ -98,7 +98,7 @@ export interface TechnicianRecord {
   specialtyIds: number[];
 }
 
-export interface RequestAttachmentRecord {
+export interface RegistroAdjuntoSolicitud {
   id: string;
   requestId: string;
   uploadedBy: string;
@@ -108,21 +108,21 @@ export interface RequestAttachmentRecord {
   createdAt: Date;
 }
 
-export interface RequestNotificationInput {
+export interface EntradaNotificacionSolicitud {
   userId: string;
   requestId?: string | null;
-  type: NotificationType;
+  type: TipoNotificacion;
   title: string;
   body: string;
 }
 
-export interface RequestNotificationRecord extends RequestNotificationInput {
+export interface RegistroNotificacionSolicitud extends EntradaNotificacionSolicitud {
   id: string;
   readAt?: Date | null;
   createdAt: Date;
 }
 
-export type RequestSort =
+export type OrdenSolicitud =
   | 'createdAt'
   | '-createdAt'
   | 'dueAt'
@@ -132,22 +132,22 @@ export type RequestSort =
   | 'status'
   | '-status';
 
-export interface RequestListQuery {
+export interface ConsultaListaSolicitudes {
   page: number;
   pageSize: number;
   clientId?: string;
   assignedTechnicianId?: string;
-  status?: RequestStatus | RequestStatus[];
-  priority?: Priority;
+  status?: EstadoSolicitud | EstadoSolicitud[];
+  priority?: Prioridad;
   categoryId?: number;
   overdue?: boolean;
   search?: string;
   from?: Date;
   to?: Date;
-  sort?: RequestSort;
+  sort?: OrdenSolicitud;
 }
 
-export interface RequestListItem extends ServiceRequestRecord {
+export interface ElementoListaSolicitudes extends RegistroSolicitudServicio {
   client: { id: string; businessName: string };
   site: { id: string; name: string };
   category: { id: number; name: string };
@@ -155,60 +155,60 @@ export interface RequestListItem extends ServiceRequestRecord {
   isOverdue: boolean;
 }
 
-export interface RequestDetailRecord extends ServiceRequestRecord {
+export interface RegistroDetalleSolicitud extends RegistroSolicitudServicio {
   client: { id: string; businessName: string };
   site: { id: string; name: string; address: string };
   asset: { id: string; code: string; name: string } | null;
   category: { id: number; name: string; specialtyId: number };
   assignedTechnician: { id: string; fullName: string; employeeCode: string } | null;
-  currentAssignment: RequestAssignmentRecord | null;
-  history: RequestHistoryDetailRecord[];
-  attachments: RequestAttachmentRecord[];
+  currentAssignment: RegistroAsignacionSolicitud | null;
+  history: RegistroDetalleHistorialSolicitud[];
+  attachments: RegistroAdjuntoSolicitud[];
   isOverdue: boolean;
 }
 
-export interface IRequestsRepository {
-  transaction<T>(work: (repo: IRequestsRepository) => Promise<T>): Promise<T>;
+export interface IRepositorioSolicitudes {
+  transaction<T>(work: (repo: IRepositorioSolicitudes) => Promise<T>): Promise<T>;
 
   // Solicitudes
-  createRequest(request: Omit<ServiceRequestRecord, 'id'>): Promise<ServiceRequestRecord>;
-  findRequestById(id: string): Promise<ServiceRequestRecord | null>;
-  lockRequestById(id: string): Promise<ServiceRequestRecord | null>;
-  updateRequest(id: string, updates: Partial<ServiceRequestRecord>): Promise<ServiceRequestRecord>;
-  listRequests(query: RequestListQuery): Promise<{ data: RequestListItem[]; total: number }>;
-  getRequestDetail(id: string): Promise<RequestDetailRecord | null>;
+  registrarSolicitud(request: Omit<RegistroSolicitudServicio, 'id'>): Promise<RegistroSolicitudServicio>;
+  buscarSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null>;
+  bloquearSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null>;
+  actualizarSolicitud(id: string, updates: Partial<RegistroSolicitudServicio>): Promise<RegistroSolicitudServicio>;
+  listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }>;
+  obtenerDetalleSolicitud(id: string): Promise<RegistroDetalleSolicitud | null>;
 
   // Correlativo mensual
-  getNextCode(period: string): Promise<string>;
+  obtenerSiguienteCodigo(period: string): Promise<string>;
 
   // Asignaciones
-  createAssignment(assignment: Omit<RequestAssignmentRecord, 'id'>): Promise<RequestAssignmentRecord>;
-  findActiveAssignment(requestId: string): Promise<RequestAssignmentRecord | null>;
-  closeAssignment(assignmentId: string, endedAt: Date): Promise<void>;
-  countActiveAssignmentsForTechnician(technicianId: string): Promise<number>;
+  crearAsignacion(assignment: Omit<RegistroAsignacionSolicitud, 'id'>): Promise<RegistroAsignacionSolicitud>;
+  buscarAsignacionActiva(requestId: string): Promise<RegistroAsignacionSolicitud | null>;
+  cerrarAsignacion(assignmentId: string, endedAt: Date): Promise<void>;
+  contarAsignacionesActivasTecnico(technicianId: string): Promise<number>;
 
   // Historial inmutable
-  createHistory(event: Omit<RequestHistoryRecord, 'id'>): Promise<RequestHistoryRecord>;
-  listHistory(requestId: string): Promise<RequestHistoryDetailRecord[]>;
+  crearHistorial(event: Omit<RegistroHistorialSolicitud, 'id'>): Promise<RegistroHistorialSolicitud>;
+  listarHistorial(requestId: string): Promise<RegistroDetalleHistorialSolicitud[]>;
 
   // Catálogos auxiliares de validación
-  findSite(siteId: string): Promise<ClientSiteRecord | null>;
-  findAsset(assetId: string): Promise<AssetRecord | null>;
-  findCategory(categoryId: number): Promise<ServiceCategoryRecord | null>;
-  findTechnician(technicianId: string): Promise<TechnicianRecord | null>;
-  getStatusId(code: RequestStatus): Promise<number>;
+  buscarSede(siteId: string): Promise<RegistroSedeCliente | null>;
+  buscarEquipo(assetId: string): Promise<RegistroEquipo | null>;
+  buscarCategoria(categoryId: number): Promise<RegistroCategoriaServicio | null>;
+  buscarTecnico(technicianId: string): Promise<RegistroTecnico | null>;
+  obtenerIdEstado(code: EstadoSolicitud): Promise<number>;
 
   // Configuración de SLA
-  getHolidays(): Promise<Set<string>>;
-  getSlaHours(): Promise<Partial<Record<Priority, number>>>;
+  obtenerFeriados(): Promise<Set<string>>;
+  obtenerHorasSla(): Promise<Partial<Record<Prioridad, number>>>;
 
   // Notificaciones transaccionales
-  findUserIdsByRoles(roles: Role[]): Promise<string[]>;
-  getTechnicianUserId(technicianId: string): Promise<string | null>;
-  createNotifications(inputs: RequestNotificationInput[]): Promise<RequestNotificationRecord[]>;
+  buscarIdsUsuariosPorRoles(roles: Rol[]): Promise<string[]>;
+  obtenerUsuarioIdTecnico(technicianId: string): Promise<string | null>;
+  crearNotificaciones(inputs: EntradaNotificacionSolicitud[]): Promise<RegistroNotificacionSolicitud[]>;
 }
 
-const STATUS_IDS: Record<RequestStatus, number> = {
+const STATUS_IDS: Record<EstadoSolicitud, number> = {
   REGISTRADA: 1,
   APROBADA: 2,
   ASIGNADA: 3,
@@ -219,19 +219,19 @@ const STATUS_IDS: Record<RequestStatus, number> = {
   CANCELADA: 8,
 };
 
-const CLOSED_STATUSES: readonly RequestStatus[] = ['RESUELTA', 'CERRADA', 'CANCELADA'];
-const PRIORITY_ORDER: Record<Priority, number> = {
+const CLOSED_STATUSES: readonly EstadoSolicitud[] = ['RESUELTA', 'CERRADA', 'CANCELADA'];
+const PRIORITY_ORDER: Record<Prioridad, number> = {
   CRITICA: 0,
   ALTA: 1,
   MEDIA: 2,
   BAJA: 3,
 };
 
-type PrismaDb = PrismaClient | Prisma.TransactionClient;
+type BaseDatosPrisma = PrismaClient | Prisma.TransactionClient;
 
-type RequestRow = Prisma.ServiceRequestGetPayload<{ include: { status: true } }>;
+type FilaSolicitud = Prisma.ServiceRequestGetPayload<{ include: { status: true } }>;
 
-function mapRequest(row: RequestRow): ServiceRequestRecord {
+function mapearSolicitud(row: FilaSolicitud): RegistroSolicitudServicio {
   return {
     id: row.id,
     code: row.code,
@@ -239,8 +239,8 @@ function mapRequest(row: RequestRow): ServiceRequestRecord {
     siteId: row.siteId,
     assetId: row.assetId,
     categoryId: row.categoryId,
-    priority: row.priority as Priority,
-    status: row.status.code as RequestStatus,
+    priority: row.priority as Prioridad,
+    status: row.status.code as EstadoSolicitud,
     statusId: row.statusId,
     description: row.description,
     resolution: row.resolution,
@@ -261,7 +261,7 @@ function mapRequest(row: RequestRow): ServiceRequestRecord {
   };
 }
 
-function mapAssignment(row: {
+function mapearAsignacion(row: {
   id: string;
   requestId: string;
   technicianId: string;
@@ -270,7 +270,7 @@ function mapAssignment(row: {
   status: string;
   assignedAt: Date;
   endedAt: Date | null;
-}): RequestAssignmentRecord {
+}): RegistroAsignacionSolicitud {
   return {
     id: row.id,
     requestId: row.requestId,
@@ -283,31 +283,31 @@ function mapAssignment(row: {
   };
 }
 
-export class PrismaRequestsRepository implements IRequestsRepository {
+export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
   constructor(
     private readonly db: PrismaClient,
     private readonly tx?: Prisma.TransactionClient
   ) {}
 
-  private get client(): PrismaDb {
+  private get client(): BaseDatosPrisma {
     return this.tx ?? this.db;
   }
 
-  public async transaction<T>(work: (repo: IRequestsRepository) => Promise<T>): Promise<T> {
+  public async transaction<T>(work: (repo: IRepositorioSolicitudes) => Promise<T>): Promise<T> {
     if (this.tx) {
-      return work(new PrismaRequestsRepository(this.db, this.tx));
+      return work(new RepositorioSolicitudesPrisma(this.db, this.tx));
     }
-    return this.db.$transaction((tx) => work(new PrismaRequestsRepository(this.db, tx)));
+    return this.db.$transaction((tx) => work(new RepositorioSolicitudesPrisma(this.db, tx)));
   }
 
-  private async findRequestRow(id: string): Promise<RequestRow | null> {
+  private async findRequestRow(id: string): Promise<FilaSolicitud | null> {
     return this.client.serviceRequest.findUnique({
       where: { id },
       include: { status: true },
     });
   }
 
-  public async createRequest(data: Omit<ServiceRequestRecord, 'id'>): Promise<ServiceRequestRecord> {
+  public async registrarSolicitud(data: Omit<RegistroSolicitudServicio, 'id'>): Promise<RegistroSolicitudServicio> {
     const created = await this.client.serviceRequest.create({
       data: {
         code: data.code,
@@ -336,23 +336,23 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       },
       include: { status: true },
     });
-    return mapRequest(created);
+    return mapearSolicitud(created);
   }
 
-  public async findRequestById(id: string): Promise<ServiceRequestRecord | null> {
+  public async buscarSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
     const row = await this.findRequestRow(id);
-    return row ? mapRequest(row) : null;
+    return row ? mapearSolicitud(row) : null;
   }
 
-  public async lockRequestById(id: string): Promise<ServiceRequestRecord | null> {
+  public async bloquearSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
     await this.client.$queryRaw`SELECT id FROM service_requests WHERE id = ${id}::uuid FOR UPDATE`;
-    return this.findRequestById(id);
+    return this.buscarSolicitudPorId(id);
   }
 
-  public async updateRequest(
+  public async actualizarSolicitud(
     id: string,
-    updates: Partial<ServiceRequestRecord>
-  ): Promise<ServiceRequestRecord> {
+    updates: Partial<RegistroSolicitudServicio>
+  ): Promise<RegistroSolicitudServicio> {
     const data: Record<string, unknown> = {};
 
     const scalarFields = [
@@ -394,10 +394,10 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       data,
       include: { status: true },
     });
-    return mapRequest(updated);
+    return mapearSolicitud(updated);
   }
 
-  public async listRequests(query: RequestListQuery): Promise<{ data: RequestListItem[]; total: number }> {
+  public async listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }> {
     const where: Prisma.ServiceRequestWhereInput = {};
 
     if (query.clientId) where.clientId = query.clientId;
@@ -432,7 +432,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       };
     }
 
-    const orderBy = this.buildOrderBy(query.sort);
+    const orderBy = this.construirOrden(query.sort);
 
     const [total, rows] = await Promise.all([
       this.client.serviceRequest.count({ where }),
@@ -457,7 +457,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     return {
       total,
       data: rows.map((row) => {
-        const item = mapRequest(row);
+        const item = mapearSolicitud(row);
         return {
           ...item,
           client: row.client,
@@ -472,7 +472,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     };
   }
 
-  public async getRequestDetail(id: string): Promise<RequestDetailRecord | null> {
+  public async obtenerDetalleSolicitud(id: string): Promise<RegistroDetalleSolicitud | null> {
     const row = await this.client.serviceRequest.findUnique({
       where: { id },
       include: {
@@ -506,7 +506,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
 
     if (!row) return null;
 
-    const item = mapRequest(row);
+    const item = mapearSolicitud(row);
     return {
       ...item,
       client: row.client,
@@ -520,14 +520,14 @@ export class PrismaRequestsRepository implements IRequestsRepository {
             employeeCode: row.assignedTechnician.employeeCode,
           }
         : null,
-      currentAssignment: row.assignments[0] ? mapAssignment(row.assignments[0]) : null,
+      currentAssignment: row.assignments[0] ? mapearAsignacion(row.assignments[0]) : null,
       history: row.history.map((event) => ({
         id: Number(event.id),
         requestId: event.requestId,
         actorId: event.actorId,
-        action: event.action as RequestHistoryRecord['action'],
-        fromStatus: event.fromStatus as RequestStatus | null,
-        toStatus: event.toStatus as RequestStatus | null,
+        action: event.action as RegistroHistorialSolicitud['action'],
+        fromStatus: event.fromStatus as EstadoSolicitud | null,
+        toStatus: event.toStatus as EstadoSolicitud | null,
         comment: event.comment,
         metadata: event.metadata as Record<string, unknown> | null,
         createdAt: event.createdAt,
@@ -535,7 +535,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
           ? {
               id: event.actor.id,
               fullName: event.actor.fullName,
-              role: event.actor.role.code as Role,
+              role: event.actor.role.code as Rol,
             }
           : null,
       })),
@@ -552,7 +552,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     };
   }
 
-  public async getNextCode(period: string): Promise<string> {
+  public async obtenerSiguienteCodigo(period: string): Promise<string> {
     const sequence = await this.client.requestCodeSequence.upsert({
       where: { period },
       create: { period, lastValue: 1 },
@@ -561,9 +561,9 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     return `SOL-${period}-${String(sequence.lastValue).padStart(5, '0')}`;
   }
 
-  public async createAssignment(
-    assignment: Omit<RequestAssignmentRecord, 'id'>
-  ): Promise<RequestAssignmentRecord> {
+  public async crearAsignacion(
+    assignment: Omit<RegistroAsignacionSolicitud, 'id'>
+  ): Promise<RegistroAsignacionSolicitud> {
     const created = await this.client.requestAssignment.create({
       data: {
         requestId: assignment.requestId,
@@ -575,24 +575,24 @@ export class PrismaRequestsRepository implements IRequestsRepository {
         endedAt: assignment.endedAt ?? null,
       },
     });
-    return mapAssignment(created);
+    return mapearAsignacion(created);
   }
 
-  public async findActiveAssignment(requestId: string): Promise<RequestAssignmentRecord | null> {
+  public async buscarAsignacionActiva(requestId: string): Promise<RegistroAsignacionSolicitud | null> {
     const assignment = await this.client.requestAssignment.findFirst({
       where: { requestId, status: 'VIGENTE' },
     });
-    return assignment ? mapAssignment(assignment) : null;
+    return assignment ? mapearAsignacion(assignment) : null;
   }
 
-  public async closeAssignment(assignmentId: string, endedAt: Date): Promise<void> {
+  public async cerrarAsignacion(assignmentId: string, endedAt: Date): Promise<void> {
     await this.client.requestAssignment.update({
       where: { id: assignmentId },
       data: { status: 'FINALIZADA', endedAt },
     });
   }
 
-  public async countActiveAssignmentsForTechnician(technicianId: string): Promise<number> {
+  public async contarAsignacionesActivasTecnico(technicianId: string): Promise<number> {
     return this.client.requestAssignment.count({
       where: {
         technicianId,
@@ -604,9 +604,9 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     });
   }
 
-  public async createHistory(
-    event: Omit<RequestHistoryRecord, 'id'>
-  ): Promise<RequestHistoryRecord> {
+  public async crearHistorial(
+    event: Omit<RegistroHistorialSolicitud, 'id'>
+  ): Promise<RegistroHistorialSolicitud> {
     const created = await this.client.requestHistory.create({
       data: {
         requestId: event.requestId,
@@ -623,16 +623,16 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       id: Number(created.id),
       requestId: created.requestId,
       actorId: created.actorId,
-      action: created.action as RequestHistoryRecord['action'],
-      fromStatus: created.fromStatus as RequestStatus | null,
-      toStatus: created.toStatus as RequestStatus | null,
+      action: created.action as RegistroHistorialSolicitud['action'],
+      fromStatus: created.fromStatus as EstadoSolicitud | null,
+      toStatus: created.toStatus as EstadoSolicitud | null,
       comment: created.comment,
       metadata: created.metadata as Record<string, unknown> | null,
       createdAt: created.createdAt,
     };
   }
 
-  public async listHistory(requestId: string): Promise<RequestHistoryDetailRecord[]> {
+  public async listarHistorial(requestId: string): Promise<RegistroDetalleHistorialSolicitud[]> {
     const rows = await this.client.requestHistory.findMany({
       where: { requestId },
       include: {
@@ -645,9 +645,9 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       id: Number(event.id),
       requestId: event.requestId,
       actorId: event.actorId,
-      action: event.action as RequestHistoryRecord['action'],
-      fromStatus: event.fromStatus as RequestStatus | null,
-      toStatus: event.toStatus as RequestStatus | null,
+      action: event.action as RegistroHistorialSolicitud['action'],
+      fromStatus: event.fromStatus as EstadoSolicitud | null,
+      toStatus: event.toStatus as EstadoSolicitud | null,
       comment: event.comment,
       metadata: event.metadata as Record<string, unknown> | null,
       createdAt: event.createdAt,
@@ -655,24 +655,24 @@ export class PrismaRequestsRepository implements IRequestsRepository {
         ? {
             id: event.actor.id,
             fullName: event.actor.fullName,
-            role: event.actor.role.code as Role,
+            role: event.actor.role.code as Rol,
           }
         : null,
     }));
   }
 
-  public async findSite(siteId: string): Promise<ClientSiteRecord | null> {
+  public async buscarSede(siteId: string): Promise<RegistroSedeCliente | null> {
     const site = await this.client.clientSite.findUnique({ where: { id: siteId } });
     if (!site) return null;
     return {
       id: site.id,
       clientId: site.clientId,
       name: site.name,
-      status: site.status as ClientSiteRecord['status'],
+      status: site.status as RegistroSedeCliente['status'],
     };
   }
 
-  public async findAsset(assetId: string): Promise<AssetRecord | null> {
+  public async buscarEquipo(assetId: string): Promise<RegistroEquipo | null> {
     const asset = await this.client.asset.findUnique({ where: { id: assetId } });
     if (!asset) return null;
     return {
@@ -680,11 +680,11 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       siteId: asset.siteId,
       code: asset.code,
       name: asset.name,
-      status: asset.status as AssetRecord['status'],
+      status: asset.status as RegistroEquipo['status'],
     };
   }
 
-  public async findCategory(categoryId: number): Promise<ServiceCategoryRecord | null> {
+  public async buscarCategoria(categoryId: number): Promise<RegistroCategoriaServicio | null> {
     const category = await this.client.serviceCategory.findUnique({ where: { id: categoryId } });
     if (!category) return null;
     return {
@@ -692,12 +692,12 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       code: category.code,
       name: category.name,
       specialtyId: category.specialtyId,
-      defaultPriority: category.defaultPriority as Priority,
-      status: category.status as ServiceCategoryRecord['status'],
+      defaultPriority: category.defaultPriority as Prioridad,
+      status: category.status as RegistroCategoriaServicio['status'],
     };
   }
 
-  public async findTechnician(technicianId: string): Promise<TechnicianRecord | null> {
+  public async buscarTecnico(technicianId: string): Promise<RegistroTecnico | null> {
     const technician = await this.client.technician.findUnique({
       where: { id: technicianId },
       include: {
@@ -711,31 +711,31 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       userId: technician.userId,
       employeeCode: technician.employeeCode,
       fullName: technician.user.fullName,
-      userStatus: technician.user.status as TechnicianRecord['userStatus'],
-      availability: technician.availability as TechnicianRecord['availability'],
+      userStatus: technician.user.status as RegistroTecnico['userStatus'],
+      availability: technician.availability as RegistroTecnico['availability'],
       maxConcurrentLoad: technician.maxConcurrentLoad,
       specialtyIds: technician.specialties.map((item) => item.specialtyId),
     };
   }
 
-  public async getStatusId(code: RequestStatus): Promise<number> {
+  public async obtenerIdEstado(code: EstadoSolicitud): Promise<number> {
     const status = await this.client.requestStatus.findUnique({ where: { code } });
     if (!status) throw new Error(`Estado desconocido: ${code}`);
     return status.id;
   }
 
-  public async getHolidays(): Promise<Set<string>> {
+  public async obtenerFeriados(): Promise<Set<string>> {
     const rows = await this.client.holiday.findMany({ select: { date: true } });
     return new Set(rows.map((row) => row.date.toISOString().slice(0, 10)));
   }
 
-  public async getSlaHours(): Promise<Partial<Record<Priority, number>>> {
+  public async obtenerHorasSla(): Promise<Partial<Record<Prioridad, number>>> {
     const rows = await this.client.systemParameter.findMany({
       where: { key: { in: ['sla.critica.hours', 'sla.alta.hours', 'sla.media.hours', 'sla.baja.hours'] } },
     });
 
-    const map: Partial<Record<Priority, number>> = {};
-    const keys: Record<string, Priority> = {
+    const map: Partial<Record<Prioridad, number>> = {};
+    const keys: Record<string, Prioridad> = {
       'sla.critica.hours': 'CRITICA',
       'sla.alta.hours': 'ALTA',
       'sla.media.hours': 'MEDIA',
@@ -752,7 +752,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     return map;
   }
 
-  public async findUserIdsByRoles(roles: Role[]): Promise<string[]> {
+  public async buscarIdsUsuariosPorRoles(roles: Rol[]): Promise<string[]> {
     const users = await this.client.user.findMany({
       where: {
         status: 'ACTIVO',
@@ -763,7 +763,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     return users.map((user) => user.id);
   }
 
-  public async getTechnicianUserId(technicianId: string): Promise<string | null> {
+  public async obtenerUsuarioIdTecnico(technicianId: string): Promise<string | null> {
     const technician = await this.client.technician.findUnique({
       where: { id: technicianId },
       select: { userId: true },
@@ -771,9 +771,9 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     return technician?.userId ?? null;
   }
 
-  public async createNotifications(
-    inputs: RequestNotificationInput[]
-  ): Promise<RequestNotificationRecord[]> {
+  public async crearNotificaciones(
+    inputs: EntradaNotificacionSolicitud[]
+  ): Promise<RegistroNotificacionSolicitud[]> {
     if (inputs.length === 0) return [];
 
     const created = await this.client.notification.createManyAndReturn({
@@ -790,7 +790,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
       id: row.id,
       userId: row.userId,
       requestId: row.requestId,
-      type: row.type as NotificationType,
+      type: row.type as TipoNotificacion,
       title: row.title,
       body: row.body,
       readAt: row.readAt,
@@ -798,7 +798,7 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     }));
   }
 
-  private buildOrderBy(sort?: RequestSort): Prisma.ServiceRequestOrderByWithRelationInput {
+  private construirOrden(sort?: OrdenSolicitud): Prisma.ServiceRequestOrderByWithRelationInput {
     switch (sort) {
       case 'dueAt':
         return { dueAt: 'asc' };
@@ -820,34 +820,34 @@ export class PrismaRequestsRepository implements IRequestsRepository {
     }
   }
 
-  private isOverdue(request: ServiceRequestRecord, now: Date): boolean {
+  private isOverdue(request: RegistroSolicitudServicio, now: Date): boolean {
     if (CLOSED_STATUSES.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();
   }
 }
 
-interface InMemoryUser {
+interface UsuarioMemoria {
   id: string;
   fullName: string;
-  role: Role;
+  role: Rol;
   status: 'ACTIVO' | 'INACTIVO';
 }
 
-export class InMemoryRequestsRepository implements IRequestsRepository {
-  private requests: Map<string, ServiceRequestRecord> = new Map();
-  private assignments: Map<string, RequestAssignmentRecord> = new Map();
-  private history: RequestHistoryRecord[] = [];
-  private notifications: RequestNotificationRecord[] = [];
+export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
+  private requests: Map<string, RegistroSolicitudServicio> = new Map();
+  private assignments: Map<string, RegistroAsignacionSolicitud> = new Map();
+  private history: RegistroHistorialSolicitud[] = [];
+  private notifications: RegistroNotificacionSolicitud[] = [];
   private sequences: Map<string, number> = new Map();
 
-  private sites: Map<string, ClientSiteRecord> = new Map();
-  private assets: Map<string, AssetRecord> = new Map();
-  private categories: Map<number, ServiceCategoryRecord> = new Map();
-  private technicians: Map<string, TechnicianRecord> = new Map();
-  private users: Map<string, InMemoryUser> = new Map();
+  private sites: Map<string, RegistroSedeCliente> = new Map();
+  private assets: Map<string, RegistroEquipo> = new Map();
+  private categories: Map<number, RegistroCategoriaServicio> = new Map();
+  private technicians: Map<string, RegistroTecnico> = new Map();
+  private users: Map<string, UsuarioMemoria> = new Map();
 
   private holidays: Set<string> = new Set();
-  private slaHours: Partial<Record<Priority, number>> = {};
+  private slaHours: Partial<Record<Prioridad, number>> = {};
 
   constructor() {
     this.initDefaultCatalogs();
@@ -913,30 +913,30 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     });
   }
 
-  public async transaction<T>(work: (repo: IRequestsRepository) => Promise<T>): Promise<T> {
+  public async transaction<T>(work: (repo: IRepositorioSolicitudes) => Promise<T>): Promise<T> {
     return work(this);
   }
 
-  public async createRequest(data: Omit<ServiceRequestRecord, 'id'>): Promise<ServiceRequestRecord> {
+  public async registrarSolicitud(data: Omit<RegistroSolicitudServicio, 'id'>): Promise<RegistroSolicitudServicio> {
     const id = `req-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const record: ServiceRequestRecord = { ...data, id };
+    const record: RegistroSolicitudServicio = { ...data, id };
     this.requests.set(id, record);
     return { ...record };
   }
 
-  public async findRequestById(id: string): Promise<ServiceRequestRecord | null> {
+  public async buscarSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
     const request = this.requests.get(id);
     return request ? { ...request } : null;
   }
 
-  public async lockRequestById(id: string): Promise<ServiceRequestRecord | null> {
-    return this.findRequestById(id);
+  public async bloquearSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
+    return this.buscarSolicitudPorId(id);
   }
 
-  public async updateRequest(
+  public async actualizarSolicitud(
     id: string,
-    updates: Partial<ServiceRequestRecord>
-  ): Promise<ServiceRequestRecord> {
+    updates: Partial<RegistroSolicitudServicio>
+  ): Promise<RegistroSolicitudServicio> {
     const current = this.requests.get(id);
     if (!current) throw new Error('Request not found');
     const updated = { ...current, ...updates, updatedAt: new Date() };
@@ -944,7 +944,7 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     return { ...updated };
   }
 
-  public async listRequests(query: RequestListQuery): Promise<{ data: RequestListItem[]; total: number }> {
+  public async listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }> {
     let list = Array.from(this.requests.values());
 
     if (query.clientId) list = list.filter((request) => request.clientId === query.clientId);
@@ -984,11 +984,11 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
 
     return {
       total,
-      data: page.map((request) => this.toListItem(request, now)),
+      data: page.map((request) => this.aElementoLista(request, now)),
     };
   }
 
-  public async getRequestDetail(id: string): Promise<RequestDetailRecord | null> {
+  public async obtenerDetalleSolicitud(id: string): Promise<RegistroDetalleSolicitud | null> {
     const request = this.requests.get(id);
     if (!request) return null;
 
@@ -1022,29 +1022,29 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
           }
         : null,
       currentAssignment: currentAssignment ? { ...currentAssignment } : null,
-      history: await this.listHistory(id),
+      history: await this.listarHistorial(id),
       attachments: [],
       isOverdue: this.isOverdue(request, new Date()),
     };
   }
 
-  public async getNextCode(period: string): Promise<string> {
+  public async obtenerSiguienteCodigo(period: string): Promise<string> {
     const current = this.sequences.get(period) ?? 0;
     const nextVal = current + 1;
     this.sequences.set(period, nextVal);
     return `SOL-${period}-${String(nextVal).padStart(5, '0')}`;
   }
 
-  public async createAssignment(
-    assignment: Omit<RequestAssignmentRecord, 'id'>
-  ): Promise<RequestAssignmentRecord> {
+  public async crearAsignacion(
+    assignment: Omit<RegistroAsignacionSolicitud, 'id'>
+  ): Promise<RegistroAsignacionSolicitud> {
     const id = `asg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const record: RequestAssignmentRecord = { ...assignment, id };
+    const record: RegistroAsignacionSolicitud = { ...assignment, id };
     this.assignments.set(id, record);
     return { ...record };
   }
 
-  public async findActiveAssignment(requestId: string): Promise<RequestAssignmentRecord | null> {
+  public async buscarAsignacionActiva(requestId: string): Promise<RegistroAsignacionSolicitud | null> {
     for (const assignment of this.assignments.values()) {
       if (assignment.requestId === requestId && assignment.status === 'VIGENTE') {
         return { ...assignment };
@@ -1053,7 +1053,7 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     return null;
   }
 
-  public async closeAssignment(assignmentId: string, endedAt: Date): Promise<void> {
+  public async cerrarAsignacion(assignmentId: string, endedAt: Date): Promise<void> {
     const assignment = this.assignments.get(assignmentId);
     if (assignment) {
       assignment.status = 'FINALIZADA';
@@ -1061,7 +1061,7 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     }
   }
 
-  public async countActiveAssignmentsForTechnician(technicianId: string): Promise<number> {
+  public async contarAsignacionesActivasTecnico(technicianId: string): Promise<number> {
     let count = 0;
     for (const assignment of this.assignments.values()) {
       if (assignment.technicianId !== technicianId || assignment.status !== 'VIGENTE') continue;
@@ -1071,16 +1071,16 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     return count;
   }
 
-  public async createHistory(
-    event: Omit<RequestHistoryRecord, 'id'>
-  ): Promise<RequestHistoryRecord> {
+  public async crearHistorial(
+    event: Omit<RegistroHistorialSolicitud, 'id'>
+  ): Promise<RegistroHistorialSolicitud> {
     const id = this.history.length + 1;
-    const record: RequestHistoryRecord = { ...event, id };
+    const record: RegistroHistorialSolicitud = { ...event, id };
     this.history.push(record);
     return { ...record };
   }
 
-  public async listHistory(requestId: string): Promise<RequestHistoryDetailRecord[]> {
+  public async listarHistorial(requestId: string): Promise<RegistroDetalleHistorialSolicitud[]> {
     return this.history
       .filter((event) => event.requestId === requestId)
       .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
@@ -1095,49 +1095,49 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
       });
   }
 
-  public async findSite(siteId: string): Promise<ClientSiteRecord | null> {
+  public async buscarSede(siteId: string): Promise<RegistroSedeCliente | null> {
     return this.sites.get(siteId) ?? null;
   }
 
-  public async findAsset(assetId: string): Promise<AssetRecord | null> {
+  public async buscarEquipo(assetId: string): Promise<RegistroEquipo | null> {
     return this.assets.get(assetId) ?? null;
   }
 
-  public async findCategory(categoryId: number): Promise<ServiceCategoryRecord | null> {
+  public async buscarCategoria(categoryId: number): Promise<RegistroCategoriaServicio | null> {
     return this.categories.get(categoryId) ?? null;
   }
 
-  public async findTechnician(technicianId: string): Promise<TechnicianRecord | null> {
+  public async buscarTecnico(technicianId: string): Promise<RegistroTecnico | null> {
     return this.technicians.get(technicianId) ?? null;
   }
 
-  public async getStatusId(code: RequestStatus): Promise<number> {
+  public async obtenerIdEstado(code: EstadoSolicitud): Promise<number> {
     return STATUS_IDS[code];
   }
 
-  public async getHolidays(): Promise<Set<string>> {
+  public async obtenerFeriados(): Promise<Set<string>> {
     return new Set(this.holidays);
   }
 
-  public async getSlaHours(): Promise<Partial<Record<Priority, number>>> {
+  public async obtenerHorasSla(): Promise<Partial<Record<Prioridad, number>>> {
     return { ...this.slaHours };
   }
 
-  public async findUserIdsByRoles(roles: Role[]): Promise<string[]> {
+  public async buscarIdsUsuariosPorRoles(roles: Rol[]): Promise<string[]> {
     return Array.from(this.users.values())
       .filter((user) => user.status === 'ACTIVO' && roles.includes(user.role))
       .map((user) => user.id);
   }
 
-  public async getTechnicianUserId(technicianId: string): Promise<string | null> {
+  public async obtenerUsuarioIdTecnico(technicianId: string): Promise<string | null> {
     return this.technicians.get(technicianId)?.userId ?? null;
   }
 
-  public async createNotifications(
-    inputs: RequestNotificationInput[]
-  ): Promise<RequestNotificationRecord[]> {
+  public async crearNotificaciones(
+    inputs: EntradaNotificacionSolicitud[]
+  ): Promise<RegistroNotificacionSolicitud[]> {
     return inputs.map((input) => {
-      const record: RequestNotificationRecord = {
+      const record: RegistroNotificacionSolicitud = {
         ...input,
         id: `ntf-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
         readAt: null,
@@ -1148,7 +1148,7 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     });
   }
 
-  private toListItem(request: ServiceRequestRecord, now: Date): RequestListItem {
+  private aElementoLista(request: RegistroSolicitudServicio, now: Date): ElementoListaSolicitudes {
     const site = this.sites.get(request.siteId);
     const category = this.categories.get(request.categoryId);
     const technician = request.assignedTechnicianId
@@ -1170,7 +1170,7 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     };
   }
 
-  private compare(a: ServiceRequestRecord, b: ServiceRequestRecord, sort?: RequestSort): number {
+  private compare(a: RegistroSolicitudServicio, b: RegistroSolicitudServicio, sort?: OrdenSolicitud): number {
     const direction = sort?.startsWith('-') ? -1 : 1;
     const field = (sort ?? '-createdAt').replace(/^-/, '');
 
@@ -1186,7 +1186,7 @@ export class InMemoryRequestsRepository implements IRequestsRepository {
     return (a.createdAt.getTime() - b.createdAt.getTime()) * direction;
   }
 
-  private isOverdue(request: ServiceRequestRecord, now: Date): boolean {
+  private isOverdue(request: RegistroSolicitudServicio, now: Date): boolean {
     if (CLOSED_STATUSES.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();
   }

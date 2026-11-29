@@ -1,4 +1,4 @@
-export const ERROR_CODES = {
+export const CODIGOS_ERROR = {
   // Autenticación y Autorización
   CREDENCIALES_INVALIDAS: 'CREDENCIALES_INVALIDAS',
   USUARIO_INACTIVO: 'USUARIO_INACTIVO',
@@ -38,23 +38,23 @@ export const ERROR_CODES = {
   ERROR_INTERNO: 'ERROR_INTERNO',
 } as const;
 
-export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+export type CodigoError = (typeof CODIGOS_ERROR)[keyof typeof CODIGOS_ERROR];
 
-export interface ApiErrorDetail {
+export interface DetalleErrorApi {
   field?: string;
   issue: string;
 }
 
-export interface ApiErrorResponse {
+export interface RespuestaErrorApi {
   error: {
-    code: ErrorCode | string;
+    code: CodigoError | string;
     message: string;
-    details?: ApiErrorDetail[];
+    details?: DetalleErrorApi[];
     requestId?: string;
   };
 }
 
-export interface ApiSuccessResponse<T> {
+export interface RespuestaExitosaApi<T> {
   data: T;
   meta?: {
     page?: number;

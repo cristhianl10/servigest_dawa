@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/Toast';
-import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Badge, Card, Modal, PageHeader, Pagination } from '../components/Ui';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarAviso } from '../components/Toast';
+import { BloqueVacio, BloqueError, BloqueCarga } from '../components/Feedback';
+import { Etiqueta, Tarjeta, Modal, EncabezadoPagina, Paginacion } from '../components/Ui';
 import { api } from '../lib/api';
-import type { Asset, Client, Site } from '../lib/types';
-import { cn, errorMessage, formatDateTime } from '../lib/utils';
+import type { Equipo, Cliente, Sede } from '../lib/types';
+import { combinarClases, mensajeError, formatearFechaHora } from '../lib/utils';
 
-interface ClientFormState {
+interface EstadoFormularioCliente {
   ruc: string;
   businessName: string;
   tradeName: string;
@@ -18,7 +18,7 @@ interface ClientFormState {
   status: 'ACTIVO' | 'INACTIVO';
 }
 
-interface SiteFormState {
+interface EstadoFormularioSede {
   name: string;
   address: string;
   city: string;
@@ -27,7 +27,7 @@ interface SiteFormState {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-interface AssetFormState {
+interface EstadoFormularioEquipo {
   code: string;
   name: string;
   assetType: string;
@@ -35,7 +35,7 @@ interface AssetFormState {
   status: 'OPERATIVO' | 'FUERA_SERVICIO';
 }
 
-const EMPTY_CLIENT: ClientFormState = {
+const EMPTY_CLIENT: EstadoFormularioCliente = {
   ruc: '',
   businessName: '',
   tradeName: '',
@@ -45,7 +45,7 @@ const EMPTY_CLIENT: ClientFormState = {
   status: 'ACTIVO',
 };
 
-const EMPTY_SITE: SiteFormState = {
+const EMPTY_SITE: EstadoFormularioSede = {
   name: '',
   address: '',
   city: 'Guayaquil',
@@ -54,7 +54,7 @@ const EMPTY_SITE: SiteFormState = {
   status: 'ACTIVA',
 };
 
-const EMPTY_ASSET: AssetFormState = {
+const EMPTY_ASSET: EstadoFormularioEquipo = {
   code: '',
   name: '',
   assetType: '',
@@ -62,10 +62,10 @@ const EMPTY_ASSET: AssetFormState = {
   status: 'OPERATIVO',
 };
 
-export function ClientsPage() {
-  const { user } = useAuth();
+export function PaginaClientes() {
+  const { user } = usarAutenticacion();
   const canManage = user?.role === 'ADMIN';
-  const toast = useToast();
+  const aviso = usarAviso();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -74,17 +74,17 @@ export function ClientsPage() {
   const [selectedClientId, setSelectedClientId] = useState('');
   const [selectedSiteId, setSelectedSiteId] = useState('');
 
-  const [clientForm, setClientForm] = useState<ClientFormState>(EMPTY_CLIENT);
+  const [clientForm, setClientForm] = useState<EstadoFormularioCliente>(EMPTY_CLIENT);
   const [clientModal, setClientModal] = useState<'create' | 'edit' | null>(null);
-  const [editingClient, setEditingClient] = useState<Client | null>(null);
+  const [editingClient, setEditingClient] = useState<Cliente | null>(null);
 
-  const [siteForm, setSiteForm] = useState<SiteFormState>(EMPTY_SITE);
+  const [siteForm, setSiteForm] = useState<EstadoFormularioSede>(EMPTY_SITE);
   const [siteModal, setSiteModal] = useState<'create' | 'edit' | null>(null);
-  const [editingSite, setEditingSite] = useState<Site | null>(null);
+  const [editingSite, setEditingSite] = useState<Sede | null>(null);
 
-  const [assetForm, setAssetForm] = useState<AssetFormState>(EMPTY_ASSET);
+  const [assetForm, setAssetForm] = useState<EstadoFormularioEquipo>(EMPTY_ASSET);
   const [assetModal, setAssetModal] = useState<'create' | 'edit' | null>(null);
-  const [editingAsset, setEditingAsset] = useState<Asset | null>(null);
+  const [editingAsset, setEditingAsset] = useState<Equipo | null>(null);
 
   const [saving, setSaving] = useState(false);
 
@@ -94,7 +94,7 @@ export function ClientsPage() {
       const params = new URLSearchParams({ page: String(page), pageSize: '12' });
       if (search.trim()) params.set('search', search.trim());
       if (status) params.set('status', status);
-      return api.list<Client>(`/clientes?${params.toString()}`);
+      return api.listar<Cliente>(`/clientes?${params.toString()}`);
     },
     placeholderData: keepPreviousData,
   });
@@ -120,7 +120,7 @@ export function ClientsPage() {
 
   const sitesQuery = useQuery({
     queryKey: ['client-sites', selectedClientId],
-    queryFn: () => api.get<Site[]>(`/clientes/${selectedClientId}/sedes`),
+    queryFn: () => api.obtener<Sede[]>(`/clientes/${selectedClientId}/sedes`),
     enabled: Boolean(selectedClientId),
   });
 
@@ -131,7 +131,7 @@ export function ClientsPage() {
 
   const assetsQuery = useQuery({
     queryKey: ['site-assets', selectedSiteId],
-    queryFn: () => api.get<Asset[]>(`/sedes/${selectedSiteId}/equipos`),
+    queryFn: () => api.obtener<Equipo[]>(`/sedes/${selectedSiteId}/equipos`),
     enabled: Boolean(selectedSiteId),
   });
 
@@ -151,7 +151,7 @@ export function ClientsPage() {
     setClientModal('create');
   };
 
-  const openEditClient = (client: Client) => {
+  const openEditClient = (client: Cliente) => {
     setClientForm({
       ruc: client.ruc,
       businessName: client.businessName,
@@ -178,34 +178,34 @@ export function ClientsPage() {
         address: clientForm.address.trim() || null,
       };
       if (clientModal === 'create') {
-        const created = await api.post<Client>('/clientes', payload);
-        toast.success('Cliente registrado');
+        const created = await api.enviar<Cliente>('/clientes', payload);
+        aviso.exito('Cliente registrado');
         invalidateClients();
         setSelectedClientId(created.id);
       } else if (editingClient) {
-        await api.patch(`/clientes/${editingClient.id}`, {
+        await api.actualizar(`/clientes/${editingClient.id}`, {
           ...payload,
           status: clientForm.status,
         });
-        toast.success('Cliente actualizado');
+        aviso.exito('Cliente actualizado');
         invalidateClients();
       }
       setClientModal(null);
     } catch (err) {
-      toast.error('No se pudo guardar el cliente', errorMessage(err));
+      aviso.fallo('No se pudo guardar el cliente', mensajeError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const deactivateClient = async (client: Client) => {
+  const deactivateClient = async (client: Cliente) => {
     if (!window.confirm(`¿Desactivar el cliente ${client.businessName}?`)) return;
     try {
-      await api.delete(`/clientes/${client.id}`);
-      toast.success('Cliente desactivado');
+      await api.eliminar(`/clientes/${client.id}`);
+      aviso.exito('Cliente desactivado');
       invalidateClients();
     } catch (err) {
-      toast.error('No se pudo desactivar el cliente', errorMessage(err));
+      aviso.fallo('No se pudo desactivar el cliente', mensajeError(err));
     }
   };
 
@@ -215,7 +215,7 @@ export function ClientsPage() {
     setSiteModal('create');
   };
 
-  const openEditSite = (site: Site) => {
+  const openEditSite = (site: Sede) => {
     setSiteForm({
       name: site.name,
       address: site.address,
@@ -241,30 +241,30 @@ export function ClientsPage() {
         contactPhone: siteForm.contactPhone.trim() || null,
       };
       if (siteModal === 'create') {
-        await api.post(`/clientes/${selectedClientId}/sedes`, payload);
-        toast.success('Sede registrada');
+        await api.enviar(`/clientes/${selectedClientId}/sedes`, payload);
+        aviso.exito('Sede registrada');
       } else if (editingSite) {
-        await api.patch(`/sedes/${editingSite.id}`, { ...payload, status: siteForm.status });
-        toast.success('Sede actualizada');
+        await api.actualizar(`/sedes/${editingSite.id}`, { ...payload, status: siteForm.status });
+        aviso.exito('Sede actualizada');
       }
       setSiteModal(null);
       invalidateSites();
       void queryClient.invalidateQueries({ queryKey: ['sites'] });
     } catch (err) {
-      toast.error('No se pudo guardar la sede', errorMessage(err));
+      aviso.fallo('No se pudo guardar la sede', mensajeError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const deactivateSite = async (site: Site) => {
+  const deactivateSite = async (site: Sede) => {
     if (!window.confirm(`¿Desactivar la sede ${site.name}?`)) return;
     try {
-      await api.delete(`/sedes/${site.id}`);
-      toast.success('Sede desactivada');
+      await api.eliminar(`/sedes/${site.id}`);
+      aviso.exito('Sede desactivada');
       invalidateSites();
     } catch (err) {
-      toast.error('No se pudo desactivar la sede', errorMessage(err));
+      aviso.fallo('No se pudo desactivar la sede', mensajeError(err));
     }
   };
 
@@ -274,7 +274,7 @@ export function ClientsPage() {
     setAssetModal('create');
   };
 
-  const openEditAsset = (asset: Asset) => {
+  const openEditAsset = (asset: Equipo) => {
     setAssetForm({
       code: asset.code,
       name: asset.name,
@@ -298,16 +298,16 @@ export function ClientsPage() {
         serialNumber: assetForm.serialNumber.trim() || null,
       };
       if (assetModal === 'create') {
-        await api.post(`/sedes/${selectedSiteId}/equipos`, payload);
-        toast.success('Equipo registrado');
+        await api.enviar(`/sedes/${selectedSiteId}/equipos`, payload);
+        aviso.exito('Equipo registrado');
       } else if (editingAsset) {
-        await api.patch(`/equipos/${editingAsset.id}`, { ...payload, status: assetForm.status });
-        toast.success('Equipo actualizado');
+        await api.actualizar(`/equipos/${editingAsset.id}`, { ...payload, status: assetForm.status });
+        aviso.exito('Equipo actualizado');
       }
       setAssetModal(null);
       invalidateAssets();
     } catch (err) {
-      toast.error('No se pudo guardar el equipo', errorMessage(err));
+      aviso.fallo('No se pudo guardar el equipo', mensajeError(err));
     } finally {
       setSaving(false);
     }
@@ -315,7 +315,7 @@ export function ClientsPage() {
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Administración"
         title="Clientes y sedes"
         description="Empresas, ubicaciones y equipos cubiertos por el servicio."
@@ -329,7 +329,7 @@ export function ClientsPage() {
       />
 
       <div className="split-layout">
-        <Card className="split-list">
+        <Tarjeta className="split-list">
           <div className="toolbar toolbar-stack">
             <input
               className="search-input"
@@ -345,10 +345,10 @@ export function ClientsPage() {
             </select>
           </div>
 
-          {clientsQuery.isLoading && <LoadingBlock label="Cargando clientes…" />}
-          {clientsQuery.isError && <ErrorBlock error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />}
+          {clientsQuery.isLoading && <BloqueCarga label="Cargando clientes…" />}
+          {clientsQuery.isError && <BloqueError error={clientsQuery.error} onRetry={() => void clientsQuery.refetch()} />}
           {clientsQuery.data && clientsQuery.data.data.length === 0 && (
-            <EmptyBlock title="Sin clientes" description="No hay clientes que coincidan con la búsqueda." icon="building" />
+            <BloqueVacio title="Sin clientes" description="No hay clientes que coincidan con la búsqueda." icon="building" />
           )}
 
           <ul className="entity-list">
@@ -356,7 +356,7 @@ export function ClientsPage() {
               <li key={client.id}>
                 <button
                   type="button"
-                  className={cn('entity-item', client.id === selectedClientId && 'selected')}
+                  className={combinarClases('entity-item', client.id === selectedClientId && 'selected')}
                   onClick={() => setSelectedClientId(client.id)}
                 >
                   <span className="entity-avatar">{client.businessName.slice(0, 2).toUpperCase()}</span>
@@ -364,29 +364,29 @@ export function ClientsPage() {
                     <strong>{client.businessName}</strong>
                     <small>{client.ruc}</small>
                   </span>
-                  <Badge tone={client.status === 'ACTIVO' ? 'success' : 'neutral'}>
+                  <Etiqueta tone={client.status === 'ACTIVO' ? 'success' : 'neutral'}>
                     {client.status === 'ACTIVO' ? 'Activo' : 'Inactivo'}
-                  </Badge>
+                  </Etiqueta>
                 </button>
               </li>
             ))}
           </ul>
 
           {clientsQuery.data && (
-            <Pagination page={clientsQuery.data.meta.page} totalPages={clientsQuery.data.meta.totalPages} onChange={setPage} />
+            <Paginacion page={clientsQuery.data.meta.page} totalPages={clientsQuery.data.meta.totalPages} onChange={setPage} />
           )}
-        </Card>
+        </Tarjeta>
 
         <div className="split-detail">
           {!selectedClient && (
-            <Card>
-              <EmptyBlock title="Selecciona un cliente" description="Elige un cliente de la lista para gestionar sus sedes y equipos." icon="building" />
-            </Card>
+            <Tarjeta>
+              <BloqueVacio title="Selecciona un cliente" description="Elige un cliente de la lista para gestionar sus sedes y equipos." icon="building" />
+            </Tarjeta>
           )}
 
           {selectedClient && (
             <>
-              <Card>
+              <Tarjeta>
                 <div className="card-heading row-between">
                   <div>
                     <span className="eyebrow">Cliente</span>
@@ -410,11 +410,11 @@ export function ClientsPage() {
                   <div><dt>Correo</dt><dd>{selectedClient.email}</dd></div>
                   <div><dt>Teléfono</dt><dd>{selectedClient.phone || '—'}</dd></div>
                   <div><dt>Dirección</dt><dd>{selectedClient.address || '—'}</dd></div>
-                  <div><dt>Registro</dt><dd>{formatDateTime(selectedClient.createdAt)}</dd></div>
+                  <div><dt>Registro</dt><dd>{formatearFechaHora(selectedClient.createdAt)}</dd></div>
                 </dl>
-              </Card>
+              </Tarjeta>
 
-              <Card>
+              <Tarjeta>
                 <div className="card-heading row-between">
                   <div>
                     <h2>Sedes</h2>
@@ -427,8 +427,8 @@ export function ClientsPage() {
                   )}
                 </div>
 
-                {sitesQuery.isLoading && <LoadingBlock label="Cargando sedes…" />}
-                {sitesQuery.isError && <ErrorBlock error={sitesQuery.error} onRetry={() => void sitesQuery.refetch()} />}
+                {sitesQuery.isLoading && <BloqueCarga label="Cargando sedes…" />}
+                {sitesQuery.isError && <BloqueError error={sitesQuery.error} onRetry={() => void sitesQuery.refetch()} />}
                 {sitesQuery.data && sitesQuery.data.length === 0 && (
                   <p className="muted">Este cliente aún no tiene sedes registradas.</p>
                 )}
@@ -438,14 +438,14 @@ export function ClientsPage() {
                     <button
                       key={site.id}
                       type="button"
-                      className={cn('site-card', site.id === selectedSiteId && 'selected')}
+                      className={combinarClases('site-card', site.id === selectedSiteId && 'selected')}
                       onClick={() => setSelectedSiteId(site.id)}
                     >
                       <div className="row-between">
                         <strong>{site.name}</strong>
-                        <Badge tone={site.status === 'ACTIVA' ? 'success' : 'neutral'}>
+                        <Etiqueta tone={site.status === 'ACTIVA' ? 'success' : 'neutral'}>
                           {site.status === 'ACTIVA' ? 'Activa' : 'Inactiva'}
-                        </Badge>
+                        </Etiqueta>
                       </div>
                       <span>{site.address} · {site.city}</span>
                       <small>{site.contactName ? `${site.contactName} · ${site.contactPhone ?? 'sin teléfono'}` : 'Sin contacto registrado'}</small>
@@ -460,10 +460,10 @@ export function ClientsPage() {
                     </button>
                   ))}
                 </div>
-              </Card>
+              </Tarjeta>
 
               {selectedSite && (
-                <Card>
+                <Tarjeta>
                   <div className="card-heading row-between">
                     <div>
                       <h2>Equipos de {selectedSite.name}</h2>
@@ -476,8 +476,8 @@ export function ClientsPage() {
                     )}
                   </div>
 
-                  {assetsQuery.isLoading && <LoadingBlock label="Cargando equipos…" />}
-                  {assetsQuery.isError && <ErrorBlock error={assetsQuery.error} onRetry={() => void assetsQuery.refetch()} />}
+                  {assetsQuery.isLoading && <BloqueCarga label="Cargando equipos…" />}
+                  {assetsQuery.isError && <BloqueError error={assetsQuery.error} onRetry={() => void assetsQuery.refetch()} />}
                   {assetsQuery.data && assetsQuery.data.length === 0 && (
                     <p className="muted">No hay equipos registrados en esta sede.</p>
                   )}
@@ -502,9 +502,9 @@ export function ClientsPage() {
                               <td>{asset.assetType || '—'}</td>
                               <td>{asset.serialNumber || '—'}</td>
                               <td>
-                                <Badge tone={asset.status === 'OPERATIVO' ? 'success' : 'danger'}>
+                                <Etiqueta tone={asset.status === 'OPERATIVO' ? 'success' : 'danger'}>
                                   {asset.status === 'OPERATIVO' ? 'Operativo' : 'Fuera de servicio'}
-                                </Badge>
+                                </Etiqueta>
                               </td>
                               {canManage && (
                                 <td className="align-right">
@@ -519,7 +519,7 @@ export function ClientsPage() {
                       </table>
                     </div>
                   )}
-                </Card>
+                </Tarjeta>
               )}
             </>
           )}
@@ -603,7 +603,7 @@ export function ClientsPage() {
               <span>Estado</span>
               <select
                 value={clientForm.status}
-                onChange={(event) => setClientForm({ ...clientForm, status: event.target.value as ClientFormState['status'] })}
+                onChange={(event) => setClientForm({ ...clientForm, status: event.target.value as EstadoFormularioCliente['status'] })}
               >
                 <option value="ACTIVO">Activo</option>
                 <option value="INACTIVO">Inactivo</option>
@@ -681,7 +681,7 @@ export function ClientsPage() {
               <span>Estado</span>
               <select
                 value={siteForm.status}
-                onChange={(event) => setSiteForm({ ...siteForm, status: event.target.value as SiteFormState['status'] })}
+                onChange={(event) => setSiteForm({ ...siteForm, status: event.target.value as EstadoFormularioSede['status'] })}
               >
                 <option value="ACTIVA">Activa</option>
                 <option value="INACTIVA">Inactiva</option>
@@ -750,7 +750,7 @@ export function ClientsPage() {
               <span>Estado</span>
               <select
                 value={assetForm.status}
-                onChange={(event) => setAssetForm({ ...assetForm, status: event.target.value as AssetFormState['status'] })}
+                onChange={(event) => setAssetForm({ ...assetForm, status: event.target.value as EstadoFormularioEquipo['status'] })}
               >
                 <option value="OPERATIVO">Operativo</option>
                 <option value="FUERA_SERVICIO">Fuera de servicio</option>

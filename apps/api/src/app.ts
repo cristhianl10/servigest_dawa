@@ -1,27 +1,27 @@
 import express, { Express } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { requestIdMiddleware } from './presentation/middlewares/request-id';
-import { httpLogger } from './infrastructure/logging/http-logger.ts';
-import { errorHandlerMiddleware } from './presentation/middlewares/error-handler';
-import { healthRouter } from './presentation/routes/health.routes.ts';
-import { openapiRouter } from './presentation/routes/docs.routes.ts';
-import { notificationsRouter } from './modules/notifications/notifications.routes.ts';
-import { dashboardRouter } from './modules/dashboard/dashboard.routes.ts';
-import { authRouter } from './modules/auth/auth.routes.ts';
-import { requestsRouter } from './modules/requests/requests.routes.ts';
-import { rolesRouter, usersRouter } from './modules/users/users.routes.ts';
-import { assetsRouter, clientsRouter, sitesRouter } from './modules/clients/clients.routes.ts';
-import { techniciansRouter } from './modules/technicians/technicians.routes.ts';
+import { middlewareIdSolicitud } from './presentation/middlewares/request-id';
+import { registradorHttp } from './infrastructure/logging/http-logger.ts';
+import { middlewareManejadorErrores } from './presentation/middlewares/error-handler';
+import { rutasSalud } from './presentation/routes/health.routes.ts';
+import { rutasOpenapi } from './presentation/routes/docs.routes.ts';
+import { rutasNotificaciones } from './modules/notifications/notifications.routes.ts';
+import { rutasPanel } from './modules/dashboard/dashboard.routes.ts';
+import { rutasAutenticacion } from './modules/auth/auth.routes.ts';
+import { rutasSolicitudes } from './modules/requests/requests.routes.ts';
+import { rutasRoles, rutasUsuarios } from './modules/users/users.routes.ts';
+import { rutasEquipos, rutasClientes, rutasSedes } from './modules/clients/clients.routes.ts';
+import { rutasTecnicos } from './modules/technicians/technicians.routes.ts';
 import {
-  holidaysRouter,
-  parametersRouter,
-  serviceCategoriesRouter,
-  specialtiesRouter,
-  statusesRouter,
+  rutasFeriados,
+  rutasParametros,
+  rutasCategoriasServicio,
+  rutasEspecialidades,
+  rutasEstados,
 } from './modules/catalogs/catalogs.routes.ts';
 
-export function createApp(): Express {
+export function crearAplicacion(): Express {
   const app = express();
 
   // Configuración de CORS
@@ -38,30 +38,30 @@ export function createApp(): Express {
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ extended: true }));
   app.use(cookieParser());
-  app.use(requestIdMiddleware);
-  app.use(httpLogger);
+  app.use(middlewareIdSolicitud);
+  app.use(registradorHttp);
 
   // Registro de Rutas
-  app.use('/api/health', healthRouter);
-  app.use('/api', openapiRouter);
-  app.use('/api/auth', authRouter);
-  app.use('/api/usuarios', usersRouter);
-  app.use('/api/roles', rolesRouter);
-  app.use('/api/clientes', clientsRouter);
-  app.use('/api/sedes', sitesRouter);
-  app.use('/api/equipos', assetsRouter);
-  app.use('/api/tecnicos', techniciansRouter);
-  app.use('/api/especialidades', specialtiesRouter);
-  app.use('/api/categorias-servicio', serviceCategoriesRouter);
-  app.use('/api/estados', statusesRouter);
-  app.use('/api/parametros', parametersRouter);
-  app.use('/api/feriados', holidaysRouter);
-  app.use('/api/solicitudes', requestsRouter);
-  app.use('/api/notificaciones', notificationsRouter);
-  app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/health', rutasSalud);
+  app.use('/api', rutasOpenapi);
+  app.use('/api/auth', rutasAutenticacion);
+  app.use('/api/usuarios', rutasUsuarios);
+  app.use('/api/roles', rutasRoles);
+  app.use('/api/clientes', rutasClientes);
+  app.use('/api/sedes', rutasSedes);
+  app.use('/api/equipos', rutasEquipos);
+  app.use('/api/tecnicos', rutasTecnicos);
+  app.use('/api/especialidades', rutasEspecialidades);
+  app.use('/api/categorias-servicio', rutasCategoriasServicio);
+  app.use('/api/estados', rutasEstados);
+  app.use('/api/parametros', rutasParametros);
+  app.use('/api/feriados', rutasFeriados);
+  app.use('/api/solicitudes', rutasSolicitudes);
+  app.use('/api/notificaciones', rutasNotificaciones);
+  app.use('/api/dashboard', rutasPanel);
 
   // Middleware de Errores centralizado
-  app.use(errorHandlerMiddleware);
+  app.use(middlewareManejadorErrores);
 
   return app;
 }

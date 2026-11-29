@@ -1,25 +1,25 @@
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { PRIORITIES, REQUEST_STATUSES, type Priority, type RequestStatus } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { EmptyState, ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Icon } from '../components/Icon';
-import { PageHeader, Pagination, PriorityBadge, StatusBadge } from '../components/Ui';
+import { PRIORIDADES, ESTADOS_SOLICITUD, type Prioridad, type EstadoSolicitud } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { EstadoVacio, BloqueError, BloqueCarga } from '../components/Feedback';
+import { Icono } from '../components/Icon';
+import { EncabezadoPagina, Paginacion, EtiquetaPrioridad, EtiquetaEstado } from '../components/Ui';
 import { api } from '../lib/api';
-import type { ListResponse, RequestSummary } from '../lib/types';
+import type { RespuestaLista, ResumenSolicitud } from '../lib/types';
 import {
-  PRIORITY_LABELS,
-  STATUS_LABELS,
-  formatDateTime,
+  ETIQUETAS_PRIORIDAD,
+  ETIQUETAS_ESTADO,
+  formatearFechaHora,
 } from '../lib/utils';
 
-export function RequestsPage() {
-  const { user } = useAuth();
+export function PaginaSolicitudes() {
+  const { user } = usarAutenticacion();
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
-  const [status, setStatus] = useState<RequestStatus | ''>('');
-  const [priority, setPriority] = useState<Priority | ''>('');
+  const [status, setStatus] = useState<EstadoSolicitud | ''>('');
+  const [priority, setPriority] = useState<Prioridad | ''>('');
   const [overdue, setOverdue] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -37,22 +37,22 @@ export function RequestsPage() {
 
   const query = useQuery({
     queryKey: ['requests', queryString],
-    queryFn: () => api.list<RequestSummary>(`/solicitudes?${queryString}`),
+    queryFn: () => api.listar<ResumenSolicitud>(`/solicitudes?${queryString}`),
   });
 
   const canCreate = user?.role === 'CLIENTE' || user?.role === 'COORDINADOR' || user?.role === 'ADMIN';
-  const response: ListResponse<RequestSummary> | undefined = query.data;
+  const response: RespuestaLista<ResumenSolicitud> | undefined = query.data;
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Operación"
         title="Solicitudes"
         description="Consulta, filtra y da seguimiento a los casos registrados."
         actions={
           canCreate ? (
             <Link to="/solicitudes/nueva" className="btn btn-primary">
-              <Icon name="plus" size={16} /> Nueva solicitud
+              <Icono name="plus" size={16} /> Nueva solicitud
             </Link>
           ) : undefined
         }
@@ -60,7 +60,7 @@ export function RequestsPage() {
 
       <div className="filter-bar">
         <label className="search-field">
-          <Icon name="search" size={17} />
+          <Icono name="search" size={17} />
           <input
             value={search}
             onChange={(event) => { setSearch(event.target.value); setPage(1); }}
@@ -73,11 +73,11 @@ export function RequestsPage() {
           <span>Estado</span>
           <select
             value={status}
-            onChange={(event) => { setStatus(event.target.value as RequestStatus | ''); setPage(1); }}
+            onChange={(event) => { setStatus(event.target.value as EstadoSolicitud | ''); setPage(1); }}
           >
             <option value="">Todos</option>
-            {REQUEST_STATUSES.map((item) => (
-              <option key={item} value={item}>{STATUS_LABELS[item]}</option>
+            {ESTADOS_SOLICITUD.map((item) => (
+              <option key={item} value={item}>{ETIQUETAS_ESTADO[item]}</option>
             ))}
           </select>
         </label>
@@ -86,11 +86,11 @@ export function RequestsPage() {
           <span>Prioridad</span>
           <select
             value={priority}
-            onChange={(event) => { setPriority(event.target.value as Priority | ''); setPage(1); }}
+            onChange={(event) => { setPriority(event.target.value as Prioridad | ''); setPage(1); }}
           >
             <option value="">Todas</option>
-            {PRIORITIES.map((item) => (
-              <option key={item} value={item}>{PRIORITY_LABELS[item]}</option>
+            {PRIORIDADES.map((item) => (
+              <option key={item} value={item}>{ETIQUETAS_PRIORIDAD[item]}</option>
             ))}
           </select>
         </label>
@@ -105,13 +105,13 @@ export function RequestsPage() {
         </label>
       </div>
 
-      {query.isLoading && <LoadingBlock label="Cargando solicitudes…" />}
-      {query.isError && <ErrorBlock error={query.error} onRetry={() => void query.refetch()} />}
+      {query.isLoading && <BloqueCarga label="Cargando solicitudes…" />}
+      {query.isError && <BloqueError error={query.error} onRetry={() => void query.refetch()} />}
 
       {response && (
         <>
           {response.data.length === 0 ? (
-            <EmptyState
+            <EstadoVacio
               title="No hay solicitudes"
               message="Prueba con otros filtros o registra una solicitud nueva."
             />
@@ -137,19 +137,19 @@ export function RequestsPage() {
                           <Link to={`/solicitudes/${request.id}`} className="code-link">
                             {request.code}
                           </Link>
-                          <div className="cell-sub">{formatDateTime(request.createdAt)}</div>
+                          <div className="cell-sub">{formatearFechaHora(request.createdAt)}</div>
                         </td>
                         <td>
                           <strong>{request.client?.businessName ?? '—'}</strong>
                           <div className="cell-sub">{request.site?.name ?? '—'}</div>
                         </td>
                         <td>{request.category?.name ?? '—'}</td>
-                        <td><PriorityBadge priority={request.priority} /></td>
-                        <td><StatusBadge status={request.status} /></td>
+                        <td><EtiquetaPrioridad priority={request.priority} /></td>
+                        <td><EtiquetaEstado status={request.status} /></td>
                         <td>{request.assignedTechnician?.fullName ?? <span className="muted">Sin asignar</span>}</td>
                         <td>
                           <span className={request.isOverdue ? 'text-danger' : undefined}>
-                            {formatDateTime(request.dueAt)}
+                            {formatearFechaHora(request.dueAt)}
                           </span>
                           {request.isOverdue && <div className="cell-sub text-danger">Vencida</div>}
                         </td>
@@ -158,7 +158,7 @@ export function RequestsPage() {
                   </tbody>
                 </table>
               </div>
-              <Pagination page={page} totalPages={response.meta.totalPages} onChange={setPage} />
+              <Paginacion page={page} totalPages={response.meta.totalPages} onChange={setPage} />
             </div>
           )}
           <p className="list-summary">{response.meta.total} solicitudes encontradas</p>

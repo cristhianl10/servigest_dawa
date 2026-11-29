@@ -1,23 +1,23 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
-import type { Role, UserListFilter } from '@servigest/shared';
+import type { Rol, FiltroListaUsuarios } from '@servigest/shared';
 import type {
-  CreateUserRecordInput,
-  IUsersRepository,
-  UpdateUserRecordInput,
-  UserListResult,
-  UserRecord,
+  EntradaCrearUsuario,
+  IRepositorioUsuarios,
+  EntradaActualizarUsuario,
+  ResultadoListaUsuarios,
+  RegistroUsuario,
 } from './users.service.ts';
 
-type PrismaClientLike = Pick<PrismaClient, 'user'>;
+type ClientePrismaSimilar = Pick<PrismaClient, 'user'>;
 
-const ROLE_IDS: Record<Role, number> = {
+const ROLE_IDS: Record<Rol, number> = {
   ADMIN: 1,
   COORDINADOR: 2,
   TECNICO: 3,
   CLIENTE: 4,
 };
 
-function mapUser(user: {
+function mapearUsuario(user: {
   id: string;
   email: string;
   passwordHash: string;
@@ -32,14 +32,14 @@ function mapUser(user: {
   createdAt: Date;
   role: { code: string };
   technician?: { id: string } | null;
-}): UserRecord {
+}): RegistroUsuario {
   return {
     id: user.id,
     email: user.email,
     passwordHash: user.passwordHash,
     fullName: user.fullName,
     phone: user.phone,
-    role: user.role.code as Role,
+    role: user.role.code as Rol,
     clientId: user.clientId,
     status: user.status === 'ACTIVO' ? 'ACTIVO' : 'INACTIVO',
     mustChangePassword: user.mustChangePassword,
@@ -56,10 +56,10 @@ const USER_INCLUDE = {
   technician: { select: { id: true } },
 } as const;
 
-export class PrismaUsersRepository implements IUsersRepository {
-  constructor(private readonly client: PrismaClientLike) {}
+export class RepositorioUsuariosPrisma implements IRepositorioUsuarios {
+  constructor(private readonly client: ClientePrismaSimilar) {}
 
-  public async list(filter: UserListFilter): Promise<UserListResult> {
+  public async listar(filter: FiltroListaUsuarios): Promise<ResultadoListaUsuarios> {
     const where: Prisma.UserWhereInput = {
       ...(filter.role ? { role: { code: filter.role } } : {}),
       ...(filter.status ? { status: filter.status } : {}),
@@ -84,20 +84,20 @@ export class PrismaUsersRepository implements IUsersRepository {
       this.client.user.count({ where }),
     ]);
 
-    return { items: rows.map(mapUser), total };
+    return { items: rows.map(mapearUsuario), total };
   }
 
-  public async findById(id: string): Promise<UserRecord | null> {
+  public async buscarPorId(id: string): Promise<RegistroUsuario | null> {
     const user = await this.client.user.findUnique({ where: { id }, include: USER_INCLUDE });
-    return user ? mapUser(user) : null;
+    return user ? mapearUsuario(user) : null;
   }
 
-  public async findByEmail(email: string): Promise<UserRecord | null> {
+  public async buscarPorCorreo(email: string): Promise<RegistroUsuario | null> {
     const user = await this.client.user.findUnique({ where: { email }, include: USER_INCLUDE });
-    return user ? mapUser(user) : null;
+    return user ? mapearUsuario(user) : null;
   }
 
-  public async create(input: CreateUserRecordInput): Promise<UserRecord> {
+  public async crear(input: EntradaCrearUsuario): Promise<RegistroUsuario> {
     const user = await this.client.user.create({
       data: {
         email: input.email,
@@ -111,10 +111,10 @@ export class PrismaUsersRepository implements IUsersRepository {
       },
       include: USER_INCLUDE,
     });
-    return mapUser(user);
+    return mapearUsuario(user);
   }
 
-  public async update(id: string, input: UpdateUserRecordInput): Promise<UserRecord> {
+  public async actualizar(id: string, input: EntradaActualizarUsuario): Promise<RegistroUsuario> {
     const user = await this.client.user.update({
       where: { id },
       data: {
@@ -130,26 +130,26 @@ export class PrismaUsersRepository implements IUsersRepository {
       },
       include: USER_INCLUDE,
     });
-    return mapUser(user);
+    return mapearUsuario(user);
   }
 
-  public async countActiveAdmins(): Promise<number> {
+  public async contarAdministradoresActivos(): Promise<number> {
     return this.client.user.count({
       where: { status: 'ACTIVO', role: { code: 'ADMIN' } },
     });
   }
 }
 
-export class InMemoryUsersRepository implements IUsersRepository {
-  private users = new Map<string, UserRecord>();
+export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
+  private users = new Map<string, RegistroUsuario>();
 
-  constructor(initialUsers: UserRecord[] = []) {
+  constructor(initialUsers: RegistroUsuario[] = []) {
     for (const user of initialUsers) {
       this.users.set(user.id, { ...user });
     }
   }
 
-  public async list(filter: UserListFilter): Promise<UserListResult> {
+  public async listar(filter: FiltroListaUsuarios): Promise<ResultadoListaUsuarios> {
     const search = filter.search?.toLowerCase();
     const rows = Array.from(this.users.values())
       .filter((user) => !filter.role || user.role === filter.role)
@@ -169,20 +169,20 @@ export class InMemoryUsersRepository implements IUsersRepository {
     };
   }
 
-  public async findById(id: string): Promise<UserRecord | null> {
+  public async buscarPorId(id: string): Promise<RegistroUsuario | null> {
     const user = this.users.get(id);
     return user ? { ...user } : null;
   }
 
-  public async findByEmail(email: string): Promise<UserRecord | null> {
+  public async buscarPorCorreo(email: string): Promise<RegistroUsuario | null> {
     for (const user of this.users.values()) {
       if (user.email.toLowerCase() === email.toLowerCase()) return { ...user };
     }
     return null;
   }
 
-  public async create(input: CreateUserRecordInput): Promise<UserRecord> {
-    const user: UserRecord = {
+  public async crear(input: EntradaCrearUsuario): Promise<RegistroUsuario> {
+    const user: RegistroUsuario = {
       id: `usr-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
       email: input.email,
       passwordHash: input.passwordHash,
@@ -202,7 +202,7 @@ export class InMemoryUsersRepository implements IUsersRepository {
     return { ...user };
   }
 
-  public async update(id: string, input: UpdateUserRecordInput): Promise<UserRecord> {
+  public async actualizar(id: string, input: EntradaActualizarUsuario): Promise<RegistroUsuario> {
     const user = this.users.get(id);
     if (!user) throw new Error('USUARIO_NO_ENCONTRADO');
 
@@ -218,7 +218,7 @@ export class InMemoryUsersRepository implements IUsersRepository {
     return { ...user };
   }
 
-  public async countActiveAdmins(): Promise<number> {
+  public async contarAdministradoresActivos(): Promise<number> {
     return Array.from(this.users.values()).filter(
       (user) => user.status === 'ACTIVO' && user.role === 'ADMIN'
     ).length;

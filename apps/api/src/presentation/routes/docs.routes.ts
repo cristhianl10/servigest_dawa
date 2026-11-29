@@ -1,13 +1,13 @@
 import { Request, Response, Router } from 'express';
-import { openApiDocument } from '../../docs/openapi.ts';
+import { documentoOpenApi } from '../../docs/openapi.ts';
 
-export const openapiRouter = Router();
+export const rutasOpenapi = Router();
 
-openapiRouter.get('/openapi.json', (_req: Request, res: Response) => {
-  res.status(200).json(openApiDocument);
+rutasOpenapi.get('/openapi.json', (_req: Request, res: Response) => {
+  res.status(200).json(documentoOpenApi);
 });
 
-openapiRouter.get('/docs', (_req: Request, res: Response) => {
+rutasOpenapi.get('/docs', (_req: Request, res: Response) => {
   if (process.env.NODE_ENV === 'production') {
     res.status(404).json({ error: { code: 'RECURSO_NO_ENCONTRADO', message: 'No disponible.' } });
     return;

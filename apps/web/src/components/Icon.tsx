@@ -1,4 +1,4 @@
-export type IconName =
+export type NombreIcono =
   | 'dashboard'
   | 'ticket'
   | 'plus'
@@ -28,7 +28,7 @@ export type IconName =
   | 'eye'
   | 'eyeOff';
 
-const paths: Record<IconName, JSX.Element> = {
+const paths: Record<NombreIcono, JSX.Element> = {
   dashboard: (
     <>
       <rect x="3" y="3" width="7" height="9" rx="1.5" />
@@ -145,12 +145,12 @@ const paths: Record<IconName, JSX.Element> = {
   ),
 };
 
-export function Icon({
+export function Icono({
   name,
   size = 18,
   className,
 }: {
-  name: IconName;
+  name: NombreIcono;
   size?: number;
   className?: string;
 }) {

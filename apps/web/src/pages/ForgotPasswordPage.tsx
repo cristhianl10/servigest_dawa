@@ -1,9 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
-import { errorMessage } from '../lib/utils';
+import { mensajeError } from '../lib/utils';
 
-export function ForgotPasswordPage() {
+export function PaginaOlvidarContrasena() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -14,10 +14,10 @@ export function ForgotPasswordPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await api.post('/auth/forgot-password', { email }, { auth: false });
+      await api.enviar('/auth/forgot-password', { email }, { auth: false });
       setSent(true);
     } catch (err) {
-      setError(errorMessage(err));
+      setError(mensajeError(err));
     } finally {
       setSubmitting(false);
     }

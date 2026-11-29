@@ -1,11 +1,11 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { SlaEngine, DEFAULT_SLA_CONFIG } from '../../../src/domain/sla/sla-engine.ts';
+import { MotorSla, CONFIGURACION_SLA_PREDETERMINADA } from '../../../src/domain/sla/sla-engine.ts';
 
 describe('Suite de Aceptación Independiente de SLA con Almuerzo (TC-SLA / T-025)', () => {
   // Feriado de prueba: 2026-07-24 (Viernes)
   const holidays = new Set(['2026-07-24']);
-  const slaEngine = new SlaEngine(DEFAULT_SLA_CONFIG, holidays);
+  const slaEngine = new MotorSla(CONFIGURACION_SLA_PREDETERMINADA, holidays);
 
   function local(year: number, month: number, day: number, hour: number, min: number = 0): Date {
     return new Date(Date.UTC(year, month - 1, day, hour + 5, min, 0));

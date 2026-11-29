@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { ApiError } from '../lib/api';
-import { Icon, type IconName } from './Icon';
+import { ErrorApi } from '../lib/api';
+import { Icono, type NombreIcono } from './Icon';
 
-export function FullPageSpinner({ label = 'Cargando…' }: { label?: string }) {
+export function CargadorPantallaCompleta({ label = 'Cargando…' }: { label?: string }) {
   return (
     <div className="full-page-center" role="status" aria-live="polite">
       <span className="spinner spinner-lg" aria-hidden="true" />
@@ -11,7 +11,7 @@ export function FullPageSpinner({ label = 'Cargando…' }: { label?: string }) {
   );
 }
 
-export function LoadingBlock({ label = 'Cargando información…' }: { label?: string }) {
+export function BloqueCarga({ label = 'Cargando información…' }: { label?: string }) {
   return (
     <div className="loading-block" role="status" aria-live="polite">
       <span className="spinner" aria-hidden="true" />
@@ -20,8 +20,8 @@ export function LoadingBlock({ label = 'Cargando información…' }: { label?: s
   );
 }
 
-export function ErrorBlock({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
-  const apiError = error instanceof ApiError ? error : null;
+export function BloqueError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
+  const apiError = error instanceof ErrorApi ? error : null;
   return (
     <div className="alert alert-error" role="alert">
       <div>
@@ -39,20 +39,20 @@ export function ErrorBlock({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
-export function EmptyState({
+export function EstadoVacio({
   icon = 'ticket',
   title,
   message,
   action,
 }: {
-  icon?: IconName;
+  icon?: NombreIcono;
   title: string;
   message: string;
   action?: ReactNode;
 }) {
   return (
     <div className="empty-state">
-      <span className="empty-icon" aria-hidden="true"><Icon name={icon} size={26} /></span>
+      <span className="empty-icon" aria-hidden="true"><Icono name={icon} size={26} /></span>
       <h2>{title}</h2>
       <p>{message}</p>
       {action}
@@ -60,14 +60,14 @@ export function EmptyState({
   );
 }
 
-export function EmptyBlock({
+export function BloqueVacio({
   title,
   description,
   icon = 'ticket',
 }: {
   title: string;
   description: string;
-  icon?: IconName;
+  icon?: NombreIcono;
 }) {
-  return <EmptyState icon={icon} title={title} message={description} />;
+  return <EstadoVacio icon={icon} title={title} message={description} />;
 }

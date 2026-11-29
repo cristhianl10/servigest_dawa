@@ -1,23 +1,23 @@
 import { Router } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
-import { authenticate } from '../../presentation/middlewares/auth.ts';
-import { NotificationsController } from './notifications.controller.ts';
-import { PrismaNotificationRepository } from './notifications.repository.ts';
-import { NotificationsService } from './notifications.service.ts';
+import { autenticar } from '../../presentation/middlewares/auth.ts';
+import { ControladorNotificaciones } from './notifications.controller.ts';
+import { RepositorioNotificacionesPrisma } from './notifications.repository.ts';
+import { ServicioNotificaciones } from './notifications.service.ts';
 
-export function createNotificationsRouter(service?: NotificationsService): Router {
+export function crearRutasNotificaciones(service?: ServicioNotificaciones): Router {
   const router = Router();
-  const controller = new NotificationsController(
-    service ?? new NotificationsService(new PrismaNotificationRepository(prisma))
+  const controller = new ControladorNotificaciones(
+    service ?? new ServicioNotificaciones(new RepositorioNotificacionesPrisma(prisma))
   );
 
-  router.use(authenticate);
+  router.use(autenticar);
   router.get('/stream', controller.stream);
-  router.get('/', controller.list);
-  router.patch('/:id/leida', controller.markRead);
-  router.post('/leer-todas', controller.markAllRead);
+  router.get('/', controller.listar);
+  router.patch('/:id/leida', controller.marcarLeida);
+  router.post('/leer-todas', controller.marcarTodasLeidas);
 
   return router;
 }
 
-export const notificationsRouter = createNotificationsRouter();
+export const rutasNotificaciones = crearRutasNotificaciones();

@@ -1,21 +1,21 @@
-import type { ErrorCode, ApiErrorDetail } from '@servigest/shared';
+import type { CodigoError, DetalleErrorApi } from '@servigest/shared';
 
-export class DomainError extends Error {
-  public readonly code: ErrorCode | string;
+export class ErrorDominio extends Error {
+  public readonly code: CodigoError | string;
   public readonly httpStatus: number;
-  public readonly details?: ApiErrorDetail[];
+  public readonly details?: DetalleErrorApi[];
 
   constructor(
-    code: ErrorCode | string,
+    code: CodigoError | string,
     httpStatus: number = 400,
     message?: string,
-    details?: ApiErrorDetail[]
+    details?: DetalleErrorApi[]
   ) {
     super(message ?? code);
     this.name = 'DomainError';
     this.code = code;
     this.httpStatus = httpStatus;
     this.details = details;
-    Object.setPrototypeOf(this, DomainError.prototype);
+    Object.setPrototypeOf(this, ErrorDominio.prototype);
   }
 }

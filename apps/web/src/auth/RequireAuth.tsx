@@ -1,21 +1,21 @@
 import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import type { Role } from '@servigest/shared';
-import { useAuth } from './AuthContext';
-import { Icon } from '../components/Icon';
-import { FullPageSpinner } from '../components/Feedback';
+import type { Rol } from '@servigest/shared';
+import { usarAutenticacion } from './AuthContext';
+import { Icono } from '../components/Icon';
+import { CargadorPantallaCompleta } from '../components/Feedback';
 
-export function RequireAuth({
+export function RequiereAutenticacion({
   roles,
   children,
 }: {
-  roles?: Role[];
+  roles?: Rol[];
   children: ReactNode;
 }) {
-  const { user, loading } = useAuth();
+  const { user, loading } = usarAutenticacion();
   const location = useLocation();
 
-  if (loading) return <FullPageSpinner label="Restaurando sesión…" />;
+  if (loading) return <CargadorPantallaCompleta label="Restaurando sesión…" />;
 
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -25,7 +25,7 @@ export function RequireAuth({
     return (
       <div className="page">
         <div className="empty-state">
-          <span className="empty-icon" aria-hidden="true"><Icon name="shield" size={26} /></span>
+          <span className="empty-icon" aria-hidden="true"><Icono name="shield" size={26} /></span>
           <h1>Acceso restringido</h1>
           <p>Tu rol no tiene permisos para ver esta sección.</p>
         </div>

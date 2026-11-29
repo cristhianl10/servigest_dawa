@@ -1,14 +1,14 @@
-import type { Role, UpdateProfileDto } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
-import { CryptoUtil } from './crypto.util.ts';
+import type { Rol, ActualizarPerfilDto } from '@servigest/shared';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
+import { UtilCriptografia } from './crypto.util.ts';
 
-export interface AuthUserRecord {
+export interface RegistroUsuarioAutenticado {
   id: string;
   email: string;
   passwordHash: string;
   fullName: string;
   phone?: string | null;
-  role: Role;
+  role: Rol;
   clientId: string | null;
   status: 'ACTIVO' | 'INACTIVO';
   mustChangePassword: boolean;
@@ -18,7 +18,7 @@ export interface AuthUserRecord {
   technicianId?: string | null;
 }
 
-export interface RefreshTokenRecord {
+export interface RegistroTokenRefresco {
   id: string;
   userId: string;
   tokenHash: string;
@@ -26,7 +26,7 @@ export interface RefreshTokenRecord {
   revokedAt?: Date | null;
 }
 
-export interface PasswordResetTokenRecord {
+export interface RegistroTokenRestablecimiento {
   id: string;
   userId: string;
   tokenHash: string;
@@ -34,27 +34,27 @@ export interface PasswordResetTokenRecord {
   usedAt?: Date | null;
 }
 
-export interface IAuthRepository {
-  findUserByEmail(email: string): Promise<AuthUserRecord | null>;
-  findUserById(id: string): Promise<AuthUserRecord | null>;
+export interface IRepositorioAutenticacion {
+  buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null>;
+  buscarUsuarioPorId(id: string): Promise<RegistroUsuarioAutenticado | null>;
   incrementFailedAttempts(userId: string, attempts: number, lockedUntil: Date | null): Promise<void>;
   recordLoginSuccess(userId: string): Promise<void>;
-  createRefreshToken(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
-  findRefreshToken(tokenHash: string): Promise<RefreshTokenRecord | null>;
-  revokeRefreshToken(tokenHash: string): Promise<void>;
+  crearTokenRefresco(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
+  buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null>;
+  revocarTokenRefresco(tokenHash: string): Promise<void>;
   revokeAllUserRefreshTokens(userId: string): Promise<void>;
-  updateProfile(userId: string, input: UpdateProfileDto): Promise<AuthUserRecord>;
+  actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado>;
   updatePassword(userId: string, passwordHash: string): Promise<void>;
-  createPasswordResetToken(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
-  findPasswordResetToken(tokenHash: string): Promise<PasswordResetTokenRecord | null>;
-  markPasswordResetTokenUsed(id: string): Promise<void>;
+  crearTokenRestablecimiento(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
+  buscarTokenRestablecimiento(tokenHash: string): Promise<RegistroTokenRestablecimiento | null>;
+  marcarTokenRestablecimientoUsado(id: string): Promise<void>;
 }
 
-export interface AuthServiceOptions {
+export interface OpcionesServicioAutenticacion {
   onPasswordResetRequested?: (email: string, rawToken: string) => Promise<void> | void;
 }
 
-export interface LoginResult {
+export interface ResultadoInicioSesion {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
@@ -62,73 +62,73 @@ export interface LoginResult {
     id: string;
     email: string;
     fullName: string;
-    role: Role;
+    role: Rol;
     clientId: string | null;
     mustChangePassword: boolean;
   };
 }
 
-export interface RefreshResult {
+export interface ResultadoRefresco {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
 }
 
-export class AuthService {
-  private readonly repository: IAuthRepository;
-  private readonly onPasswordResetRequested?: AuthServiceOptions['onPasswordResetRequested'];
+export class ServicioAutenticacion {
+  private readonly repository: IRepositorioAutenticacion;
+  private readonly onPasswordResetRequested?: OpcionesServicioAutenticacion['onPasswordResetRequested'];
 
-  constructor(repository: IAuthRepository, options: AuthServiceOptions = {}) {
+  constructor(repository: IRepositorioAutenticacion, options: OpcionesServicioAutenticacion = {}) {
     this.repository = repository;
     this.onPasswordResetRequested = options.onPasswordResetRequested;
   }
 
-  public async login(email: string, password: string): Promise<LoginResult> {
+  public async iniciarSesion(email: string, password: string): Promise<ResultadoInicioSesion> {
     const normalizedEmail = email.trim().toLowerCase();
-    const user = await this.repository.findUserByEmail(normalizedEmail);
+    const user = await this.repository.buscarUsuarioPorCorreo(normalizedEmail);
 
     // Mensaje genérico para no filtrar existencia de correo (NFR-SEG-01 / RF-AUTH-01)
     if (!user) {
-      throw new DomainError('CREDENCIALES_INVALIDAS', 401, 'Credenciales de acceso no válidas.');
+      throw new ErrorDominio('CREDENCIALES_INVALIDAS', 401, 'Credenciales de acceso no válidas.');
     }
 
     if (user.status !== 'ACTIVO') {
-      throw new DomainError('USUARIO_INACTIVO', 403, 'El usuario se encuentra inactivo en la plataforma.');
+      throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario se encuentra inactivo en la plataforma.');
     }
 
     const now = new Date();
     if (user.lockedUntil && user.lockedUntil > now) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'DEMASIADOS_INTENTOS',
         429,
         'La cuenta se encuentra bloqueada temporalmente por exceso de intentos fallidos. Intente más tarde.'
       );
     }
 
-    const isValidPassword = await CryptoUtil.verifyPassword(password, user.passwordHash);
+    const isValidPassword = await UtilCriptografia.verifyPassword(password, user.passwordHash);
     if (!isValidPassword) {
       const attempts = user.failedAttempts + 1;
       const lockedUntil = attempts >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null;
       await this.repository.incrementFailedAttempts(user.id, attempts, lockedUntil);
 
-      throw new DomainError('CREDENCIALES_INVALIDAS', 401, 'Credenciales de acceso no válidas.');
+      throw new ErrorDominio('CREDENCIALES_INVALIDAS', 401, 'Credenciales de acceso no válidas.');
     }
 
     // Éxito: resetear intentos y actualizar último login
     await this.repository.recordLoginSuccess(user.id);
 
     // Generar tokens
-    const accessToken = CryptoUtil.signJwt({
+    const accessToken = UtilCriptografia.signJwt({
       sub: user.id,
       role: user.role,
       clientId: user.clientId,
       technicianId: user.technicianId ?? null,
     });
 
-    const { raw: rawRefreshToken, hash: refreshTokenHash } = CryptoUtil.generateRefreshToken();
+    const { raw: rawRefreshToken, hash: refreshTokenHash } = UtilCriptografia.generateRefreshToken();
     const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000); // 7 días (NFR-SEG-02)
 
-    await this.repository.createRefreshToken(user.id, refreshTokenHash, expiresAt);
+    await this.repository.crearTokenRefresco(user.id, refreshTokenHash, expiresAt);
 
     return {
       accessToken,
@@ -145,22 +145,22 @@ export class AuthService {
     };
   }
 
-  public async refresh(rawRefreshToken: string): Promise<RefreshResult> {
+  public async refrescar(rawRefreshToken: string): Promise<ResultadoRefresco> {
     if (!rawRefreshToken || rawRefreshToken.trim().length === 0) {
-      throw new DomainError('REFRESH_INVALIDO', 401, 'Token de actualización no proporcionado.');
+      throw new ErrorDominio('REFRESH_INVALIDO', 401, 'Token de actualización no proporcionado.');
     }
 
-    const hash = CryptoUtil.sha256(rawRefreshToken);
-    const tokenRecord = await this.repository.findRefreshToken(hash);
+    const hash = UtilCriptografia.sha256(rawRefreshToken);
+    const tokenRecord = await this.repository.buscarTokenRefresco(hash);
 
     if (!tokenRecord) {
-      throw new DomainError('REFRESH_INVALIDO', 401, 'Token de actualización no reconocido.');
+      throw new ErrorDominio('REFRESH_INVALIDO', 401, 'Token de actualización no reconocido.');
     }
 
     // Detección de reuso de token revocado (NFR-SEG-02 / Ataque de repetición)
     if (tokenRecord.revokedAt) {
       await this.repository.revokeAllUserRefreshTokens(tokenRecord.userId);
-      throw new DomainError(
+      throw new ErrorDominio(
         'REFRESH_INVALIDO',
         401,
         'Se detectó un intento de reutilización de sesión. Todas las sesiones activas han sido invalidadas por seguridad.'
@@ -169,22 +169,22 @@ export class AuthService {
 
     const now = new Date();
     if (tokenRecord.expiresAt < now) {
-      throw new DomainError('REFRESH_INVALIDO', 401, 'El token de actualización ha expirado.');
+      throw new ErrorDominio('REFRESH_INVALIDO', 401, 'El token de actualización ha expirado.');
     }
 
-    const user = await this.repository.findUserById(tokenRecord.userId);
+    const user = await this.repository.buscarUsuarioPorId(tokenRecord.userId);
     if (!user || user.status !== 'ACTIVO') {
-      throw new DomainError('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
+      throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }
 
     // Rotación: revocar el actual y crear uno nuevo en la misma operación
-    await this.repository.revokeRefreshToken(hash);
+    await this.repository.revocarTokenRefresco(hash);
 
-    const newTokens = CryptoUtil.generateRefreshToken();
+    const newTokens = UtilCriptografia.generateRefreshToken();
     const expiresAt = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
-    await this.repository.createRefreshToken(user.id, newTokens.hash, expiresAt);
+    await this.repository.crearTokenRefresco(user.id, newTokens.hash, expiresAt);
 
-    const accessToken = CryptoUtil.signJwt({
+    const accessToken = UtilCriptografia.signJwt({
       sub: user.id,
       role: user.role,
       clientId: user.clientId,
@@ -198,64 +198,64 @@ export class AuthService {
     };
   }
 
-  public async logout(rawRefreshToken?: string): Promise<void> {
+  public async cerrarSesion(rawRefreshToken?: string): Promise<void> {
     if (rawRefreshToken && rawRefreshToken.trim().length > 0) {
-      const hash = CryptoUtil.sha256(rawRefreshToken);
-      await this.repository.revokeRefreshToken(hash);
+      const hash = UtilCriptografia.sha256(rawRefreshToken);
+      await this.repository.revocarTokenRefresco(hash);
     }
   }
 
-  public async getMe(userId: string): Promise<AuthUserRecord> {
-    const user = await this.repository.findUserById(userId);
+  public async obtenerPerfil(userId: string): Promise<RegistroUsuarioAutenticado> {
+    const user = await this.repository.buscarUsuarioPorId(userId);
     if (!user) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
     return user;
   }
 
-  public async updateProfile(userId: string, input: UpdateProfileDto): Promise<AuthUserRecord> {
-    const user = await this.repository.findUserById(userId);
+  public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
+    const user = await this.repository.buscarUsuarioPorId(userId);
     if (!user) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
     if (user.status !== 'ACTIVO') {
-      throw new DomainError('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
+      throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }
-    return this.repository.updateProfile(userId, input);
+    return this.repository.actualizarPerfil(userId, input);
   }
 
-  public async changePassword(
+  public async cambiarContrasena(
     userId: string,
     currentPassword: string,
     newPassword: string
   ): Promise<void> {
-    const user = await this.repository.findUserById(userId);
+    const user = await this.repository.buscarUsuarioPorId(userId);
     if (!user) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
     if (user.status !== 'ACTIVO') {
-      throw new DomainError('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
+      throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }
 
-    const isValid = await CryptoUtil.verifyPassword(currentPassword, user.passwordHash);
+    const isValid = await UtilCriptografia.verifyPassword(currentPassword, user.passwordHash);
     if (!isValid) {
-      throw new DomainError('CREDENCIALES_INVALIDAS', 401, 'La contraseña actual no es válida.');
+      throw new ErrorDominio('CREDENCIALES_INVALIDAS', 401, 'La contraseña actual no es válida.');
     }
 
-    const passwordHash = await CryptoUtil.hashPassword(newPassword);
+    const passwordHash = await UtilCriptografia.hashPassword(newPassword);
     await this.repository.updatePassword(userId, passwordHash);
     await this.repository.revokeAllUserRefreshTokens(userId);
   }
 
-  public async forgotPassword(email: string): Promise<void> {
-    const user = await this.repository.findUserByEmail(email.trim().toLowerCase());
+  public async olvidarContrasena(email: string): Promise<void> {
+    const user = await this.repository.buscarUsuarioPorCorreo(email.trim().toLowerCase());
     if (!user || user.status !== 'ACTIVO') {
       return;
     }
 
-    const { raw, hash } = CryptoUtil.generateRefreshToken();
+    const { raw, hash } = UtilCriptografia.generateRefreshToken();
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
-    await this.repository.createPasswordResetToken(user.id, hash, expiresAt);
+    await this.repository.crearTokenRestablecimiento(user.id, hash, expiresAt);
 
     if (this.onPasswordResetRequested) {
       try {
@@ -266,21 +266,21 @@ export class AuthService {
     }
   }
 
-  public async resetPassword(rawToken: string, newPassword: string): Promise<void> {
-    const hash = CryptoUtil.sha256(rawToken);
-    const record = await this.repository.findPasswordResetToken(hash);
+  public async restablecerContrasena(rawToken: string, newPassword: string): Promise<void> {
+    const hash = UtilCriptografia.sha256(rawToken);
+    const record = await this.repository.buscarTokenRestablecimiento(hash);
     if (!record || record.usedAt || record.expiresAt.getTime() <= Date.now()) {
-      throw new DomainError('TOKEN_INVALIDO', 400, 'El token de recuperación no es válido o expiró.');
+      throw new ErrorDominio('TOKEN_INVALIDO', 400, 'El token de recuperación no es válido o expiró.');
     }
 
-    const user = await this.repository.findUserById(record.userId);
+    const user = await this.repository.buscarUsuarioPorId(record.userId);
     if (!user || user.status !== 'ACTIVO') {
-      throw new DomainError('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
+      throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }
 
-    const passwordHash = await CryptoUtil.hashPassword(newPassword);
+    const passwordHash = await UtilCriptografia.hashPassword(newPassword);
     await this.repository.updatePassword(user.id, passwordHash);
-    await this.repository.markPasswordResetTokenUsed(record.id);
+    await this.repository.marcarTokenRestablecimientoUsado(record.id);
     await this.repository.revokeAllUserRefreshTokens(user.id);
   }
 }

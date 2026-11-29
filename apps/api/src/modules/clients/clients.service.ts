@@ -1,15 +1,15 @@
 import type {
-  ClientListFilter,
-  CreateAssetDto,
-  CreateClientDto,
-  CreateSiteDto,
-  UpdateAssetDto,
-  UpdateClientDto,
-  UpdateSiteDto,
+  FiltroListaClientes,
+  CrearEquipoDto,
+  CrearClienteDto,
+  CrearSedeDto,
+  ActualizarEquipoDto,
+  ActualizarClienteDto,
+  ActualizarSedeDto,
 } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
-export interface ClientRecord {
+export interface RegistroCliente {
   id: string;
   ruc: string;
   businessName: string;
@@ -22,7 +22,7 @@ export interface ClientRecord {
   updatedAt: Date;
 }
 
-export interface ClientSiteRecord {
+export interface RegistroSedeCliente {
   id: string;
   clientId: string;
   name: string;
@@ -35,7 +35,7 @@ export interface ClientSiteRecord {
   updatedAt: Date;
 }
 
-export interface AssetRecord {
+export interface RegistroEquipo {
   id: string;
   siteId: string;
   code: string;
@@ -47,123 +47,123 @@ export interface AssetRecord {
   updatedAt: Date;
 }
 
-export interface ClientListResult {
-  items: ClientRecord[];
+export interface ResultadoListaClientes {
+  items: RegistroCliente[];
   total: number;
 }
 
-export interface IClientRepository {
-  listClients(filter: ClientListFilter): Promise<ClientListResult>;
-  findClientById(id: string): Promise<ClientRecord | null>;
-  findClientByRuc(ruc: string): Promise<ClientRecord | null>;
-  createClient(input: CreateClientDto): Promise<ClientRecord>;
-  updateClient(id: string, input: UpdateClientDto): Promise<ClientRecord>;
-  hasActiveRequestsByClient(clientId: string): Promise<boolean>;
-  hasActiveRequestsBySite(siteId: string): Promise<boolean>;
+export interface IRepositorioClientes {
+  listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes>;
+  buscarClientePorId(id: string): Promise<RegistroCliente | null>;
+  buscarClientePorRuc(ruc: string): Promise<RegistroCliente | null>;
+  crearCliente(input: CrearClienteDto): Promise<RegistroCliente>;
+  actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente>;
+  tieneSolicitudesActivasCliente(clientId: string): Promise<boolean>;
+  tieneSolicitudesActivasSede(siteId: string): Promise<boolean>;
 
-  listSites(clientId: string): Promise<ClientSiteRecord[]>;
-  findSiteById(id: string): Promise<ClientSiteRecord | null>;
-  findSiteByName(clientId: string, name: string): Promise<ClientSiteRecord | null>;
-  createSite(clientId: string, input: CreateSiteDto): Promise<ClientSiteRecord>;
-  updateSite(id: string, input: UpdateSiteDto): Promise<ClientSiteRecord>;
+  listarSedes(clientId: string): Promise<RegistroSedeCliente[]>;
+  buscarSedePorId(id: string): Promise<RegistroSedeCliente | null>;
+  buscarSedePorNombre(clientId: string, name: string): Promise<RegistroSedeCliente | null>;
+  crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente>;
+  actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente>;
 
-  listAssets(siteId: string): Promise<AssetRecord[]>;
-  findAssetById(id: string): Promise<AssetRecord | null>;
-  findAssetByCode(siteId: string, code: string): Promise<AssetRecord | null>;
-  createAsset(siteId: string, input: CreateAssetDto): Promise<AssetRecord>;
-  updateAsset(id: string, input: UpdateAssetDto): Promise<AssetRecord>;
+  listarEquipos(siteId: string): Promise<RegistroEquipo[]>;
+  buscarEquipoPorId(id: string): Promise<RegistroEquipo | null>;
+  buscarEquipoPorCodigo(siteId: string, code: string): Promise<RegistroEquipo | null>;
+  crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo>;
+  actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo>;
 }
 
-export class ClientsService {
-  constructor(private readonly repository: IClientRepository) {}
+export class ServicioClientes {
+  constructor(private readonly repository: IRepositorioClientes) {}
 
-  public async listClients(filter: ClientListFilter): Promise<ClientListResult> {
-    return this.repository.listClients(filter);
+  public async listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes> {
+    return this.repository.listarClientes(filter);
   }
 
-  public async getClient(id: string): Promise<ClientRecord> {
-    const client = await this.repository.findClientById(id);
+  public async obtenerCliente(id: string): Promise<RegistroCliente> {
+    const client = await this.repository.buscarClientePorId(id);
     if (!client) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Cliente no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Cliente no encontrado.');
     }
     return client;
   }
 
-  public async createClient(input: CreateClientDto): Promise<ClientRecord> {
-    const existing = await this.repository.findClientByRuc(input.ruc);
+  public async crearCliente(input: CrearClienteDto): Promise<RegistroCliente> {
+    const existing = await this.repository.buscarClientePorRuc(input.ruc);
     if (existing) {
-      throw new DomainError('CLIENTE_DUPLICADO', 409, 'El RUC ya se encuentra registrado.');
+      throw new ErrorDominio('CLIENTE_DUPLICADO', 409, 'El RUC ya se encuentra registrado.');
     }
-    return this.repository.createClient({
+    return this.repository.crearCliente({
       ...input,
       email: input.email.trim().toLowerCase(),
       businessName: input.businessName.trim(),
     });
   }
 
-  public async updateClient(id: string, input: UpdateClientDto): Promise<ClientRecord> {
-    await this.getClient(id);
+  public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
+    await this.obtenerCliente(id);
 
     if (input.ruc) {
-      const existing = await this.repository.findClientByRuc(input.ruc);
+      const existing = await this.repository.buscarClientePorRuc(input.ruc);
       if (existing && existing.id !== id) {
-        throw new DomainError('CLIENTE_DUPLICADO', 409, 'El RUC ya se encuentra registrado.');
+        throw new ErrorDominio('CLIENTE_DUPLICADO', 409, 'El RUC ya se encuentra registrado.');
       }
     }
 
-    return this.repository.updateClient(id, {
+    return this.repository.actualizarCliente(id, {
       ...input,
       ...(input.email !== undefined ? { email: input.email.trim().toLowerCase() } : {}),
       ...(input.businessName !== undefined ? { businessName: input.businessName.trim() } : {}),
     });
   }
 
-  public async deactivateClient(id: string): Promise<void> {
-    const client = await this.getClient(id);
+  public async desactivarCliente(id: string): Promise<void> {
+    const client = await this.obtenerCliente(id);
     if (client.status === 'INACTIVO') return;
 
-    if (await this.repository.hasActiveRequestsByClient(id)) {
-      throw new DomainError(
+    if (await this.repository.tieneSolicitudesActivasCliente(id)) {
+      throw new ErrorDominio(
         'ENTIDAD_EN_USO',
         409,
         'El cliente tiene solicitudes activas y no puede darse de baja.'
       );
     }
 
-    await this.repository.updateClient(id, { status: 'INACTIVO' });
+    await this.repository.actualizarCliente(id, { status: 'INACTIVO' });
   }
 
-  public async listSites(clientId: string): Promise<ClientSiteRecord[]> {
-    await this.getClient(clientId);
-    return this.repository.listSites(clientId);
+  public async listarSedes(clientId: string): Promise<RegistroSedeCliente[]> {
+    await this.obtenerCliente(clientId);
+    return this.repository.listarSedes(clientId);
   }
 
 
-  public async createSite(clientId: string, input: CreateSiteDto): Promise<ClientSiteRecord> {
-    await this.getClient(clientId);
+  public async crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente> {
+    await this.obtenerCliente(clientId);
 
-    const duplicated = await this.repository.findSiteByName(clientId, input.name.trim());
+    const duplicated = await this.repository.buscarSedePorNombre(clientId, input.name.trim());
     if (duplicated) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'ENTIDAD_EN_USO',
         409,
         'Ya existe una sede con ese nombre para el cliente.'
       );
     }
 
-    return this.repository.createSite(clientId, { ...input, name: input.name.trim() });
+    return this.repository.crearSede(clientId, { ...input, name: input.name.trim() });
   }
 
-  public async updateSite(id: string, input: UpdateSiteDto): Promise<ClientSiteRecord> {
-    const site = await this.repository.findSiteById(id);
+  public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
+    const site = await this.repository.buscarSedePorId(id);
     if (!site) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
     }
 
     if (input.name) {
-      const duplicated = await this.repository.findSiteByName(site.clientId, input.name.trim());
+      const duplicated = await this.repository.buscarSedePorNombre(site.clientId, input.name.trim());
       if (duplicated && duplicated.id !== id) {
-        throw new DomainError(
+        throw new ErrorDominio(
           'ENTIDAD_EN_USO',
           409,
           'Ya existe una sede con ese nombre para el cliente.'
@@ -171,64 +171,64 @@ export class ClientsService {
       }
     }
 
-    return this.repository.updateSite(id, {
+    return this.repository.actualizarSede(id, {
       ...input,
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
     });
   }
 
-  public async deactivateSite(id: string): Promise<void> {
-    const site = await this.repository.findSiteById(id);
+  public async desactivarSede(id: string): Promise<void> {
+    const site = await this.repository.buscarSedePorId(id);
     if (!site) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
     }
     if (site.status === 'INACTIVA') return;
 
-    if (await this.repository.hasActiveRequestsBySite(id)) {
-      throw new DomainError(
+    if (await this.repository.tieneSolicitudesActivasSede(id)) {
+      throw new ErrorDominio(
         'ENTIDAD_EN_USO',
         409,
         'La sede tiene solicitudes activas y no puede darse de baja.'
       );
     }
 
-    await this.repository.updateSite(id, { status: 'INACTIVA' });
+    await this.repository.actualizarSede(id, { status: 'INACTIVA' });
   }
 
-  public async listAssets(siteId: string): Promise<AssetRecord[]> {
-    await this.getSite(siteId);
-    return this.repository.listAssets(siteId);
+  public async listarEquipos(siteId: string): Promise<RegistroEquipo[]> {
+    await this.obtenerSede(siteId);
+    return this.repository.listarEquipos(siteId);
   }
 
-  public async createAsset(siteId: string, input: CreateAssetDto): Promise<AssetRecord> {
-    await this.getSite(siteId);
+  public async crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo> {
+    await this.obtenerSede(siteId);
 
-    const duplicated = await this.repository.findAssetByCode(siteId, input.code.trim());
+    const duplicated = await this.repository.buscarEquipoPorCodigo(siteId, input.code.trim());
     if (duplicated) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'ENTIDAD_EN_USO',
         409,
         'Ya existe un equipo con ese código en la sede.'
       );
     }
 
-    return this.repository.createAsset(siteId, {
+    return this.repository.crearEquipo(siteId, {
       ...input,
       code: input.code.trim(),
       name: input.name.trim(),
     });
   }
 
-  public async updateAsset(id: string, input: UpdateAssetDto): Promise<AssetRecord> {
-    const asset = await this.repository.findAssetById(id);
+  public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
+    const asset = await this.repository.buscarEquipoPorId(id);
     if (!asset) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Equipo no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Equipo no encontrado.');
     }
 
     if (input.code) {
-      const duplicated = await this.repository.findAssetByCode(asset.siteId, input.code.trim());
+      const duplicated = await this.repository.buscarEquipoPorCodigo(asset.siteId, input.code.trim());
       if (duplicated && duplicated.id !== id) {
-        throw new DomainError(
+        throw new ErrorDominio(
           'ENTIDAD_EN_USO',
           409,
           'Ya existe un equipo con ese código en la sede.'
@@ -236,17 +236,17 @@ export class ClientsService {
       }
     }
 
-    return this.repository.updateAsset(id, {
+    return this.repository.actualizarEquipo(id, {
       ...input,
       ...(input.code !== undefined ? { code: input.code.trim() } : {}),
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
     });
   }
 
-  public async getSite(id: string): Promise<ClientSiteRecord> {
-    const site = await this.repository.findSiteById(id);
+  public async obtenerSede(id: string): Promise<RegistroSedeCliente> {
+    const site = await this.repository.buscarSedePorId(id);
     if (!site) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
     }
     return site;
   }

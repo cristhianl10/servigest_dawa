@@ -1,17 +1,17 @@
 import { z } from 'zod';
 
-export const ALLOWED_ATTACHMENT_MIME_TYPES = [
+export const TIPOS_MIME_ADJUNTO_PERMITIDOS = [
   'application/pdf',
   'image/png',
   'image/jpeg',
   'image/webp',
 ] as const;
 
-export type AllowedAttachmentMimeType = (typeof ALLOWED_ATTACHMENT_MIME_TYPES)[number];
+export type TipoMimeAdjuntoPermitido = (typeof TIPOS_MIME_ADJUNTO_PERMITIDOS)[number];
 
-export const MAX_ATTACHMENT_SIZE_BYTES = 10 * 1024 * 1024;
+export const TAMANO_MAXIMO_ADJUNTO_BYTES = 10 * 1024 * 1024;
 
-export const attachmentSchema = z.object({
+export const esquemaAdjunto = z.object({
   id: z.string(),
   requestId: z.string(),
   uploadedBy: z.string(),
@@ -21,4 +21,4 @@ export const attachmentSchema = z.object({
   createdAt: z.string(),
 });
 
-export type Attachment = z.infer<typeof attachmentSchema>;
+export type Adjunto = z.infer<typeof esquemaAdjunto>;

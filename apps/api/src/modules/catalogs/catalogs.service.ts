@@ -1,15 +1,15 @@
 import type {
-  CreateHolidayDto,
-  CreateServiceCategoryDto,
-  CreateSpecialtyDto,
-  Priority,
-  UpdateParameterDto,
-  UpdateServiceCategoryDto,
-  UpdateSpecialtyDto,
+  CrearFeriadoDto,
+  CrearCategoriaServicioDto,
+  CrearEspecialidadDto,
+  Prioridad,
+  ActualizarParametroDto,
+  ActualizarCategoriaServicioDto,
+  ActualizarEspecialidadDto,
 } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
-export interface SpecialtyRecord {
+export interface RegistroEspecialidad {
   id: number;
   code: string;
   name: string;
@@ -17,17 +17,17 @@ export interface SpecialtyRecord {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-export interface ServiceCategoryRecord {
+export interface RegistroCategoriaServicio {
   id: number;
   code: string;
   name: string;
   specialtyId: number;
   specialty: { id: number; code: string; name: string } | null;
-  defaultPriority: Priority;
+  defaultPriority: Prioridad;
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-export interface RequestStatusRecord {
+export interface RegistroEstadoSolicitud {
   id: number;
   code: string;
   name: string;
@@ -35,7 +35,7 @@ export interface RequestStatusRecord {
   sortOrder: number;
 }
 
-export interface SystemParameterRecord {
+export interface RegistroParametroSistema {
   key: string;
   value: unknown;
   description: string | null;
@@ -43,194 +43,194 @@ export interface SystemParameterRecord {
   updatedAt: Date;
 }
 
-export interface HolidayRecord {
+export interface RegistroFeriado {
   date: string;
   name: string;
 }
 
-export interface ICatalogRepository {
-  listSpecialties(): Promise<SpecialtyRecord[]>;
-  findSpecialtyById(id: number): Promise<SpecialtyRecord | null>;
-  findSpecialtyByCode(code: string): Promise<SpecialtyRecord | null>;
-  findSpecialtyByName(name: string): Promise<SpecialtyRecord | null>;
-  createSpecialty(input: CreateSpecialtyDto): Promise<SpecialtyRecord>;
-  updateSpecialty(id: number, input: UpdateSpecialtyDto): Promise<SpecialtyRecord>;
+export interface IRepositorioCatalogos {
+  listarEspecialidades(): Promise<RegistroEspecialidad[]>;
+  buscarEspecialidadPorId(id: number): Promise<RegistroEspecialidad | null>;
+  buscarEspecialidadPorCodigo(code: string): Promise<RegistroEspecialidad | null>;
+  buscarEspecialidadPorNombre(name: string): Promise<RegistroEspecialidad | null>;
+  crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad>;
+  actualizarEspecialidad(id: number, input: ActualizarEspecialidadDto): Promise<RegistroEspecialidad>;
 
-  listCategories(): Promise<ServiceCategoryRecord[]>;
-  findCategoryById(id: number): Promise<ServiceCategoryRecord | null>;
-  findCategoryByCode(code: string): Promise<ServiceCategoryRecord | null>;
-  createCategory(input: CreateServiceCategoryDto): Promise<ServiceCategoryRecord>;
-  updateCategory(
+  listarCategorias(): Promise<RegistroCategoriaServicio[]>;
+  buscarCategoriaPorId(id: number): Promise<RegistroCategoriaServicio | null>;
+  buscarCategoriaPorCodigo(code: string): Promise<RegistroCategoriaServicio | null>;
+  crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio>;
+  actualizarCategoria(
     id: number,
-    input: UpdateServiceCategoryDto
-  ): Promise<ServiceCategoryRecord>;
+    input: ActualizarCategoriaServicioDto
+  ): Promise<RegistroCategoriaServicio>;
 
-  listStatuses(): Promise<RequestStatusRecord[]>;
+  listarEstados(): Promise<RegistroEstadoSolicitud[]>;
 
-  listParameters(): Promise<SystemParameterRecord[]>;
-  findParameterByKey(key: string): Promise<SystemParameterRecord | null>;
-  updateParameter(
+  listarParametros(): Promise<RegistroParametroSistema[]>;
+  buscarParametroPorClave(key: string): Promise<RegistroParametroSistema | null>;
+  actualizarParametro(
     key: string,
-    input: UpdateParameterDto,
+    input: ActualizarParametroDto,
     updatedBy: string
-  ): Promise<SystemParameterRecord>;
+  ): Promise<RegistroParametroSistema>;
 
-  listHolidays(): Promise<HolidayRecord[]>;
-  findHoliday(date: string): Promise<HolidayRecord | null>;
-  createHoliday(input: CreateHolidayDto): Promise<HolidayRecord>;
-  deleteHoliday(date: string): Promise<void>;
+  listarFeriados(): Promise<RegistroFeriado[]>;
+  buscarFeriado(date: string): Promise<RegistroFeriado | null>;
+  crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado>;
+  eliminarFeriado(date: string): Promise<void>;
 }
 
-export class CatalogsService {
-  constructor(private readonly repository: ICatalogRepository) {}
+export class ServicioCatalogos {
+  constructor(private readonly repository: IRepositorioCatalogos) {}
 
-  public listSpecialties(): Promise<SpecialtyRecord[]> {
-    return this.repository.listSpecialties();
+  public listarEspecialidades(): Promise<RegistroEspecialidad[]> {
+    return this.repository.listarEspecialidades();
   }
 
-  public async createSpecialty(input: CreateSpecialtyDto): Promise<SpecialtyRecord> {
+  public async crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad> {
     const code = input.code.trim().toUpperCase();
-    if (await this.repository.findSpecialtyByCode(code)) {
-      throw new DomainError('ENTIDAD_EN_USO', 409, 'El código de especialidad ya existe.');
+    if (await this.repository.buscarEspecialidadPorCodigo(code)) {
+      throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de especialidad ya existe.');
     }
-    if (await this.repository.findSpecialtyByName(input.name.trim())) {
-      throw new DomainError('ENTIDAD_EN_USO', 409, 'El nombre de especialidad ya existe.');
+    if (await this.repository.buscarEspecialidadPorNombre(input.name.trim())) {
+      throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El nombre de especialidad ya existe.');
     }
-    return this.repository.createSpecialty({ ...input, code, name: input.name.trim() });
+    return this.repository.crearEspecialidad({ ...input, code, name: input.name.trim() });
   }
 
-  public async updateSpecialty(
+  public async actualizarEspecialidad(
     id: number,
-    input: UpdateSpecialtyDto
-  ): Promise<SpecialtyRecord> {
-    const current = await this.repository.findSpecialtyById(id);
+    input: ActualizarEspecialidadDto
+  ): Promise<RegistroEspecialidad> {
+    const current = await this.repository.buscarEspecialidadPorId(id);
     if (!current) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Especialidad no encontrada.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Especialidad no encontrada.');
     }
 
     if (input.code) {
-      const duplicated = await this.repository.findSpecialtyByCode(input.code.trim().toUpperCase());
+      const duplicated = await this.repository.buscarEspecialidadPorCodigo(input.code.trim().toUpperCase());
       if (duplicated && duplicated.id !== id) {
-        throw new DomainError('ENTIDAD_EN_USO', 409, 'El código de especialidad ya existe.');
+        throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de especialidad ya existe.');
       }
     }
     if (input.name) {
-      const duplicated = await this.repository.findSpecialtyByName(input.name.trim());
+      const duplicated = await this.repository.buscarEspecialidadPorNombre(input.name.trim());
       if (duplicated && duplicated.id !== id) {
-        throw new DomainError('ENTIDAD_EN_USO', 409, 'El nombre de especialidad ya existe.');
+        throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El nombre de especialidad ya existe.');
       }
     }
 
-    return this.repository.updateSpecialty(id, {
+    return this.repository.actualizarEspecialidad(id, {
       ...input,
       ...(input.code !== undefined ? { code: input.code.trim().toUpperCase() } : {}),
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
     });
   }
 
-  public async deactivateSpecialty(id: number): Promise<void> {
-    const current = await this.repository.findSpecialtyById(id);
+  public async desactivarEspecialidad(id: number): Promise<void> {
+    const current = await this.repository.buscarEspecialidadPorId(id);
     if (!current) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Especialidad no encontrada.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Especialidad no encontrada.');
     }
     if (current.status === 'INACTIVA') return;
-    await this.repository.updateSpecialty(id, { status: 'INACTIVA' });
+    await this.repository.actualizarEspecialidad(id, { status: 'INACTIVA' });
   }
 
-  public listCategories(): Promise<ServiceCategoryRecord[]> {
-    return this.repository.listCategories();
+  public listarCategorias(): Promise<RegistroCategoriaServicio[]> {
+    return this.repository.listarCategorias();
   }
 
-  public async createCategory(input: CreateServiceCategoryDto): Promise<ServiceCategoryRecord> {
+  public async crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio> {
     const code = input.code.trim().toUpperCase();
-    if (await this.repository.findCategoryByCode(code)) {
-      throw new DomainError('ENTIDAD_EN_USO', 409, 'El código de categoría ya existe.');
+    if (await this.repository.buscarCategoriaPorCodigo(code)) {
+      throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de categoría ya existe.');
     }
-    await this.assertSpecialty(input.specialtyId);
-    return this.repository.createCategory({ ...input, code, name: input.name.trim() });
+    await this.validarEspecialidad(input.specialtyId);
+    return this.repository.crearCategoria({ ...input, code, name: input.name.trim() });
   }
 
-  public async updateCategory(
+  public async actualizarCategoria(
     id: number,
-    input: UpdateServiceCategoryDto
-  ): Promise<ServiceCategoryRecord> {
-    const current = await this.repository.findCategoryById(id);
+    input: ActualizarCategoriaServicioDto
+  ): Promise<RegistroCategoriaServicio> {
+    const current = await this.repository.buscarCategoriaPorId(id);
     if (!current) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Categoría de servicio no encontrada.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Categoría de servicio no encontrada.');
     }
 
     if (input.code) {
-      const duplicated = await this.repository.findCategoryByCode(
+      const duplicated = await this.repository.buscarCategoriaPorCodigo(
         input.code.trim().toUpperCase()
       );
       if (duplicated && duplicated.id !== id) {
-        throw new DomainError('ENTIDAD_EN_USO', 409, 'El código de categoría ya existe.');
+        throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de categoría ya existe.');
       }
     }
     if (input.specialtyId !== undefined) {
-      await this.assertSpecialty(input.specialtyId);
+      await this.validarEspecialidad(input.specialtyId);
     }
 
-    return this.repository.updateCategory(id, {
+    return this.repository.actualizarCategoria(id, {
       ...input,
       ...(input.code !== undefined ? { code: input.code.trim().toUpperCase() } : {}),
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
     });
   }
 
-  public async deactivateCategory(id: number): Promise<void> {
-    const current = await this.repository.findCategoryById(id);
+  public async desactivarCategoria(id: number): Promise<void> {
+    const current = await this.repository.buscarCategoriaPorId(id);
     if (!current) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Categoría de servicio no encontrada.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Categoría de servicio no encontrada.');
     }
     if (current.status === 'INACTIVA') return;
-    await this.repository.updateCategory(id, { status: 'INACTIVA' });
+    await this.repository.actualizarCategoria(id, { status: 'INACTIVA' });
   }
 
-  public listStatuses(): Promise<RequestStatusRecord[]> {
-    return this.repository.listStatuses();
+  public listarEstados(): Promise<RegistroEstadoSolicitud[]> {
+    return this.repository.listarEstados();
   }
 
-  public listParameters(): Promise<SystemParameterRecord[]> {
-    return this.repository.listParameters();
+  public listarParametros(): Promise<RegistroParametroSistema[]> {
+    return this.repository.listarParametros();
   }
 
-  public async updateParameter(
+  public async actualizarParametro(
     key: string,
-    input: UpdateParameterDto,
+    input: ActualizarParametroDto,
     updatedBy: string
-  ): Promise<SystemParameterRecord> {
-    const current = await this.repository.findParameterByKey(key);
+  ): Promise<RegistroParametroSistema> {
+    const current = await this.repository.buscarParametroPorClave(key);
     if (!current) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Parámetro no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Parámetro no encontrado.');
     }
-    return this.repository.updateParameter(key, input, updatedBy);
+    return this.repository.actualizarParametro(key, input, updatedBy);
   }
 
-  public listHolidays(): Promise<HolidayRecord[]> {
-    return this.repository.listHolidays();
+  public listarFeriados(): Promise<RegistroFeriado[]> {
+    return this.repository.listarFeriados();
   }
 
-  public async createHoliday(input: CreateHolidayDto): Promise<HolidayRecord> {
-    const existing = await this.repository.findHoliday(input.date);
+  public async crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado> {
+    const existing = await this.repository.buscarFeriado(input.date);
     if (existing) {
-      throw new DomainError('ENTIDAD_EN_USO', 409, 'La fecha ya está registrada como feriado.');
+      throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'La fecha ya está registrada como feriado.');
     }
-    return this.repository.createHoliday({ ...input, name: input.name.trim() });
+    return this.repository.crearFeriado({ ...input, name: input.name.trim() });
   }
 
-  public async deleteHoliday(date: string): Promise<void> {
-    const existing = await this.repository.findHoliday(date);
+  public async eliminarFeriado(date: string): Promise<void> {
+    const existing = await this.repository.buscarFeriado(date);
     if (!existing) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Feriado no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Feriado no encontrado.');
     }
-    await this.repository.deleteHoliday(date);
+    await this.repository.eliminarFeriado(date);
   }
 
-  private async assertSpecialty(id: number): Promise<void> {
-    const specialty = await this.repository.findSpecialtyById(id);
+  private async validarEspecialidad(id: number): Promise<void> {
+    const specialty = await this.repository.buscarEspecialidadPorId(id);
     if (!specialty) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'VALIDACION_FALLIDA',
         422,
         'La especialidad indicada no existe.',

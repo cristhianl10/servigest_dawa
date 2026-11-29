@@ -7,38 +7,38 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { AuthUser, LoginDto } from '@servigest/shared';
+import type { UsuarioAutenticado, InicioSesionDto } from '@servigest/shared';
 import {
   api,
-  getAccessToken,
-  refreshAccessToken,
-  setAccessToken,
+  obtenerTokenAcceso,
+  refrescarTokenAcceso,
+  establecerTokenAcceso,
 } from '../lib/api';
-import type { User } from '../lib/types';
+import type { Usuario } from '../lib/types';
 
-interface LoginResult {
+interface ResultadoInicioSesion {
   accessToken: string;
   expiresIn: number;
-  user: User;
+  user: Usuario;
 }
 
-interface AuthContextValue {
-  user: User | null;
+interface ValorContextoAutenticacion {
+  user: Usuario | null;
   loading: boolean;
-  login: (credentials: LoginDto) => Promise<User>;
-  logout: () => Promise<void>;
-  updateUser: (user: User) => void;
-  refreshUser: () => Promise<void>;
+  iniciarSesion: (credentials: InicioSesionDto) => Promise<Usuario>;
+  cerrarSesion: () => Promise<void>;
+  actualizarUsuario: (user: Usuario) => void;
+  refrescarUsuario: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+const AuthContext = createContext<ValorContextoAutenticacion | null>(null);
 
-function asUser(user: AuthUser | User): User {
+function comoUsuario(user: UsuarioAutenticado | Usuario): Usuario {
   return { ...user, phone: 'phone' in user ? user.phone ?? null : null };
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
+export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<Usuario | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -46,12 +46,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     async function bootstrap() {
       try {
-        const token = await refreshAccessToken();
+        const token = await refrescarTokenAcceso();
         if (!token || !active) return;
-        const profile = await api.get<User>('/auth/me');
+        const profile = await api.obtener<Usuario>('/auth/me');
         if (active) setUser(profile);
       } catch {
-        setAccessToken(null);
+        establecerTokenAcceso(null);
         if (active) setUser(null);
       } finally {
         if (active) setLoading(false);
@@ -64,42 +64,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (credentials: LoginDto) => {
-    const result = await api.post<LoginResult>('/auth/login', credentials, {
+  const iniciarSesion = useCallback(async (credentials: InicioSesionDto) => {
+    const result = await api.enviar<ResultadoInicioSesion>('/auth/login', credentials, {
       auth: false,
     });
-    setAccessToken(result.accessToken);
-    const profile = asUser(result.user);
+    establecerTokenAcceso(result.accessToken);
+    const profile = comoUsuario(result.user);
     setUser(profile);
     return profile;
   }, []);
 
-  const logout = useCallback(async () => {
+  const cerrarSesion = useCallback(async () => {
     try {
-      await api.post('/auth/logout');
+      await api.enviar('/auth/logout');
     } catch {
       // La sesión local se limpia incluso si el servidor no responde.
     } finally {
-      setAccessToken(null);
+      establecerTokenAcceso(null);
       setUser(null);
     }
   }, []);
 
-  const refreshUser = useCallback(async () => {
-    if (!getAccessToken()) return;
-    const profile = await api.get<User>('/auth/me');
+  const refrescarUsuario = useCallback(async () => {
+    if (!obtenerTokenAcceso()) return;
+    const profile = await api.obtener<Usuario>('/auth/me');
     setUser(profile);
   }, []);
 
   const value = useMemo(
-    () => ({ user, loading, login, logout, updateUser: setUser, refreshUser }),
-    [user, loading, login, logout, refreshUser]
+    () => ({ user, loading, iniciarSesion, cerrarSesion, actualizarUsuario: setUser, refrescarUsuario }),
+    [user, loading, iniciarSesion, cerrarSesion, refrescarUsuario]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export function useAuth(): AuthContextValue {
+export function usarAutenticacion(): ValorContextoAutenticacion {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth debe usarse dentro de AuthProvider');
   return context;

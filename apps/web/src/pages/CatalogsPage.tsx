@@ -1,51 +1,51 @@
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { PRIORITIES, type Priority } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/Toast';
-import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Badge, Card, Modal, PageHeader } from '../components/Ui';
+import { PRIORIDADES, type Prioridad } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarAviso } from '../components/Toast';
+import { BloqueVacio, BloqueError, BloqueCarga } from '../components/Feedback';
+import { Etiqueta, Tarjeta, Modal, EncabezadoPagina } from '../components/Ui';
 import { api } from '../lib/api';
 import type {
-  Holiday,
-  ServiceCategory,
-  Specialty,
-  SystemParameter,
+  Feriado,
+  CategoriaServicio,
+  Especialidad,
+  ParametroSistema,
 } from '../lib/types';
-import { PRIORITY_LABELS, cn, errorMessage, formatDate } from '../lib/utils';
+import { ETIQUETAS_PRIORIDAD, combinarClases, mensajeError, formatearFecha } from '../lib/utils';
 
-type Tab = 'especialidades' | 'categorias' | 'parametros' | 'feriados';
+type Pestana = 'especialidades' | 'categorias' | 'parametros' | 'feriados';
 
-const TABS: Array<{ id: Tab; label: string }> = [
+const TABS: Array<{ id: Pestana; label: string }> = [
   { id: 'especialidades', label: 'Especialidades' },
   { id: 'categorias', label: 'Categorías de servicio' },
   { id: 'parametros', label: 'Parámetros' },
   { id: 'feriados', label: 'Feriados' },
 ];
 
-interface SpecialtyFormState {
+interface EstadoFormularioEspecialidad {
   code: string;
   name: string;
   description: string;
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-interface CategoryFormState {
+interface EstadoFormularioCategoria {
   code: string;
   name: string;
   specialtyId: string;
-  defaultPriority: Priority;
+  defaultPriority: Prioridad;
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-const EMPTY_SPECIALTY: SpecialtyFormState = {
+const EMPTY_SPECIALTY: EstadoFormularioEspecialidad = {
   code: '',
   name: '',
   description: '',
   status: 'ACTIVA',
 };
 
-const EMPTY_CATEGORY: CategoryFormState = {
+const EMPTY_CATEGORY: EstadoFormularioCategoria = {
   code: '',
   name: '',
   specialtyId: '',
@@ -53,41 +53,41 @@ const EMPTY_CATEGORY: CategoryFormState = {
   status: 'ACTIVA',
 };
 
-export function CatalogsPage() {
-  const { user } = useAuth();
+export function PaginaCatalogos() {
+  const { user } = usarAutenticacion();
   const canManage = user?.role === 'ADMIN';
-  const toast = useToast();
+  const aviso = usarAviso();
   const queryClient = useQueryClient();
 
-  const [tab, setTab] = useState<Tab>('especialidades');
+  const [tab, setTab] = useState<Pestana>('especialidades');
   const [saving, setSaving] = useState(false);
 
   const specialtiesQuery = useQuery({
     queryKey: ['specialties'],
-    queryFn: () => api.get<Specialty[]>('/especialidades'),
+    queryFn: () => api.obtener<Especialidad[]>('/especialidades'),
   });
   const categoriesQuery = useQuery({
     queryKey: ['categories'],
-    queryFn: () => api.get<ServiceCategory[]>('/categorias-servicio'),
+    queryFn: () => api.obtener<CategoriaServicio[]>('/categorias-servicio'),
   });
   const parametersQuery = useQuery({
     queryKey: ['parameters'],
-    queryFn: () => api.get<SystemParameter[]>('/parametros'),
+    queryFn: () => api.obtener<ParametroSistema[]>('/parametros'),
   });
   const holidaysQuery = useQuery({
     queryKey: ['holidays'],
-    queryFn: () => api.get<Holiday[]>('/feriados'),
+    queryFn: () => api.obtener<Feriado[]>('/feriados'),
   });
 
   const [specialtyModal, setSpecialtyModal] = useState<'create' | 'edit' | null>(null);
-  const [specialtyForm, setSpecialtyForm] = useState<SpecialtyFormState>(EMPTY_SPECIALTY);
-  const [editingSpecialty, setEditingSpecialty] = useState<Specialty | null>(null);
+  const [specialtyForm, setSpecialtyForm] = useState<EstadoFormularioEspecialidad>(EMPTY_SPECIALTY);
+  const [editingSpecialty, setEditingSpecialty] = useState<Especialidad | null>(null);
 
   const [categoryModal, setCategoryModal] = useState<'create' | 'edit' | null>(null);
-  const [categoryForm, setCategoryForm] = useState<CategoryFormState>(EMPTY_CATEGORY);
-  const [editingCategory, setEditingCategory] = useState<ServiceCategory | null>(null);
+  const [categoryForm, setCategoryForm] = useState<EstadoFormularioCategoria>(EMPTY_CATEGORY);
+  const [editingCategory, setEditingCategory] = useState<CategoriaServicio | null>(null);
 
-  const [parameter, setParameter] = useState<SystemParameter | null>(null);
+  const [parameter, setParameter] = useState<ParametroSistema | null>(null);
   const [parameterValue, setParameterValue] = useState('');
 
   const [holidayDate, setHolidayDate] = useState('');
@@ -99,7 +99,7 @@ export function CatalogsPage() {
     setSpecialtyModal('create');
   };
 
-  const openEditSpecialty = (specialty: Specialty) => {
+  const openEditSpecialty = (specialty: Especialidad) => {
     setSpecialtyForm({
       code: specialty.code,
       name: specialty.name,
@@ -120,32 +120,32 @@ export function CatalogsPage() {
         description: specialtyForm.description.trim() || null,
       };
       if (specialtyModal === 'create') {
-        await api.post('/especialidades', payload);
-        toast.success('Especialidad creada');
+        await api.enviar('/especialidades', payload);
+        aviso.exito('Especialidad creada');
       } else if (editingSpecialty) {
-        await api.patch(`/especialidades/${editingSpecialty.id}`, {
+        await api.actualizar(`/especialidades/${editingSpecialty.id}`, {
           ...payload,
           status: specialtyForm.status,
         });
-        toast.success('Especialidad actualizada');
+        aviso.exito('Especialidad actualizada');
       }
       setSpecialtyModal(null);
       void queryClient.invalidateQueries({ queryKey: ['specialties'] });
     } catch (err) {
-      toast.error('No se pudo guardar la especialidad', errorMessage(err));
+      aviso.fallo('No se pudo guardar la especialidad', mensajeError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const deactivateSpecialty = async (specialty: Specialty) => {
+  const deactivateSpecialty = async (specialty: Especialidad) => {
     if (!window.confirm(`¿Desactivar la especialidad ${specialty.name}?`)) return;
     try {
-      await api.delete(`/especialidades/${specialty.id}`);
-      toast.success('Especialidad desactivada');
+      await api.eliminar(`/especialidades/${specialty.id}`);
+      aviso.exito('Especialidad desactivada');
       void queryClient.invalidateQueries({ queryKey: ['specialties'] });
     } catch (err) {
-      toast.error('No se pudo desactivar la especialidad', errorMessage(err));
+      aviso.fallo('No se pudo desactivar la especialidad', mensajeError(err));
     }
   };
 
@@ -158,7 +158,7 @@ export function CatalogsPage() {
     setCategoryModal('create');
   };
 
-  const openEditCategory = (category: ServiceCategory) => {
+  const openEditCategory = (category: CategoriaServicio) => {
     setCategoryForm({
       code: category.code,
       name: category.name,
@@ -181,36 +181,36 @@ export function CatalogsPage() {
         defaultPriority: categoryForm.defaultPriority,
       };
       if (categoryModal === 'create') {
-        await api.post('/categorias-servicio', payload);
-        toast.success('Categoría creada');
+        await api.enviar('/categorias-servicio', payload);
+        aviso.exito('Categoría creada');
       } else if (editingCategory) {
-        await api.patch(`/categorias-servicio/${editingCategory.id}`, {
+        await api.actualizar(`/categorias-servicio/${editingCategory.id}`, {
           ...payload,
           status: categoryForm.status,
         });
-        toast.success('Categoría actualizada');
+        aviso.exito('Categoría actualizada');
       }
       setCategoryModal(null);
       void queryClient.invalidateQueries({ queryKey: ['categories'] });
     } catch (err) {
-      toast.error('No se pudo guardar la categoría', errorMessage(err));
+      aviso.fallo('No se pudo guardar la categoría', mensajeError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const deactivateCategory = async (category: ServiceCategory) => {
+  const deactivateCategory = async (category: CategoriaServicio) => {
     if (!window.confirm(`¿Desactivar la categoría ${category.name}?`)) return;
     try {
-      await api.delete(`/categorias-servicio/${category.id}`);
-      toast.success('Categoría desactivada');
+      await api.eliminar(`/categorias-servicio/${category.id}`);
+      aviso.exito('Categoría desactivada');
       void queryClient.invalidateQueries({ queryKey: ['categories'] });
     } catch (err) {
-      toast.error('No se pudo desactivar la categoría', errorMessage(err));
+      aviso.fallo('No se pudo desactivar la categoría', mensajeError(err));
     }
   };
 
-  const openParameter = (item: SystemParameter) => {
+  const openParameter = (item: ParametroSistema) => {
     setParameter(item);
     setParameterValue(JSON.stringify(item.value, null, 2));
   };
@@ -222,20 +222,20 @@ export function CatalogsPage() {
     try {
       parsed = JSON.parse(parameterValue);
     } catch {
-      toast.error('JSON inválido', 'El valor debe ser un JSON válido (texto entre comillas, número, booleano, lista u objeto).');
+      aviso.fallo('JSON inválido', 'El valor debe ser un JSON válido (texto entre comillas, número, booleano, lista u objeto).');
       return;
     }
     setSaving(true);
     try {
-      await api.put(`/parametros/${encodeURIComponent(parameter.key)}`, {
+      await api.reemplazar(`/parametros/${encodeURIComponent(parameter.key)}`, {
         value: parsed,
         description: parameter.description,
       });
-      toast.success('Parámetro actualizado');
+      aviso.exito('Parámetro actualizado');
       setParameter(null);
       void queryClient.invalidateQueries({ queryKey: ['parameters'] });
     } catch (err) {
-      toast.error('No se pudo actualizar el parámetro', errorMessage(err));
+      aviso.fallo('No se pudo actualizar el parámetro', mensajeError(err));
     } finally {
       setSaving(false);
     }
@@ -245,32 +245,32 @@ export function CatalogsPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      await api.post('/feriados', { date: holidayDate, name: holidayName.trim() });
-      toast.success('Feriado agregado');
+      await api.enviar('/feriados', { date: holidayDate, name: holidayName.trim() });
+      aviso.exito('Feriado agregado');
       setHolidayDate('');
       setHolidayName('');
       void queryClient.invalidateQueries({ queryKey: ['holidays'] });
     } catch (err) {
-      toast.error('No se pudo agregar el feriado', errorMessage(err));
+      aviso.fallo('No se pudo agregar el feriado', mensajeError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const removeHoliday = async (holiday: Holiday) => {
+  const removeHoliday = async (holiday: Feriado) => {
     if (!window.confirm(`¿Eliminar el feriado ${holiday.name}?`)) return;
     try {
-      await api.delete(`/feriados/${holiday.date}`);
-      toast.success('Feriado eliminado');
+      await api.eliminar(`/feriados/${holiday.date}`);
+      aviso.exito('Feriado eliminado');
       void queryClient.invalidateQueries({ queryKey: ['holidays'] });
     } catch (err) {
-      toast.error('No se pudo eliminar el feriado', errorMessage(err));
+      aviso.fallo('No se pudo eliminar el feriado', mensajeError(err));
     }
   };
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Configuración"
         title="Catálogos y parámetros"
         description="Datos maestros que gobiernan el flujo de servicio y los SLA."
@@ -283,7 +283,7 @@ export function CatalogsPage() {
             type="button"
             role="tab"
             aria-selected={tab === item.id}
-            className={cn('tab', tab === item.id && 'active')}
+            className={combinarClases('tab', tab === item.id && 'active')}
             onClick={() => setTab(item.id)}
           >
             {item.label}
@@ -292,7 +292,7 @@ export function CatalogsPage() {
       </div>
 
       {tab === 'especialidades' && (
-        <Card>
+        <Tarjeta>
           <div className="card-heading row-between">
             <div>
               <h2>Especialidades</h2>
@@ -300,10 +300,10 @@ export function CatalogsPage() {
             </div>
             {canManage && <button type="button" className="btn btn-primary btn-sm" onClick={openCreateSpecialty}>Nueva especialidad</button>}
           </div>
-          {specialtiesQuery.isLoading && <LoadingBlock label="Cargando especialidades…" />}
-          {specialtiesQuery.isError && <ErrorBlock error={specialtiesQuery.error} onRetry={() => void specialtiesQuery.refetch()} />}
+          {specialtiesQuery.isLoading && <BloqueCarga label="Cargando especialidades…" />}
+          {specialtiesQuery.isError && <BloqueError error={specialtiesQuery.error} onRetry={() => void specialtiesQuery.refetch()} />}
           {specialtiesQuery.data && specialtiesQuery.data.length === 0 && (
-            <EmptyBlock title="Sin especialidades" description="Registra la primera especialidad para comenzar." icon="book" />
+            <BloqueVacio title="Sin especialidades" description="Registra la primera especialidad para comenzar." icon="book" />
           )}
           {specialtiesQuery.data && specialtiesQuery.data.length > 0 && (
             <div className="table-wrap">
@@ -317,7 +317,7 @@ export function CatalogsPage() {
                       <td><strong>{specialty.code}</strong></td>
                       <td>{specialty.name}</td>
                       <td>{specialty.description || '—'}</td>
-                      <td><Badge tone={specialty.status === 'ACTIVA' ? 'success' : 'neutral'}>{specialty.status === 'ACTIVA' ? 'Activa' : 'Inactiva'}</Badge></td>
+                      <td><Etiqueta tone={specialty.status === 'ACTIVA' ? 'success' : 'neutral'}>{specialty.status === 'ACTIVA' ? 'Activa' : 'Inactiva'}</Etiqueta></td>
                       {canManage && (
                         <td className="align-right">
                           <div className="row-actions">
@@ -334,11 +334,11 @@ export function CatalogsPage() {
               </table>
             </div>
           )}
-        </Card>
+        </Tarjeta>
       )}
 
       {tab === 'categorias' && (
-        <Card>
+        <Tarjeta>
           <div className="card-heading row-between">
             <div>
               <h2>Categorías de servicio</h2>
@@ -346,10 +346,10 @@ export function CatalogsPage() {
             </div>
             {canManage && <button type="button" className="btn btn-primary btn-sm" onClick={openCreateCategory}>Nueva categoría</button>}
           </div>
-          {categoriesQuery.isLoading && <LoadingBlock label="Cargando categorías…" />}
-          {categoriesQuery.isError && <ErrorBlock error={categoriesQuery.error} onRetry={() => void categoriesQuery.refetch()} />}
+          {categoriesQuery.isLoading && <BloqueCarga label="Cargando categorías…" />}
+          {categoriesQuery.isError && <BloqueError error={categoriesQuery.error} onRetry={() => void categoriesQuery.refetch()} />}
           {categoriesQuery.data && categoriesQuery.data.length === 0 && (
-            <EmptyBlock title="Sin categorías" description="Registra la primera categoría de servicio." icon="book" />
+            <BloqueVacio title="Sin categorías" description="Registra la primera categoría de servicio." icon="book" />
           )}
           {categoriesQuery.data && categoriesQuery.data.length > 0 && (
             <div className="table-wrap">
@@ -363,8 +363,8 @@ export function CatalogsPage() {
                       <td><strong>{category.code}</strong></td>
                       <td>{category.name}</td>
                       <td>{category.specialty?.name ?? specialtiesQuery.data?.find((item) => item.id === category.specialtyId)?.name ?? '—'}</td>
-                      <td><Badge tone={`priority-${category.defaultPriority.toLowerCase()}`}>{PRIORITY_LABELS[category.defaultPriority]}</Badge></td>
-                      <td><Badge tone={category.status === 'ACTIVA' ? 'success' : 'neutral'}>{category.status === 'ACTIVA' ? 'Activa' : 'Inactiva'}</Badge></td>
+                      <td><Etiqueta tone={`priority-${category.defaultPriority.toLowerCase()}`}>{ETIQUETAS_PRIORIDAD[category.defaultPriority]}</Etiqueta></td>
+                      <td><Etiqueta tone={category.status === 'ACTIVA' ? 'success' : 'neutral'}>{category.status === 'ACTIVA' ? 'Activa' : 'Inactiva'}</Etiqueta></td>
                       {canManage && (
                         <td className="align-right">
                           <div className="row-actions">
@@ -381,17 +381,17 @@ export function CatalogsPage() {
               </table>
             </div>
           )}
-        </Card>
+        </Tarjeta>
       )}
 
       {tab === 'parametros' && (
-        <Card>
+        <Tarjeta>
           <div className="card-heading">
             <h2>Parámetros del sistema</h2>
             <p>Valores de configuración del SLA, notificaciones y operación.</p>
           </div>
-          {parametersQuery.isLoading && <LoadingBlock label="Cargando parámetros…" />}
-          {parametersQuery.isError && <ErrorBlock error={parametersQuery.error} onRetry={() => void parametersQuery.refetch()} />}
+          {parametersQuery.isLoading && <BloqueCarga label="Cargando parámetros…" />}
+          {parametersQuery.isError && <BloqueError error={parametersQuery.error} onRetry={() => void parametersQuery.refetch()} />}
           {parametersQuery.data && parametersQuery.data.length === 0 && (
             <p className="muted">No hay parámetros configurados.</p>
           )}
@@ -418,11 +418,11 @@ export function CatalogsPage() {
               </table>
             </div>
           )}
-        </Card>
+        </Tarjeta>
       )}
 
       {tab === 'feriados' && (
-        <Card>
+        <Tarjeta>
           <div className="card-heading">
             <h2>Feriados</h2>
             <p>Días excluidos del cómputo de SLA.</p>
@@ -453,8 +453,8 @@ export function CatalogsPage() {
             </form>
           )}
 
-          {holidaysQuery.isLoading && <LoadingBlock label="Cargando feriados…" />}
-          {holidaysQuery.isError && <ErrorBlock error={holidaysQuery.error} onRetry={() => void holidaysQuery.refetch()} />}
+          {holidaysQuery.isLoading && <BloqueCarga label="Cargando feriados…" />}
+          {holidaysQuery.isError && <BloqueError error={holidaysQuery.error} onRetry={() => void holidaysQuery.refetch()} />}
           {holidaysQuery.data && holidaysQuery.data.length === 0 && (
             <p className="muted">No hay feriados registrados.</p>
           )}
@@ -467,7 +467,7 @@ export function CatalogsPage() {
                 <tbody>
                   {holidaysQuery.data.map((holiday) => (
                     <tr key={holiday.date}>
-                      <td>{formatDate(holiday.date)}</td>
+                      <td>{formatearFecha(holiday.date)}</td>
                       <td>{holiday.name}</td>
                       {canManage && (
                         <td className="align-right">
@@ -480,7 +480,7 @@ export function CatalogsPage() {
               </table>
             </div>
           )}
-        </Card>
+        </Tarjeta>
       )}
 
       <Modal
@@ -512,7 +512,7 @@ export function CatalogsPage() {
           {specialtyModal === 'edit' && (
             <label className="field">
               <span>Estado</span>
-              <select value={specialtyForm.status} onChange={(event) => setSpecialtyForm({ ...specialtyForm, status: event.target.value as SpecialtyFormState['status'] })}>
+              <select value={specialtyForm.status} onChange={(event) => setSpecialtyForm({ ...specialtyForm, status: event.target.value as EstadoFormularioEspecialidad['status'] })}>
                 <option value="ACTIVA">Activa</option>
                 <option value="INACTIVA">Inactiva</option>
               </select>
@@ -555,15 +555,15 @@ export function CatalogsPage() {
             </label>
             <label className="field">
               <span>Prioridad sugerida</span>
-              <select value={categoryForm.defaultPriority} onChange={(event) => setCategoryForm({ ...categoryForm, defaultPriority: event.target.value as Priority })}>
-                {PRIORITIES.map((priority) => <option key={priority} value={priority}>{PRIORITY_LABELS[priority]}</option>)}
+              <select value={categoryForm.defaultPriority} onChange={(event) => setCategoryForm({ ...categoryForm, defaultPriority: event.target.value as Prioridad })}>
+                {PRIORIDADES.map((priority) => <option key={priority} value={priority}>{ETIQUETAS_PRIORIDAD[priority]}</option>)}
               </select>
             </label>
           </div>
           {categoryModal === 'edit' && (
             <label className="field">
               <span>Estado</span>
-              <select value={categoryForm.status} onChange={(event) => setCategoryForm({ ...categoryForm, status: event.target.value as CategoryFormState['status'] })}>
+              <select value={categoryForm.status} onChange={(event) => setCategoryForm({ ...categoryForm, status: event.target.value as EstadoFormularioCategoria['status'] })}>
                 <option value="ACTIVA">Activa</option>
                 <option value="INACTIVA">Inactiva</option>
               </select>

@@ -1,31 +1,31 @@
 import { Router } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
-import { authenticate, authorize } from '../../presentation/middlewares/auth.ts';
-import { TechniciansController } from './technicians.controller.ts';
-import { PrismaTechnicianRepository } from './technicians.repository.ts';
-import { TechniciansService } from './technicians.service.ts';
+import { autenticar, autorizar } from '../../presentation/middlewares/auth.ts';
+import { ControladorTecnicos } from './technicians.controller.ts';
+import { RepositorioTecnicosPrisma } from './technicians.repository.ts';
+import { ServicioTecnicos } from './technicians.service.ts';
 
-export function createTechniciansRouter(techniciansService?: TechniciansService): Router {
+export function crearRutasTecnicos(techniciansService?: ServicioTecnicos): Router {
   const router = Router();
   const service =
-    techniciansService ?? new TechniciansService(new PrismaTechnicianRepository(prisma));
-  const controller = new TechniciansController(service);
+    techniciansService ?? new ServicioTecnicos(new RepositorioTecnicosPrisma(prisma));
+  const controller = new ControladorTecnicos(service);
 
-  router.use(authenticate);
+  router.use(autenticar);
 
-  router.get('/', authorize('ADMIN', 'COORDINADOR', 'TECNICO'), controller.list);
-  router.post('/', authorize('ADMIN'), controller.create);
-  router.get('/:id', authorize('ADMIN', 'COORDINADOR', 'TECNICO'), controller.getById);
-  router.patch('/:id', authorize('ADMIN'), controller.update);
-  router.delete('/:id', authorize('ADMIN'), controller.deactivate);
-  router.get('/:id/carga', authorize('ADMIN', 'COORDINADOR', 'TECNICO'), controller.load);
+  router.get('/', autorizar('ADMIN', 'COORDINADOR', 'TECNICO'), controller.listar);
+  router.post('/', autorizar('ADMIN'), controller.crear);
+  router.get('/:id', autorizar('ADMIN', 'COORDINADOR', 'TECNICO'), controller.obtenerPorId);
+  router.patch('/:id', autorizar('ADMIN'), controller.actualizar);
+  router.delete('/:id', autorizar('ADMIN'), controller.desactivar);
+  router.get('/:id/carga', autorizar('ADMIN', 'COORDINADOR', 'TECNICO'), controller.load);
   router.put(
     '/:id/especialidades',
-    authorize('ADMIN'),
-    controller.replaceSpecialties
+    autorizar('ADMIN'),
+    controller.reemplazarEspecialidades
   );
 
   return router;
 }
 
-export const techniciansRouter = createTechniciansRouter();
+export const rutasTecnicos = crearRutasTecnicos();

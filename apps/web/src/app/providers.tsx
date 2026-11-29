@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { AuthProvider } from '../auth/AuthContext';
-import { ToastProvider } from '../components/Toast';
+import { ProveedorAutenticacion } from '../auth/AuthContext';
+import { ProveedorAviso } from '../components/Toast';
 
-export function AppProviders({ children }: { children: ReactNode }) {
+export function ProveedoresAplicacion({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>
       new QueryClient({
@@ -19,9 +19,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <ToastProvider>
-        <AuthProvider>{children}</AuthProvider>
-      </ToastProvider>
+      <ProveedorAviso>
+        <ProveedorAutenticacion>{children}</ProveedorAutenticacion>
+      </ProveedorAviso>
     </QueryClientProvider>
   );
 }

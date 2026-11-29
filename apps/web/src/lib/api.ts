@@ -1,19 +1,19 @@
-import type { ListResponse } from './types';
+import type { RespuestaLista } from './types';
 
 export const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<string | null> | null = null;
 
-export function setAccessToken(token: string | null): void {
+export function establecerTokenAcceso(token: string | null): void {
   accessToken = token;
 }
 
-export function getAccessToken(): string | null {
+export function obtenerTokenAcceso(): string | null {
   return accessToken;
 }
 
-export class ApiError extends Error {
+export class ErrorApi extends Error {
   public readonly status: number;
   public readonly code: string;
   public readonly details?: Array<{ field: string; issue: string }>;
@@ -35,7 +35,7 @@ export class ApiError extends Error {
   }
 }
 
-interface RequestOptions {
+interface OpcionesSolicitud {
   method?: string;
   body?: unknown;
   formData?: FormData;
@@ -44,7 +44,7 @@ interface RequestOptions {
   headers?: Record<string, string>;
 }
 
-async function parseResponse(response: Response): Promise<unknown> {
+async function procesarRespuesta(response: Response): Promise<unknown> {
   if (response.status === 204) return null;
   const contentType = response.headers.get('content-type') ?? '';
   if (contentType.includes('application/json')) {
@@ -53,7 +53,7 @@ async function parseResponse(response: Response): Promise<unknown> {
   return response.text();
 }
 
-export async function refreshAccessToken(): Promise<string | null> {
+export async function refrescarTokenAcceso(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
@@ -81,7 +81,7 @@ export async function refreshAccessToken(): Promise<string | null> {
   return refreshPromise;
 }
 
-export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+export async function solicitarApi<T>(path: string, options: OpcionesSolicitud = {}): Promise<T> {
   const {
     method = 'GET',
     body,
@@ -117,17 +117,17 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   const retryableAuthPath = !['/auth/login', '/auth/refresh', '/auth/logout'].includes(path);
   if (response.status === 401 && auth && retry && retryableAuthPath) {
-    const renewed = await refreshAccessToken();
+    const renewed = await refrescarTokenAcceso();
     if (renewed) {
-      return apiRequest<T>(path, { ...options, retry: false });
+      return solicitarApi<T>(path, { ...options, retry: false });
     }
   }
 
-  const data = await parseResponse(response);
+  const data = await procesarRespuesta(response);
 
   if (!response.ok) {
     const error = (data as any)?.error;
-    throw new ApiError(
+    throw new ErrorApi(
       response.status,
       error?.code ?? 'ERROR_INTERNO',
       error?.message ?? 'No fue posible completar la operación.',
@@ -139,45 +139,45 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return data as T;
 }
 
-function unwrap<T>(response: unknown): T {
+function desenvolver<T>(response: unknown): T {
   return (response as { data?: T } | null)?.data as T;
 }
 
 export const api = {
-  get<T>(path: string): Promise<T> {
-    return apiRequest<{ data: T }>(path).then((response) => unwrap<T>(response));
+  obtener<T>(path: string): Promise<T> {
+    return solicitarApi<{ data: T }>(path).then((response) => desenvolver<T>(response));
   },
-  list<T>(path: string): Promise<ListResponse<T>> {
-    return apiRequest<ListResponse<T>>(path);
+  listar<T>(path: string): Promise<RespuestaLista<T>> {
+    return solicitarApi<RespuestaLista<T>>(path);
   },
-  post<T>(path: string, body?: unknown, options: Partial<RequestOptions> = {}): Promise<T> {
-    return apiRequest<{ data: T }>(path, { ...options, method: 'POST', body }).then(
-      (response) => unwrap<T>(response)
+  enviar<T>(path: string, body?: unknown, options: Partial<OpcionesSolicitud> = {}): Promise<T> {
+    return solicitarApi<{ data: T }>(path, { ...options, method: 'POST', body }).then(
+      (response) => desenvolver<T>(response)
     );
   },
-  patch<T>(path: string, body?: unknown): Promise<T> {
-    return apiRequest<{ data: T }>(path, { method: 'PATCH', body }).then(
-      (response) => unwrap<T>(response)
+  actualizar<T>(path: string, body?: unknown): Promise<T> {
+    return solicitarApi<{ data: T }>(path, { method: 'PATCH', body }).then(
+      (response) => desenvolver<T>(response)
     );
   },
-  put<T>(path: string, body?: unknown): Promise<T> {
-    return apiRequest<{ data: T }>(path, { method: 'PUT', body }).then(
-      (response) => unwrap<T>(response)
+  reemplazar<T>(path: string, body?: unknown): Promise<T> {
+    return solicitarApi<{ data: T }>(path, { method: 'PUT', body }).then(
+      (response) => desenvolver<T>(response)
     );
   },
-  delete(path: string): Promise<void> {
-    return apiRequest<null>(path, { method: 'DELETE' }).then(() => undefined);
+  eliminar(path: string): Promise<void> {
+    return solicitarApi<null>(path, { method: 'DELETE' }).then(() => undefined);
   },
-  upload<T>(path: string, file: File): Promise<T> {
+  subir<T>(path: string, file: File): Promise<T> {
     const formData = new FormData();
     formData.append('file', file);
-    return apiRequest<{ data: T }>(path, { method: 'POST', formData }).then(
-      (response) => unwrap<T>(response)
+    return solicitarApi<{ data: T }>(path, { method: 'POST', formData }).then(
+      (response) => desenvolver<T>(response)
     );
   },
 };
 
-export async function apiDownload(path: string, retry = true): Promise<Blob> {
+export async function descargarApi(path: string, retry = true): Promise<Blob> {
   const headers: Record<string, string> = { Accept: '*/*' };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
@@ -187,12 +187,12 @@ export async function apiDownload(path: string, retry = true): Promise<Blob> {
   });
 
   if (response.status === 401 && retry) {
-    const renewed = await refreshAccessToken();
-    if (renewed) return apiDownload(path, false);
+    const renewed = await refrescarTokenAcceso();
+    if (renewed) return descargarApi(path, false);
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, 'ERROR_DESCARGA', 'No fue posible descargar el archivo.');
+    throw new ErrorApi(response.status, 'ERROR_DESCARGA', 'No fue posible descargar el archivo.');
   }
 
   return response.blob();

@@ -1,10 +1,10 @@
 import { NextFunction, Request, Response } from 'express';
-import { dashboardQuerySchema } from '@servigest/shared';
-import type { DashboardActor } from './dashboard.service.ts';
-import { DashboardService } from './dashboard.service.ts';
+import { esquemaConsultaPanel } from '@servigest/shared';
+import type { ActorPanel } from './dashboard.service.ts';
+import { ServicioPanel } from './dashboard.service.ts';
 
-export class DashboardController {
-  constructor(private readonly service: DashboardService) {}
+export class ControladorPanel {
+  constructor(private readonly service: ServicioPanel) {}
 
   public overview = async (
     req: Request,
@@ -12,8 +12,8 @@ export class DashboardController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const query = dashboardQuerySchema.parse(req.query);
-      const data = await this.service.getOverview(query);
+      const query = esquemaConsultaPanel.parse(req.query);
+      const data = await this.service.obtenerResumen(query);
       res.status(200).json({ data });
     } catch (err) {
       next(err);
@@ -26,7 +26,7 @@ export class DashboardController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const data = await this.service.getTechnicianLoad();
+      const data = await this.service.obtenerCargaTecnicos();
       res.status(200).json({ data });
     } catch (err) {
       next(err);
@@ -39,8 +39,8 @@ export class DashboardController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const query = dashboardQuerySchema.parse(req.query);
-      const data = await this.service.getEvolution(query);
+      const query = esquemaConsultaPanel.parse(req.query);
+      const data = await this.service.obtenerEvolucion(query);
       res.status(200).json({ data });
     } catch (err) {
       next(err);
@@ -53,9 +53,9 @@ export class DashboardController {
     next: NextFunction
   ): Promise<void> => {
     try {
-      const query = dashboardQuerySchema.parse(req.query);
-      const actor = res.locals.user as DashboardActor;
-      const data = await this.service.getMySummary(actor, query);
+      const query = esquemaConsultaPanel.parse(req.query);
+      const actor = res.locals.user as ActorPanel;
+      const data = await this.service.obtenerMiResumen(actor, query);
       res.status(200).json({ data });
     } catch (err) {
       next(err);

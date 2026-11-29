@@ -1,14 +1,14 @@
 import { NextFunction, Request, Response } from 'express';
-import { logger } from './logger.ts';
+import { registrador } from './logger.ts';
 
-export function httpLogger(req: Request, res: Response, next: NextFunction): void {
+export function registradorHttp(req: Request, res: Response, next: NextFunction): void {
   const startedAt = process.hrtime.bigint();
 
   res.on('finish', () => {
     const durationMs = Number(process.hrtime.bigint() - startedAt) / 1_000_000;
     const level = res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info';
 
-    logger[level](
+    registrador[level](
       {
         requestId: res.locals.requestId,
         method: req.method,

@@ -1,7 +1,7 @@
-export const PRIORITIES = ['CRITICA', 'ALTA', 'MEDIA', 'BAJA'] as const;
-export type Priority = (typeof PRIORITIES)[number];
+export const PRIORIDADES = ['CRITICA', 'ALTA', 'MEDIA', 'BAJA'] as const;
+export type Prioridad = (typeof PRIORIDADES)[number];
 
-export const SLA_HOURS: Record<Priority, number> = {
+export const HORAS_SLA: Record<Prioridad, number> = {
   CRITICA: 4,
   ALTA: 8,
   MEDIA: 24,

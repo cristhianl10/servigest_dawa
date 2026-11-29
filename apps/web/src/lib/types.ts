@@ -1,16 +1,16 @@
 import type {
-  Priority,
-  RequestStatus,
-  Role,
-  TechnicianLoadItem,
+  Prioridad,
+  EstadoSolicitud,
+  Rol,
+  ElementoCargaTecnico,
 } from '@servigest/shared';
 
-export interface User {
+export interface Usuario {
   id: string;
   email: string;
   fullName: string;
   phone: string | null;
-  role: Role;
+  role: Rol;
   clientId: string | null;
   status?: 'ACTIVO' | 'INACTIVO';
   mustChangePassword: boolean;
@@ -18,7 +18,7 @@ export interface User {
   createdAt?: string;
 }
 
-export interface Client {
+export interface Cliente {
   id: string;
   ruc: string;
   businessName: string;
@@ -29,10 +29,10 @@ export interface Client {
   status: 'ACTIVO' | 'INACTIVO';
   createdAt: string;
   updatedAt: string;
-  sites?: Site[];
+  sites?: Sede[];
 }
 
-export interface Site {
+export interface Sede {
   id: string;
   clientId: string;
   name: string;
@@ -45,7 +45,7 @@ export interface Site {
   updatedAt: string;
 }
 
-export interface Asset {
+export interface Equipo {
   id: string;
   siteId: string;
   code: string;
@@ -57,7 +57,7 @@ export interface Asset {
   updatedAt: string;
 }
 
-export interface Technician {
+export interface Tecnico {
   id: string;
   userId: string;
   employeeCode: string;
@@ -68,7 +68,7 @@ export interface Technician {
     id: string;
     fullName: string;
     email: string;
-    role: Role;
+    role: Rol;
     status: 'ACTIVO' | 'INACTIVO';
   };
   specialties: Array<{
@@ -81,7 +81,7 @@ export interface Technician {
   updatedAt: string;
 }
 
-export interface Specialty {
+export interface Especialidad {
   id: number;
   code: string;
   name: string;
@@ -89,17 +89,17 @@ export interface Specialty {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-export interface ServiceCategory {
+export interface CategoriaServicio {
   id: number;
   code: string;
   name: string;
   specialtyId: number;
   specialty?: { id: number; code: string; name: string } | null;
-  defaultPriority: Priority;
+  defaultPriority: Prioridad;
   status: 'ACTIVA' | 'INACTIVA';
 }
 
-export interface SystemParameter {
+export interface ParametroSistema {
   key: string;
   value: unknown;
   description: string | null;
@@ -107,28 +107,28 @@ export interface SystemParameter {
   updatedAt: string;
 }
 
-export interface Holiday {
+export interface Feriado {
   date: string;
   name: string;
 }
 
-export interface StatusCatalog {
+export interface CatalogoEstado {
   id: number;
-  code: RequestStatus;
+  code: EstadoSolicitud;
   name: string;
   isTerminal: boolean;
   sortOrder: number;
 }
 
-export interface RequestSummary {
+export interface ResumenSolicitud {
   id: string;
   code: string;
   clientId: string;
   siteId: string;
   assetId: string | null;
   categoryId: number;
-  priority: Priority;
-  status: RequestStatus;
+  priority: Prioridad;
+  status: EstadoSolicitud;
   statusId: number;
   description: string;
   resolution: string | null;
@@ -153,20 +153,20 @@ export interface RequestSummary {
   isOverdue: boolean;
 }
 
-export interface HistoryEvent {
+export interface EventoHistorial {
   id: number;
   requestId: string;
   actorId: string | null;
   action: string;
-  fromStatus: RequestStatus | null;
-  toStatus: RequestStatus | null;
+  fromStatus: EstadoSolicitud | null;
+  toStatus: EstadoSolicitud | null;
   comment: string | null;
   metadata: Record<string, unknown> | null;
   createdAt: string;
-  actor: { id: string; fullName: string; role: Role } | null;
+  actor: { id: string; fullName: string; role: Rol } | null;
 }
 
-export interface Attachment {
+export interface Adjunto {
   id: string;
   requestId: string;
   uploadedBy: string;
@@ -176,7 +176,7 @@ export interface Attachment {
   createdAt: string;
 }
 
-export interface RequestDetail extends RequestSummary {
+export interface DetalleSolicitud extends ResumenSolicitud {
   asset?: { id: string; code: string; name: string } | null;
   assignedTechnician?: {
     id: string;
@@ -193,24 +193,24 @@ export interface RequestDetail extends RequestSummary {
     assignedAt: string;
     endedAt: string | null;
   } | null;
-  history: HistoryEvent[];
-  attachments: Attachment[];
+  history: EventoHistorial[];
+  attachments: Adjunto[];
 }
 
-export interface ListMeta {
+export interface MetaLista {
   page: number;
   pageSize: number;
   total: number;
   totalPages: number;
-  unreadCount?: number;
+  cantidadNoLeidas?: number;
 }
 
-export interface ListResponse<T> {
+export interface RespuestaLista<T> {
   data: T[];
-  meta: ListMeta;
+  meta: MetaLista;
 }
 
-export interface NotificationItem {
+export interface ElementoNotificacion {
   id: string;
   type: string;
   title: string;
@@ -221,4 +221,4 @@ export interface NotificationItem {
   createdAt: string;
 }
 
-export type { TechnicianLoadItem };
+export type { ElementoCargaTecnico };

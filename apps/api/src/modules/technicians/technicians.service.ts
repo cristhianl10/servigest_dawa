@@ -1,87 +1,87 @@
 import type {
-  CreateTechnicianDto,
-  Role,
-  TechnicianListFilter,
-  TechnicianSpecialtyDto,
-  UpdateTechnicianDto,
+  CrearTecnicoDto,
+  Rol,
+  FiltroListaTecnicos,
+  EspecialidadTecnicoDto,
+  ActualizarTecnicoDto,
 } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
-export interface TechnicianSpecialtyRecord {
+export interface RegistroEspecialidadTecnico {
   specialtyId: number;
   code: string;
   name: string;
   level: 'BASICO' | 'INTERMEDIO' | 'AVANZADO';
 }
 
-export interface TechnicianUserRecord {
+export interface RegistroUsuarioTecnico {
   id: string;
   fullName: string;
   email: string;
-  role: Role;
+  role: Rol;
   status: 'ACTIVO' | 'INACTIVO';
 }
 
-export interface TechnicianRecord {
+export interface RegistroTecnico {
   id: string;
   userId: string;
   employeeCode: string;
   availability: 'DISPONIBLE' | 'NO_DISPONIBLE';
   maxConcurrentLoad: number;
-  user: TechnicianUserRecord;
-  specialties: TechnicianSpecialtyRecord[];
+  user: RegistroUsuarioTecnico;
+  specialties: RegistroEspecialidadTecnico[];
   activeLoad: number;
   createdAt: Date;
   updatedAt: Date;
 }
 
-export interface TechnicianListResult {
-  items: TechnicianRecord[];
+export interface ResultadoListaTecnicos {
+  items: RegistroTecnico[];
   total: number;
 }
 
-export interface TechnicianLoad {
+export interface CargaTecnico {
   vigentes: number;
   maximo: number;
   disponible: boolean;
   cuposDisponibles: number;
 }
 
-export interface CreateTechnicianRecordInput {
+export interface EntradaCrearTecnico {
   userId: string;
   employeeCode: string;
   availability: 'DISPONIBLE' | 'NO_DISPONIBLE';
   maxConcurrentLoad: number;
-  specialties: TechnicianSpecialtyDto[];
+  specialties: EspecialidadTecnicoDto[];
 }
 
-export interface ITechnicianRepository {
-  list(filter: TechnicianListFilter, scopeTechnicianId?: string): Promise<TechnicianListResult>;
-  findById(id: string): Promise<TechnicianRecord | null>;
-  findByUserId(userId: string): Promise<TechnicianRecord | null>;
-  findByEmployeeCode(code: string): Promise<TechnicianRecord | null>;
-  findUser(userId: string): Promise<TechnicianUserRecord | null>;
-  findExistingSpecialtyIds(ids: number[]): Promise<number[]>;
-  create(input: CreateTechnicianRecordInput): Promise<TechnicianRecord>;
-  update(id: string, input: UpdateTechnicianDto): Promise<TechnicianRecord>;
-  replaceSpecialties(id: string, specialties: TechnicianSpecialtyDto[]): Promise<TechnicianRecord>;
-  countActiveAssignments(id: string): Promise<number>;
-  deactivate(id: string): Promise<void>;
+export interface IRepositorioTecnicos {
+  listar(filter: FiltroListaTecnicos, scopeTechnicianId?: string): Promise<ResultadoListaTecnicos>;
+  buscarPorId(id: string): Promise<RegistroTecnico | null>;
+  buscarPorUsuarioId(userId: string): Promise<RegistroTecnico | null>;
+  buscarPorCodigoEmpleado(code: string): Promise<RegistroTecnico | null>;
+  buscarUsuario(userId: string): Promise<RegistroUsuarioTecnico | null>;
+  buscarIdsEspecialidadesExistentes(ids: number[]): Promise<number[]>;
+  crear(input: EntradaCrearTecnico): Promise<RegistroTecnico>;
+  actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico>;
+  reemplazarEspecialidades(id: string, specialties: EspecialidadTecnicoDto[]): Promise<RegistroTecnico>;
+  contarAsignacionesActivas(id: string): Promise<number>;
+  desactivar(id: string): Promise<void>;
 }
 
-export interface ActorLike {
+export interface SimilarActor {
   id: string;
-  role: Role;
+  role: Rol;
   technicianId?: string | null;
 }
 
-export class TechniciansService {
-  constructor(private readonly repository: ITechnicianRepository) {}
+export class ServicioTecnicos {
+  constructor(private readonly repository: IRepositorioTecnicos) {}
 
-  public async list(
-    filter: TechnicianListFilter,
-    actor: ActorLike
-  ): Promise<TechnicianListResult> {
+  public async listar(
+    filter: FiltroListaTecnicos,
+    actor: SimilarActor
+  ): Promise<ResultadoListaTecnicos> {
     let scope: string | undefined;
     if (actor.role === 'TECNICO') {
       if (!actor.technicianId) {
@@ -89,27 +89,27 @@ export class TechniciansService {
       }
       scope = actor.technicianId;
     }
-    return this.repository.list(filter, scope);
+    return this.repository.listar(filter, scope);
   }
 
-  public async getById(id: string, actor?: ActorLike): Promise<TechnicianRecord> {
+  public async obtenerPorId(id: string, actor?: SimilarActor): Promise<RegistroTecnico> {
     if (actor?.role === 'TECNICO' && actor.technicianId !== id) {
-      throw new DomainError('SIN_PERMISO', 403, 'Solo puede consultar su propio perfil técnico.');
+      throw new ErrorDominio('SIN_PERMISO', 403, 'Solo puede consultar su propio perfil técnico.');
     }
-    const technician = await this.repository.findById(id);
+    const technician = await this.repository.buscarPorId(id);
     if (!technician) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Técnico no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Técnico no encontrado.');
     }
     return technician;
   }
 
-  public async create(input: CreateTechnicianDto): Promise<TechnicianRecord> {
-    const user = await this.repository.findUser(input.userId);
+  public async crear(input: CrearTecnicoDto): Promise<RegistroTecnico> {
+    const user = await this.repository.buscarUsuario(input.userId);
     if (!user) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
     if (user.role !== 'TECNICO') {
-      throw new DomainError(
+      throw new ErrorDominio(
         'VALIDACION_FALLIDA',
         422,
         'El usuario vinculado debe tener rol TECNICO.',
@@ -117,60 +117,60 @@ export class TechniciansService {
       );
     }
     if (user.status !== 'ACTIVO') {
-      throw new DomainError('TECNICO_NO_DISPONIBLE', 409, 'El usuario técnico está inactivo.');
+      throw new ErrorDominio('TECNICO_NO_DISPONIBLE', 409, 'El usuario técnico está inactivo.');
     }
 
-    const existingUser = await this.repository.findByUserId(input.userId);
+    const existingUser = await this.repository.buscarPorUsuarioId(input.userId);
     if (existingUser) {
-      throw new DomainError('ENTIDAD_EN_USO', 409, 'El usuario ya tiene un perfil de técnico.');
+      throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El usuario ya tiene un perfil de técnico.');
     }
 
-    const existingCode = await this.repository.findByEmployeeCode(input.employeeCode.trim());
+    const existingCode = await this.repository.buscarPorCodigoEmpleado(input.employeeCode.trim());
     if (existingCode) {
-      throw new DomainError('ENTIDAD_EN_USO', 409, 'El código de empleado ya está registrado.');
+      throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de empleado ya está registrado.');
     }
 
-    await this.assertSpecialties(input.specialties);
+    await this.validarEspecialidades(input.specialties);
 
-    return this.repository.create({
+    return this.repository.crear({
       ...input,
       employeeCode: input.employeeCode.trim(),
     });
   }
 
-  public async update(id: string, input: UpdateTechnicianDto): Promise<TechnicianRecord> {
-    await this.getById(id);
+  public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
+    await this.obtenerPorId(id);
 
     if (input.employeeCode) {
-      const existing = await this.repository.findByEmployeeCode(input.employeeCode.trim());
+      const existing = await this.repository.buscarPorCodigoEmpleado(input.employeeCode.trim());
       if (existing && existing.id !== id) {
-        throw new DomainError('ENTIDAD_EN_USO', 409, 'El código de empleado ya está registrado.');
+        throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de empleado ya está registrado.');
       }
     }
 
-    return this.repository.update(id, {
+    return this.repository.actualizar(id, {
       ...input,
       ...(input.employeeCode !== undefined ? { employeeCode: input.employeeCode.trim() } : {}),
     });
   }
 
-  public async replaceSpecialties(
+  public async reemplazarEspecialidades(
     id: string,
-    specialties: TechnicianSpecialtyDto[]
-  ): Promise<TechnicianRecord> {
-    await this.getById(id);
-    await this.assertSpecialties(specialties);
-    return this.repository.replaceSpecialties(id, specialties);
+    specialties: EspecialidadTecnicoDto[]
+  ): Promise<RegistroTecnico> {
+    await this.obtenerPorId(id);
+    await this.validarEspecialidades(specialties);
+    return this.repository.reemplazarEspecialidades(id, specialties);
   }
 
-  public async deactivate(id: string): Promise<void> {
-    await this.getById(id);
-    await this.repository.deactivate(id);
+  public async desactivar(id: string): Promise<void> {
+    await this.obtenerPorId(id);
+    await this.repository.desactivar(id);
   }
 
-  public async getLoad(id: string, actor?: ActorLike): Promise<TechnicianLoad> {
-    const technician = await this.getById(id, actor);
-    const vigentes = await this.repository.countActiveAssignments(id);
+  public async obtenerCarga(id: string, actor?: SimilarActor): Promise<CargaTecnico> {
+    const technician = await this.obtenerPorId(id, actor);
+    const vigentes = await this.repository.contarAsignacionesActivas(id);
     return {
       vigentes,
       maximo: technician.maxConcurrentLoad,
@@ -179,9 +179,9 @@ export class TechniciansService {
     };
   }
 
-  private async assertSpecialties(specialties: TechnicianSpecialtyDto[]): Promise<void> {
+  private async validarEspecialidades(specialties: EspecialidadTecnicoDto[]): Promise<void> {
     if (specialties.length === 0) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'TECNICO_SIN_ESPECIALIDAD',
         422,
         'El técnico debe tener al menos una especialidad.'
@@ -189,10 +189,10 @@ export class TechniciansService {
     }
 
     const uniqueIds = Array.from(new Set(specialties.map((item) => item.specialtyId)));
-    const existing = await this.repository.findExistingSpecialtyIds(uniqueIds);
+    const existing = await this.repository.buscarIdsEspecialidadesExistentes(uniqueIds);
     const missing = uniqueIds.filter((id) => !existing.includes(id));
     if (missing.length > 0) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'VALIDACION_FALLIDA',
         422,
         'Una o más especialidades no existen.',

@@ -1,15 +1,15 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
 
-export type DatabaseStatus = 'UP' | 'DOWN';
+export type EstadoBaseDatos = 'UP' | 'DOWN';
 
-export interface DatabaseProbe {
+export interface SondaBaseDatos {
   $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
 }
 
-export interface HealthPayload {
+export interface RespuestaSalud {
   status: 'UP' | 'DOWN';
-  db: DatabaseStatus;
+  db: EstadoBaseDatos;
   uptime: number;
   version: string;
   service: string;
@@ -17,20 +17,20 @@ export interface HealthPayload {
 }
 
 export async function checkDatabase(
-  probe: DatabaseProbe,
+  probe: SondaBaseDatos,
   timeoutMs = 2000
-): Promise<DatabaseStatus> {
+): Promise<EstadoBaseDatos> {
   let timer: NodeJS.Timeout | undefined;
 
-  const timeout = new Promise<DatabaseStatus>((resolve) => {
+  const timeout = new Promise<EstadoBaseDatos>((resolve) => {
     timer = setTimeout(() => resolve('DOWN'), timeoutMs);
     timer.unref?.();
   });
 
   const query = probe
     .$queryRaw`SELECT 1`
-    .then(() => 'UP' as DatabaseStatus)
-    .catch(() => 'DOWN' as DatabaseStatus);
+    .then(() => 'UP' as EstadoBaseDatos)
+    .catch(() => 'DOWN' as EstadoBaseDatos);
 
   try {
     return await Promise.race([query, timeout]);
@@ -39,11 +39,11 @@ export async function checkDatabase(
   }
 }
 
-export function buildHealthPayload(
-  db: DatabaseStatus,
+export function construirRespuestaSalud(
+  db: EstadoBaseDatos,
   uptime: number = process.uptime(),
   timestamp: Date = new Date()
-): HealthPayload {
+): RespuestaSalud {
   return {
     status: db === 'UP' ? 'UP' : 'DOWN',
     db,
@@ -54,14 +54,14 @@ export function buildHealthPayload(
   };
 }
 
-export function createHealthRouter(
-  check: () => Promise<DatabaseStatus> = () => checkDatabase(prisma)
+export function crearRutasSalud(
+  check: () => Promise<EstadoBaseDatos> = () => checkDatabase(prisma)
 ): Router {
   const router = Router();
 
   router.get('/', async (_req: Request, res: Response) => {
-    const db = await check().catch(() => 'DOWN' as DatabaseStatus);
-    const payload = buildHealthPayload(db);
+    const db = await check().catch(() => 'DOWN' as EstadoBaseDatos);
+    const payload = construirRespuestaSalud(db);
     res.status(db === 'UP' ? 200 : 503).json(payload);
   });
 
@@ -69,4 +69,4 @@ export function createHealthRouter(
 }
 
 
-export const healthRouter = createHealthRouter();
+export const rutasSalud = crearRutasSalud();

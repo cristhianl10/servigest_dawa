@@ -1,18 +1,18 @@
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
-export interface JwtSignOptions {
+export interface OpcionesFirmaJwt {
   expiresInSeconds?: number;
   issuer?: string;
   audience?: string;
 }
 
-export interface JwtVerifyOptions {
+export interface OpcionesVerificacionJwt {
   issuer?: string;
   audience?: string;
 }
 
-export class CryptoUtil {
+export class UtilCriptografia {
   private static readonly JWT_SECRET =
     process.env.JWT_SECRET || 'super_secret_jwt_key_servigest_2026_dawa_development_only';
   private static readonly JWT_ISSUER = process.env.JWT_ISSUER || 'servigest-api';
@@ -37,7 +37,7 @@ export class CryptoUtil {
     return { raw, hash };
   }
 
-  public static signJwt(payload: Record<string, unknown>, options: JwtSignOptions = {}): string {
+  public static signJwt(payload: Record<string, unknown>, options: OpcionesFirmaJwt = {}): string {
     const expiresIn = options.expiresInSeconds ?? 900; // 15 minutos por defecto
     const issuer = options.issuer ?? this.JWT_ISSUER;
     const audience = options.audience ?? this.JWT_AUDIENCE;
@@ -63,7 +63,7 @@ export class CryptoUtil {
 
   public static verifyJwt<T = Record<string, unknown>>(
     token: string,
-    options: JwtVerifyOptions = {}
+    options: OpcionesVerificacionJwt = {}
   ): T {
     const parts = token.split('.');
     if (parts.length !== 3) {

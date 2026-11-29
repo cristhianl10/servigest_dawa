@@ -1,4 +1,4 @@
-export const REQUEST_STATUSES = [
+export const ESTADOS_SOLICITUD = [
   'REGISTRADA',
   'APROBADA',
   'ASIGNADA',
@@ -9,6 +9,6 @@ export const REQUEST_STATUSES = [
   'CANCELADA',
 ] as const;
 
-export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+export type EstadoSolicitud = (typeof ESTADOS_SOLICITUD)[number];
 
-export const TERMINAL_STATUSES: readonly RequestStatus[] = ['CERRADA', 'CANCELADA'];
+export const ESTADOS_TERMINALES: readonly EstadoSolicitud[] = ['CERRADA', 'CANCELADA'];

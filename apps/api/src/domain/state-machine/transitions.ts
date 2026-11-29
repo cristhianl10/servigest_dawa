@@ -1,19 +1,19 @@
-import type { RequestStatus } from '@servigest/shared';
-import type { Role } from '@servigest/shared';
-import type { TransitionAction } from '@servigest/shared';
-import type { TransitionDto } from '@servigest/shared';
-import { DomainError } from '../errors/domain-error.ts';
+import type { EstadoSolicitud } from '@servigest/shared';
+import type { Rol } from '@servigest/shared';
+import type { AccionTransicion } from '@servigest/shared';
+import type { TransicionDto } from '@servigest/shared';
+import { ErrorDominio } from '../errors/domain-error.ts';
 
-export interface TransitionRule {
-  from: readonly RequestStatus[];
-  to: RequestStatus;
-  roles: readonly Role[];
+export interface ReglaTransicion {
+  from: readonly EstadoSolicitud[];
+  to: EstadoSolicitud;
+  roles: readonly Rol[];
   requiresAssignment?: boolean;
   requiredFields?: Array<'comment' | 'resolution' | 'reason'>;
   minLength?: Record<string, number>;
 }
 
-export const TRANSITIONS: Record<TransitionAction, TransitionRule> = {
+export const TRANSICIONES: Record<AccionTransicion, ReglaTransicion> = {
   aprobar: {
     from: ['REGISTRADA'],
     to: 'APROBADA',
@@ -80,44 +80,44 @@ export const TRANSITIONS: Record<TransitionAction, TransitionRule> = {
   },
 };
 
-export interface ActorContext {
+export interface ContextoActor {
   id: string;
-  role: Role;
+  role: Rol;
   clientId?: string | null;
   technicianId?: string | null;
 }
 
-export interface ServiceRequestSnapshot {
+export interface InstantaneaSolicitudServicio {
   id: string;
-  status: RequestStatus;
+  status: EstadoSolicitud;
   clientId: string;
   assignedTechnicianId?: string | null;
   resolution?: string | null;
   version: number;
 }
 
-export function validateTransition(
-  request: ServiceRequestSnapshot,
-  input: TransitionDto,
-  actor: ActorContext
-): TransitionRule {
+export function validarTransicion(
+  request: InstantaneaSolicitudServicio,
+  input: TransicionDto,
+  actor: ContextoActor
+): ReglaTransicion {
   // 1. Control de versión / concurrencia optimista (RN-08)
   if (request.version !== input.version) {
-    throw new DomainError('CONFLICTO_VERSION', 409, 'La solicitud fue modificada por otro usuario. Recargue los datos.');
+    throw new ErrorDominio('CONFLICTO_VERSION', 409, 'La solicitud fue modificada por otro usuario. Recargue los datos.');
   }
 
   // 2. Regla de transición
-  const rule = TRANSITIONS[input.action];
+  const rule = TRANSICIONES[input.action];
   if (!rule) {
-    throw new DomainError('TRANSICION_INVALIDA', 409, `La acción '${input.action}' no es reconocida.`);
+    throw new ErrorDominio('TRANSICION_INVALIDA', 409, `La acción '${input.action}' no es reconocida.`);
   }
 
   // 3. Estado origen permitido
   if (!rule.from.includes(request.status)) {
     if (request.status === 'CERRADA' && input.action !== 'reapertura') {
-      throw new DomainError('SOLICITUD_CERRADA', 409, 'Una solicitud cerrada no puede modificarse sin reapertura autorizada.');
+      throw new ErrorDominio('SOLICITUD_CERRADA', 409, 'Una solicitud cerrada no puede modificarse sin reapertura autorizada.');
     }
-    throw new DomainError(
+    throw new ErrorDominio(
       'TRANSICION_INVALIDA',
       409,
       `No se puede ejecutar '${input.action}' desde el estado '${request.status}'.`
@@ -126,19 +126,19 @@ export function validateTransition(
 
   // 4. Rol con permiso
   if (!rule.roles.includes(actor.role)) {
-    throw new DomainError('SIN_PERMISO', 403, `El rol ${actor.role} no tiene permiso para la acción '${input.action}'.`);
+    throw new ErrorDominio('SIN_PERMISO', 403, `El rol ${actor.role} no tiene permiso para la acción '${input.action}'.`);
   }
 
   // 5. Restricción de cliente (solo puede cerrar o cancelar sus propias solicitudes - RN-03)
   if (actor.role === 'CLIENTE' && request.clientId !== actor.clientId) {
-    throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
+    throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
   }
 
   // 6. Restricción de técnico (RN-02)
   if (rule.requiresAssignment) {
     if (!actor.technicianId || request.assignedTechnicianId !== actor.technicianId) {
       if (actor.role === 'TECNICO') {
-        throw new DomainError('SIN_ASIGNACION', 403, 'Solo el técnico asignado a la solicitud puede realizar esta acción.');
+        throw new ErrorDominio('SIN_ASIGNACION', 403, 'Solo el técnico asignado a la solicitud puede realizar esta acción.');
       }
     }
   }
@@ -148,7 +148,7 @@ export function validateTransition(
     for (const field of rule.requiredFields) {
       const val = (input as Record<string, unknown>)[field];
       if (typeof val !== 'string' || val.trim().length === 0) {
-        throw new DomainError(
+        throw new ErrorDominio(
           field === 'resolution' ? 'RESOLUCION_REQUERIDA' : 'MOTIVO_REQUERIDO',
           422,
           `El campo '${field}' es obligatorio para la acción '${input.action}'.`
@@ -156,7 +156,7 @@ export function validateTransition(
       }
       const min = rule.minLength?.[field] ?? 0;
       if (val.trim().length < min) {
-        throw new DomainError(
+        throw new ErrorDominio(
           'VALIDACION_FALLIDA',
           422,
           `El campo '${field}' debe tener al menos ${min} caracteres.`
@@ -168,7 +168,7 @@ export function validateTransition(
   // 8. Validación de cierre (RN-01: No cerrar solicitudes sin resolución documentada previa)
   if (rule.to === 'CERRADA') {
     if (!request.resolution || request.resolution.trim().length < 30) {
-      throw new DomainError('RESOLUCION_REQUERIDA', 422, 'No se puede cerrar una solicitud sin resolución documentada (mínimo 30 caracteres).');
+      throw new ErrorDominio('RESOLUCION_REQUERIDA', 422, 'No se puede cerrar una solicitud sin resolución documentada (mínimo 30 caracteres).');
     }
   }
 

@@ -1,59 +1,59 @@
 import { Router } from 'express';
-import { RequestsController } from './requests.controller.ts';
-import { RequestsService } from './requests.service.ts';
-import { PrismaRequestsRepository } from './requests.repository.ts';
+import { ControladorSolicitudes } from './requests.controller.ts';
+import { ServicioSolicitudes } from './requests.service.ts';
+import { RepositorioSolicitudesPrisma } from './requests.repository.ts';
 import { prisma } from '../../infrastructure/prisma/client.ts';
-import { authenticate, authorize } from '../../presentation/middlewares/auth.ts';
-import { createAttachmentsRouter } from '../attachments/attachments.routes.ts';
+import { autenticar, autorizar } from '../../presentation/middlewares/auth.ts';
+import { crearRutasAdjuntos } from '../attachments/attachments.routes.ts';
 
-export function createRequestsRouter(service?: RequestsService): Router {
+export function crearRutasSolicitudes(service?: ServicioSolicitudes): Router {
   const router = Router();
-  const requestsService = service ?? new RequestsService(new PrismaRequestsRepository(prisma));
-  const controller = new RequestsController(requestsService);
+  const requestsService = service ?? new ServicioSolicitudes(new RepositorioSolicitudesPrisma(prisma));
+  const controller = new ControladorSolicitudes(requestsService);
 
   // Crear solicitud
   router.post(
     '/',
-    authenticate,
-    authorize('CLIENTE', 'COORDINADOR', 'ADMIN'),
-    controller.create
+    autenticar,
+    autorizar('CLIENTE', 'COORDINADOR', 'ADMIN'),
+    controller.crear
   );
 
   // Listar solicitudes
-  router.get('/', authenticate, controller.list);
+  router.get('/', autenticar, controller.listar);
 
   // Detalle de solicitud
-  router.get('/:id', authenticate, controller.getById);
+  router.get('/:id', autenticar, controller.obtenerPorId);
 
   // Edición controlada con bloqueo optimista
-  router.patch('/:id', authenticate, controller.update);
+  router.patch('/:id', autenticar, controller.actualizar);
 
   // Transición de estado
-  router.patch('/:id/estado', authenticate, controller.transition);
+  router.patch('/:id/estado', autenticar, controller.transition);
 
   // Asignación de técnico
   router.post(
     '/:id/asignaciones',
-    authenticate,
-    authorize('ADMIN', 'COORDINADOR'),
+    autenticar,
+    autorizar('ADMIN', 'COORDINADOR'),
     controller.assign
   );
 
   // Reapertura auditada de una solicitud cerrada
   router.post(
     '/:id/reabrir',
-    authenticate,
-    authorize('ADMIN', 'COORDINADOR'),
+    autenticar,
+    autorizar('ADMIN', 'COORDINADOR'),
     controller.reopen
   );
 
   // Historial inmutable
-  router.get('/:id/historial', authenticate, controller.getHistory);
+  router.get('/:id/historial', autenticar, controller.obtenerHistorial);
 
   // Adjuntos de la solicitud
-  router.use('/:id/adjuntos', createAttachmentsRouter(requestsService));
+  router.use('/:id/adjuntos', crearRutasAdjuntos(requestsService));
 
   return router;
 }
 
-export const requestsRouter = createRequestsRouter();
+export const rutasSolicitudes = crearRutasSolicitudes();

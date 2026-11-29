@@ -1,12 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { passwordSchema } from '@servigest/shared';
-import { Icon } from '../components/Icon';
+import { esquemaContrasena } from '@servigest/shared';
+import { Icono } from '../components/Icon';
 import { api } from '../lib/api';
-import { errorMessage } from '../lib/utils';
-import { PasswordField } from '../components/PasswordField';
+import { mensajeError } from '../lib/utils';
+import { CampoContrasena } from '../components/PasswordField';
 
-export function ResetPasswordPage() {
+export function PaginaRestablecerContrasena() {
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const token = params.get('token') ?? '';
@@ -19,7 +19,7 @@ export function ResetPasswordPage() {
     event.preventDefault();
     setError(null);
 
-    const parsed = passwordSchema.safeParse(password);
+    const parsed = esquemaContrasena.safeParse(password);
     if (!parsed.success) {
       setError(parsed.error.errors[0]?.message ?? 'Contraseña inválida.');
       return;
@@ -31,10 +31,10 @@ export function ResetPasswordPage() {
 
     setSubmitting(true);
     try {
-      await api.post('/auth/reset-password', { token, newPassword: password }, { auth: false });
+      await api.enviar('/auth/reset-password', { token, newPassword: password }, { auth: false });
       navigate('/login', { replace: true });
     } catch (err) {
-      setError(errorMessage(err));
+      setError(mensajeError(err));
     } finally {
       setSubmitting(false);
     }
@@ -43,7 +43,7 @@ export function ResetPasswordPage() {
   return (
     <div className="auth-simple">
       <div className="auth-card">
-        <Link to="/login" className="back-link"><Icon name="arrowLeft" size={15} /> Volver al inicio de sesión</Link>
+        <Link to="/login" className="back-link"><Icono name="arrowLeft" size={15} /> Volver al inicio de sesión</Link>
         <div className="auth-heading">
           <h1>Crea una contraseña segura</h1>
           <p>Mínimo 10 caracteres, con mayúscula, minúscula, número y símbolo.</p>
@@ -57,14 +57,14 @@ export function ResetPasswordPage() {
         ) : (
           <form onSubmit={handleSubmit} className="form-stack">
             {error && <div className="alert alert-error" role="alert">{error}</div>}
-            <PasswordField
+            <CampoContrasena
               label="Nueva contraseña"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="new-password"
               required
             />
-            <PasswordField
+            <CampoContrasena
               label="Confirmar contraseña"
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}

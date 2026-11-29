@@ -1,50 +1,50 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { PRIORITIES, type Priority } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/Toast';
-import { ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { PageHeader, Card } from '../components/Ui';
+import { PRIORIDADES, type Prioridad } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarAviso } from '../components/Toast';
+import { BloqueError, BloqueCarga } from '../components/Feedback';
+import { EncabezadoPagina, Tarjeta } from '../components/Ui';
 import { api } from '../lib/api';
-import type { Asset, Client, RequestSummary, ServiceCategory, Site } from '../lib/types';
-import { PRIORITY_LABELS, errorMessage } from '../lib/utils';
+import type { Equipo, Cliente, ResumenSolicitud, CategoriaServicio, Sede } from '../lib/types';
+import { ETIQUETAS_PRIORIDAD, mensajeError } from '../lib/utils';
 
-export function NewRequestPage() {
-  const { user } = useAuth();
+export function PaginaNuevaSolicitud() {
+  const { user } = usarAutenticacion();
   const navigate = useNavigate();
-  const toast = useToast();
+  const aviso = usarAviso();
   const isManager = user?.role === 'ADMIN' || user?.role === 'COORDINADOR';
 
   const [clientId, setClientId] = useState(user?.clientId ?? '');
   const [siteId, setSiteId] = useState('');
   const [assetId, setAssetId] = useState('');
   const [categoryId, setCategoryId] = useState('');
-  const [priority, setPriority] = useState<Priority>('MEDIA');
+  const [priority, setPriority] = useState<Prioridad>('MEDIA');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const clientsQuery = useQuery({
     queryKey: ['clients', 'options'],
-    queryFn: () => api.list<Client>('/clientes?page=1&pageSize=100&status=ACTIVO'),
+    queryFn: () => api.listar<Cliente>('/clientes?page=1&pageSize=100&status=ACTIVO'),
     enabled: isManager,
   });
 
   const sitesQuery = useQuery({
     queryKey: ['sites', clientId],
-    queryFn: () => api.get<Site[]>(`/clientes/${clientId}/sedes`),
+    queryFn: () => api.obtener<Sede[]>(`/clientes/${clientId}/sedes`),
     enabled: Boolean(clientId),
   });
 
   const assetsQuery = useQuery({
     queryKey: ['assets', siteId],
-    queryFn: () => api.get<Asset[]>(`/sedes/${siteId}/equipos`),
+    queryFn: () => api.obtener<Equipo[]>(`/sedes/${siteId}/equipos`),
     enabled: Boolean(siteId),
   });
 
   const categoriesQuery = useQuery({
     queryKey: ['categories', 'active'],
-    queryFn: () => api.get<ServiceCategory[]>('/categorias-servicio'),
+    queryFn: () => api.obtener<CategoriaServicio[]>('/categorias-servicio'),
   });
 
   const sites = useMemo(
@@ -78,27 +78,27 @@ export function NewRequestPage() {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     if (!siteId) {
-      toast.error('Selecciona una sede');
+      aviso.fallo('Selecciona una sede');
       return;
     }
     if (!categoryId) {
-      toast.error('Selecciona una categoría');
+      aviso.fallo('Selecciona una categoría');
       return;
     }
 
     setSubmitting(true);
     try {
-      const created = await api.post<RequestSummary>('/solicitudes', {
+      const created = await api.enviar<ResumenSolicitud>('/solicitudes', {
         siteId,
         assetId: assetId || null,
         categoryId: Number(categoryId),
         priority,
         description: description.trim(),
       });
-      toast.success('Solicitud registrada', created.code);
+      aviso.exito('Solicitud registrada', created.code);
       navigate(`/solicitudes/${created.id}`);
     } catch (err) {
-      toast.error('No se pudo registrar la solicitud', errorMessage(err));
+      aviso.fallo('No se pudo registrar la solicitud', mensajeError(err));
     } finally {
       setSubmitting(false);
     }
@@ -108,17 +108,17 @@ export function NewRequestPage() {
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Registro"
         title="Nueva solicitud"
         description="Describe la necesidad con el mayor detalle posible. El SLA se calcula automáticamente."
       />
 
       <div className="grid grid-form">
-        <Card>
-          {loadingOptions && <LoadingBlock label="Cargando catálogos y sedes…" />}
+        <Tarjeta>
+          {loadingOptions && <BloqueCarga label="Cargando catálogos y sedes…" />}
           {(clientsQuery.isError || sitesQuery.isError || categoriesQuery.isError) && (
-            <ErrorBlock
+            <BloqueError
               error={clientsQuery.error ?? sitesQuery.error ?? categoriesQuery.error}
               onRetry={() => {
                 void clientsQuery.refetch();
@@ -197,9 +197,9 @@ export function NewRequestPage() {
 
               <label className="field">
                 <span>Prioridad</span>
-                <select value={priority} onChange={(event) => setPriority(event.target.value as Priority)}>
-                  {PRIORITIES.map((item) => (
-                    <option key={item} value={item}>{PRIORITY_LABELS[item]}</option>
+                <select value={priority} onChange={(event) => setPriority(event.target.value as Prioridad)}>
+                  {PRIORIDADES.map((item) => (
+                    <option key={item} value={item}>{ETIQUETAS_PRIORIDAD[item]}</option>
                   ))}
                 </select>
                 <small>La prioridad sugerida proviene de la categoría.</small>
@@ -229,10 +229,10 @@ export function NewRequestPage() {
               </button>
             </div>
           </form>
-        </Card>
+        </Tarjeta>
 
         <aside className="side-panel">
-          <Card>
+          <Tarjeta>
             <h2>Cómo priorizamos</h2>
             <ul className="info-list">
               <li><strong>Crítica:</strong> operación detenida. SLA de 4 horas.</li>
@@ -240,15 +240,15 @@ export function NewRequestPage() {
               <li><strong>Media:</strong> atención programada. SLA de 24 horas.</li>
               <li><strong>Baja:</strong> mejora o consulta. SLA de 72 horas.</li>
             </ul>
-          </Card>
-          <Card>
+          </Tarjeta>
+          <Tarjeta>
             <h2>Buenas prácticas</h2>
             <ul className="info-list">
               <li>Indica desde cuándo ocurre la falla.</li>
               <li>Describe si afecta a más usuarios o sedes.</li>
               <li>Adjunta fotos o PDF después de registrar la solicitud.</li>
             </ul>
-          </Card>
+          </Tarjeta>
         </aside>
       </div>
     </div>

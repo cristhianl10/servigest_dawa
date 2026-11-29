@@ -1,16 +1,16 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { DashboardService } from '../../../src/modules/dashboard/dashboard.service.ts';
+import { ServicioPanel } from '../../../src/modules/dashboard/dashboard.service.ts';
 import {
-  InMemoryDashboardRepository,
-  type DashboardRequestRecord,
+  RepositorioPanelMemoria,
+  type RegistroSolicitudPanel,
 } from '../../../src/modules/dashboard/dashboard.repository.ts';
-import { DomainError } from '../../../src/domain/errors/domain-error.ts';
-import type { DashboardQuery } from '@servigest/shared';
+import { ErrorDominio } from '../../../src/domain/errors/domain-error.ts';
+import type { ConsultaPanel } from '@servigest/shared';
 
 const NOW = new Date('2026-11-05T12:00:00Z');
 
-function query(overrides: Partial<DashboardQuery> = {}): DashboardQuery {
+function query(overrides: Partial<ConsultaPanel> = {}): ConsultaPanel {
   return {
     from: new Date('2026-11-01T00:00:00Z'),
     to: new Date('2026-11-10T00:00:00Z'),
@@ -20,8 +20,8 @@ function query(overrides: Partial<DashboardQuery> = {}): DashboardQuery {
 }
 
 function request(
-  overrides: Partial<DashboardRequestRecord> & Pick<DashboardRequestRecord, 'id'>
-): DashboardRequestRecord {
+  overrides: Partial<RegistroSolicitudPanel> & Pick<RegistroSolicitudPanel, 'id'>
+): RegistroSolicitudPanel {
   return {
     clientId: 'cli-a',
     categoryId: 1,
@@ -37,8 +37,8 @@ function request(
 }
 
 describe('Módulo de Dashboard (TC-DASH)', () => {
-  function createFixture() {
-    const requests: DashboardRequestRecord[] = [
+  function crearEscenario() {
+    const requests: RegistroSolicitudPanel[] = [
       request({
         id: 'req-1',
         status: 'CERRADA',
@@ -91,7 +91,7 @@ describe('Módulo de Dashboard (TC-DASH)', () => {
       }),
     ];
 
-    const repository = new InMemoryDashboardRepository({
+    const repository = new RepositorioPanelMemoria({
       requests,
       technicianLoad: [
         { technicianId: 'tec-1', fullName: 'Luis Vera', active: 3, capacity: 5 },
@@ -99,12 +99,12 @@ describe('Módulo de Dashboard (TC-DASH)', () => {
       ],
     });
 
-    return { service: new DashboardService(repository), repository };
+    return { service: new ServicioPanel(repository), repository };
   }
 
   it('TC-DASH-01: calcula indicadores por estado, prioridad y SLA', async () => {
-    const { service } = createFixture();
-    const data = await service.getOverview(query(), NOW);
+    const { service } = crearEscenario();
+    const data = await service.obtenerResumen(query(), NOW);
 
     assert.deepStrictEqual(data.range, { from: '2026-11-01', to: '2026-11-10' });
     assert.deepStrictEqual(data.byStatus, [
@@ -128,8 +128,8 @@ describe('Módulo de Dashboard (TC-DASH)', () => {
   });
 
   it('TC-DASH-02: construye evolución diaria con creadas y resueltas', async () => {
-    const { service } = createFixture();
-    const data = await service.getOverview(query(), NOW);
+    const { service } = crearEscenario();
+    const data = await service.obtenerResumen(query(), NOW);
 
     assert.strictEqual(data.evolution.length, 10);
     assert.deepStrictEqual(data.evolution[0], {
@@ -155,8 +155,8 @@ describe('Módulo de Dashboard (TC-DASH)', () => {
   });
 
   it('TC-DASH-03: agrupa por semana cuando granularity=week', async () => {
-    const { service } = createFixture();
-    const data = await service.getEvolution(
+    const { service } = crearEscenario();
+    const data = await service.obtenerEvolucion(
       query({ granularity: 'week' })
     );
 
@@ -170,18 +170,18 @@ describe('Módulo de Dashboard (TC-DASH)', () => {
   });
 
   it('TC-DASH-04: aplica filtros de clientId y categoryId', async () => {
-    const { service } = createFixture();
+    const { service } = crearEscenario();
 
-    const client = await service.getOverview(query({ clientId: 'cli-b' }), NOW);
+    const client = await service.obtenerResumen(query({ clientId: 'cli-b' }), NOW);
     assert.deepStrictEqual(client.byStatus, []);
 
-    const category = await service.getOverview(query({ categoryId: 2 }), NOW);
+    const category = await service.obtenerResumen(query({ categoryId: 2 }), NOW);
     assert.deepStrictEqual(category.byStatus, [{ status: 'RESUELTA', count: 1 }]);
   });
 
   it('TC-DASH-05: ordena carga de técnicos y calcula disponibilidad', async () => {
-    const { service } = createFixture();
-    const load = await service.getTechnicianLoad();
+    const { service } = crearEscenario();
+    const load = await service.obtenerCargaTecnicos();
 
     assert.deepStrictEqual(load[0], {
       technicianId: 'tec-1',
@@ -194,16 +194,16 @@ describe('Módulo de Dashboard (TC-DASH)', () => {
   });
 
   it('TC-DASH-06: resumen propio de cliente y técnico respeta su alcance', async () => {
-    const { service } = createFixture();
+    const { service } = crearEscenario();
 
-    const client = await service.getMySummary(
+    const client = await service.obtenerMiResumen(
       { id: 'usr-cli', role: 'CLIENTE', clientId: 'cli-b' },
       query(),
       NOW
     );
     assert.strictEqual(client.total, 0);
 
-    const technician = await service.getMySummary(
+    const technician = await service.obtenerMiResumen(
       { id: 'usr-tec', role: 'TECNICO', technicianId: 'tec-1' },
       query(),
       NOW
@@ -213,51 +213,51 @@ describe('Módulo de Dashboard (TC-DASH)', () => {
   });
 
   it('TC-DASH-07: rechaza perfiles incompletos sin perfil asociado', async () => {
-    const { service } = createFixture();
+    const { service } = crearEscenario();
 
     await assert.rejects(
-      async () => service.getMySummary({ id: 'usr-tec', role: 'TECNICO' }, query(), NOW),
-      (err: any) => err instanceof DomainError && err.code === 'SIN_PERMISO'
+      async () => service.obtenerMiResumen({ id: 'usr-tec', role: 'TECNICO' }, query(), NOW),
+      (err: any) => err instanceof ErrorDominio && err.code === 'SIN_PERMISO'
     );
 
     await assert.rejects(
-      async () => service.getMySummary({ id: 'usr-cli', role: 'CLIENTE' }, query(), NOW),
-      (err: any) => err instanceof DomainError && err.code === 'SIN_PERMISO'
+      async () => service.obtenerMiResumen({ id: 'usr-cli', role: 'CLIENTE' }, query(), NOW),
+      (err: any) => err instanceof ErrorDominio && err.code === 'SIN_PERMISO'
     );
   });
 
   it('TC-DASH-08: valida rango invertido o mayor a 366 días', async () => {
-    const { service } = createFixture();
+    const { service } = crearEscenario();
 
     await assert.rejects(
       async () =>
-        service.getOverview(
+        service.obtenerResumen(
           query({
             from: new Date('2026-11-10T00:00:00Z'),
             to: new Date('2026-11-01T00:00:00Z'),
           }),
           NOW
         ),
-      (err: any) => err instanceof DomainError && err.code === 'RANGO_INVALIDO'
+      (err: any) => err instanceof ErrorDominio && err.code === 'RANGO_INVALIDO'
     );
 
     await assert.rejects(
       async () =>
-        service.getOverview(
+        service.obtenerResumen(
           query({
             from: new Date('2025-01-01T00:00:00Z'),
             to: new Date('2026-11-01T00:00:00Z'),
           }),
           NOW
         ),
-      (err: any) => err instanceof DomainError && err.code === 'RANGO_INVALIDO'
+      (err: any) => err instanceof ErrorDominio && err.code === 'RANGO_INVALIDO'
     );
   });
 
   it('TC-DASH-09: devuelve ceros y series vacías sin datos', async () => {
-    const service = new DashboardService(new InMemoryDashboardRepository());
+    const service = new ServicioPanel(new RepositorioPanelMemoria());
 
-    const data = await service.getOverview(query(), NOW);
+    const data = await service.obtenerResumen(query(), NOW);
     assert.deepStrictEqual(data.byStatus, []);
     assert.deepStrictEqual(data.byPriority, []);
     assert.strictEqual(data.avgResolutionHours, 0);

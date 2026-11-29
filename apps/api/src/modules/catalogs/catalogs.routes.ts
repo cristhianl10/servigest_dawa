@@ -1,75 +1,75 @@
 import { Router } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
-import { authenticate, authorize } from '../../presentation/middlewares/auth.ts';
-import { CatalogsController } from './catalogs.controller.ts';
-import { PrismaCatalogRepository } from './catalogs.repository.ts';
-import { CatalogsService } from './catalogs.service.ts';
+import { autenticar, autorizar } from '../../presentation/middlewares/auth.ts';
+import { ControladorCatalogos } from './catalogs.controller.ts';
+import { RepositorioCatalogosPrisma } from './catalogs.repository.ts';
+import { ServicioCatalogos } from './catalogs.service.ts';
 
-function buildController(service?: CatalogsService): CatalogsController {
-  return new CatalogsController(service ?? new CatalogsService(new PrismaCatalogRepository(prisma)));
+function construirControlador(service?: ServicioCatalogos): ControladorCatalogos {
+  return new ControladorCatalogos(service ?? new ServicioCatalogos(new RepositorioCatalogosPrisma(prisma)));
 }
 
-export function createSpecialtiesRouter(service?: CatalogsService): Router {
+export function crearRutasEspecialidades(service?: ServicioCatalogos): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
-  router.get('/', controller.listSpecialties);
-  router.post('/', authorize('ADMIN'), controller.createSpecialty);
-  router.patch('/:id', authorize('ADMIN'), controller.updateSpecialty);
-  router.delete('/:id', authorize('ADMIN'), controller.deactivateSpecialty);
+  router.use(autenticar);
+  router.get('/', controller.listarEspecialidades);
+  router.post('/', autorizar('ADMIN'), controller.crearEspecialidad);
+  router.patch('/:id', autorizar('ADMIN'), controller.actualizarEspecialidad);
+  router.delete('/:id', autorizar('ADMIN'), controller.desactivarEspecialidad);
 
   return router;
 }
 
-export function createServiceCategoriesRouter(service?: CatalogsService): Router {
+export function crearRutasCategoriasServicio(service?: ServicioCatalogos): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
-  router.get('/', controller.listCategories);
-  router.post('/', authorize('ADMIN'), controller.createCategory);
-  router.patch('/:id', authorize('ADMIN'), controller.updateCategory);
-  router.delete('/:id', authorize('ADMIN'), controller.deactivateCategory);
+  router.use(autenticar);
+  router.get('/', controller.listarCategorias);
+  router.post('/', autorizar('ADMIN'), controller.crearCategoria);
+  router.patch('/:id', autorizar('ADMIN'), controller.actualizarCategoria);
+  router.delete('/:id', autorizar('ADMIN'), controller.desactivarCategoria);
 
   return router;
 }
 
-export function createStatusesRouter(service?: CatalogsService): Router {
+export function crearRutasEstados(service?: ServicioCatalogos): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
-  router.get('/', controller.listStatuses);
+  router.use(autenticar);
+  router.get('/', controller.listarEstados);
 
   return router;
 }
 
-export function createParametersRouter(service?: CatalogsService): Router {
+export function crearRutasParametros(service?: ServicioCatalogos): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
-  router.get('/', controller.listParameters);
-  router.put('/:key', authorize('ADMIN'), controller.updateParameter);
+  router.use(autenticar);
+  router.get('/', controller.listarParametros);
+  router.put('/:key', autorizar('ADMIN'), controller.actualizarParametro);
 
   return router;
 }
 
-export function createHolidaysRouter(service?: CatalogsService): Router {
+export function crearRutasFeriados(service?: ServicioCatalogos): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
-  router.get('/', controller.listHolidays);
-  router.post('/', authorize('ADMIN'), controller.createHoliday);
-  router.delete('/:date', authorize('ADMIN'), controller.deleteHoliday);
+  router.use(autenticar);
+  router.get('/', controller.listarFeriados);
+  router.post('/', autorizar('ADMIN'), controller.crearFeriado);
+  router.delete('/:date', autorizar('ADMIN'), controller.eliminarFeriado);
 
   return router;
 }
 
-export const specialtiesRouter = createSpecialtiesRouter();
-export const serviceCategoriesRouter = createServiceCategoriesRouter();
-export const statusesRouter = createStatusesRouter();
-export const parametersRouter = createParametersRouter();
-export const holidaysRouter = createHolidaysRouter();
+export const rutasEspecialidades = crearRutasEspecialidades();
+export const rutasCategoriasServicio = crearRutasCategoriasServicio();
+export const rutasEstados = crearRutasEstados();
+export const rutasParametros = crearRutasParametros();
+export const rutasFeriados = crearRutasFeriados();

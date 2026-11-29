@@ -1,41 +1,41 @@
 import { useEffect, useRef, type ReactNode } from 'react';
-import type { Priority, RequestStatus } from '@servigest/shared';
-import { Icon } from './Icon';
+import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
+import { Icono } from './Icon';
 import {
-  PRIORITY_LABELS,
-  STATUS_LABELS,
-  cn,
-  priorityTone,
-  statusTone,
+  ETIQUETAS_PRIORIDAD,
+  ETIQUETAS_ESTADO,
+  combinarClases,
+  tonoPrioridad,
+  tonoEstado,
 } from '../lib/utils';
 
-export function Badge({
+export function Etiqueta({
   children,
   tone = 'neutral',
 }: {
   children: ReactNode;
   tone?: string;
 }) {
-  return <span className={cn('badge', tone)}>{children}</span>;
+  return <span className={combinarClases('badge', tone)}>{children}</span>;
 }
 
-export function StatusBadge({ status }: { status: RequestStatus }) {
+export function EtiquetaEstado({ status }: { status: EstadoSolicitud }) {
   return (
-    <span className={cn('badge', 'stamp', statusTone(status))}>
-      {STATUS_LABELS[status]}
+    <span className={combinarClases('badge', 'stamp', tonoEstado(status))}>
+      {ETIQUETAS_ESTADO[status]}
     </span>
   );
 }
 
-export function PriorityBadge({ priority }: { priority: Priority }) {
+export function EtiquetaPrioridad({ priority }: { priority: Prioridad }) {
   return (
-    <span className={cn('badge', 'stamp', priorityTone(priority))}>
-      {PRIORITY_LABELS[priority]}
+    <span className={combinarClases('badge', 'stamp', tonoPrioridad(priority))}>
+      {ETIQUETAS_PRIORIDAD[priority]}
     </span>
   );
 }
 
-export function PageHeader({
+export function EncabezadoPagina({
   eyebrow,
   title,
   description,
@@ -58,17 +58,17 @@ export function PageHeader({
   );
 }
 
-export function Card({
+export function Tarjeta({
   children,
   className,
 }: {
   children: ReactNode;
   className?: string;
 }) {
-  return <section className={cn('card', className)}>{children}</section>;
+  return <section className={combinarClases('card', className)}>{children}</section>;
 }
 
-export function StatCard({
+export function TarjetaEstadistica({
   label,
   value,
   hint,
@@ -80,7 +80,7 @@ export function StatCard({
   tone?: 'default' | 'danger' | 'success' | 'brand';
 }) {
   return (
-    <div className={cn('stat-card', `stat-${tone}`)}>
+    <div className={combinarClases('stat-card', `stat-${tone}`)}>
       <span>{label}</span>
       <strong>{value}</strong>
       {hint && <small>{hint}</small>}
@@ -167,7 +167,7 @@ export function Modal({
         <header className="modal-header">
           <h2 id="modal-title">{title}</h2>
           <button ref={closeButtonRef} type="button" className="icon-btn" onClick={onClose} aria-label="Cerrar">
-            <Icon name="close" size={16} />
+            <Icono name="close" size={16} />
           </button>
         </header>
         <div className="modal-body">{children}</div>
@@ -177,7 +177,7 @@ export function Modal({
   );
 }
 
-export function Pagination({
+export function Paginacion({
   page,
   totalPages,
   onChange,

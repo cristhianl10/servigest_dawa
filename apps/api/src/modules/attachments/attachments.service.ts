@@ -1,31 +1,31 @@
 import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import {
-  ALLOWED_ATTACHMENT_MIME_TYPES,
-  MAX_ATTACHMENT_SIZE_BYTES,
-  type RequestStatus,
+  TIPOS_MIME_ADJUNTO_PERMITIDOS,
+  TAMANO_MAXIMO_ADJUNTO_BYTES,
+  type EstadoSolicitud,
 } from '@servigest/shared';
-import type { ActorContext } from '../../domain/state-machine/transitions.ts';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import type { ContextoActor } from '../../domain/state-machine/transitions.ts';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 import type {
-  AttachmentRecord,
-  CreateAttachmentInput,
-  IAttachmentRepository,
+  RegistroAdjunto,
+  EntradaCrearAdjunto,
+  IRepositorioAdjuntos,
 } from './attachments.repository.ts';
-import type { IAttachmentStorage } from './attachments.storage.ts';
+import type { IAlmacenamientoAdjuntos } from './attachments.storage.ts';
 
-export interface RequestAccessRecord {
+export interface RegistroAccesoSolicitud {
   id: string;
   clientId: string;
-  status: RequestStatus;
+  status: EstadoSolicitud;
   assignedTechnicianId?: string | null;
 }
 
-export interface IRequestAccessService {
-  getRequestById(requestId: string, actor: ActorContext): Promise<RequestAccessRecord>;
+export interface IServicioAccesoSolicitudes {
+  obtenerSolicitudPorId(requestId: string, actor: ContextoActor): Promise<RegistroAccesoSolicitud>;
 }
 
-export interface UploadedFile {
+export interface ArchivoSubido {
   originalname: string;
   mimetype: string;
   size: number;
@@ -39,7 +39,7 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-function detectMimeType(buffer: Buffer): string | null {
+function detectarTipoMime(buffer: Buffer): string | null {
   if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
     return 'application/pdf';
   }
@@ -73,7 +73,7 @@ function detectMimeType(buffer: Buffer): string | null {
   return null;
 }
 
-function sanitizeFileName(fileName: string, extension: string): string {
+function sanitizarNombreArchivo(fileName: string, extension: string): string {
   const base = path
     .basename(fileName)
     .replace(/[\u0000-\u001f\u007f"\\/]/g, '_')
@@ -82,31 +82,31 @@ function sanitizeFileName(fileName: string, extension: string): string {
   return base || `adjunto.${extension}`;
 }
 
-export class AttachmentsService {
+export class ServicioAdjuntos {
   constructor(
-    private readonly repository: IAttachmentRepository,
-    private readonly requests: IRequestAccessService,
-    private readonly storage: IAttachmentStorage
+    private readonly repository: IRepositorioAdjuntos,
+    private readonly requests: IServicioAccesoSolicitudes,
+    private readonly storage: IAlmacenamientoAdjuntos
   ) {}
 
-  public async upload(
+  public async subir(
     requestId: string,
-    file: UploadedFile | undefined,
-    actor: ActorContext
-  ): Promise<AttachmentRecord> {
-    const request = await this.requests.getRequestById(requestId, actor);
+    file: ArchivoSubido | undefined,
+    actor: ContextoActor
+  ): Promise<RegistroAdjunto> {
+    const request = await this.requests.obtenerSolicitudPorId(requestId, actor);
     this.assertMutable(request.status);
 
     if (!file || !file.buffer || file.size <= 0) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'ADJUNTO_INVALIDO',
         422,
         'Debe adjuntar un archivo válido.'
       );
     }
 
-    if (file.size > MAX_ATTACHMENT_SIZE_BYTES) {
-      throw new DomainError(
+    if (file.size > TAMANO_MAXIMO_ADJUNTO_BYTES) {
+      throw new ErrorDominio(
         'ADJUNTO_INVALIDO',
         422,
         'El archivo supera el tamaño máximo de 10 MB.'
@@ -114,20 +114,20 @@ export class AttachmentsService {
     }
 
     if (
-      !ALLOWED_ATTACHMENT_MIME_TYPES.includes(
-        file.mimetype as (typeof ALLOWED_ATTACHMENT_MIME_TYPES)[number]
+      !TIPOS_MIME_ADJUNTO_PERMITIDOS.includes(
+        file.mimetype as (typeof TIPOS_MIME_ADJUNTO_PERMITIDOS)[number]
       )
     ) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'ADJUNTO_INVALIDO',
         422,
         'Tipo de archivo no permitido. Use PDF, PNG, JPEG o WebP.'
       );
     }
 
-    const detected = detectMimeType(file.buffer);
+    const detected = detectarTipoMime(file.buffer);
     if (!detected || detected !== file.mimetype) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'ADJUNTO_INVALIDO',
         422,
         'El contenido del archivo no coincide con su tipo declarado.'
@@ -136,11 +136,11 @@ export class AttachmentsService {
 
     const extension = EXTENSIONS[detected];
     const storageKey = `requests/${request.id}/${randomUUID()}.${extension}`;
-    const fileName = sanitizeFileName(file.originalname, extension);
+    const fileName = sanitizarNombreArchivo(file.originalname, extension);
 
     await this.storage.save(storageKey, file.buffer);
 
-    const input: CreateAttachmentInput = {
+    const input: EntradaCrearAdjunto = {
       requestId: request.id,
       uploadedBy: actor.id,
       fileName,
@@ -150,40 +150,40 @@ export class AttachmentsService {
     };
 
     try {
-      return await this.repository.create(input);
+      return await this.repository.crear(input);
     } catch (err) {
-      await this.storage.delete(storageKey);
+      await this.storage.eliminar(storageKey);
       throw err;
     }
   }
 
-  public async list(requestId: string, actor: ActorContext): Promise<AttachmentRecord[]> {
-    await this.requests.getRequestById(requestId, actor);
-    return this.repository.list(requestId);
+  public async listar(requestId: string, actor: ContextoActor): Promise<RegistroAdjunto[]> {
+    await this.requests.obtenerSolicitudPorId(requestId, actor);
+    return this.repository.listar(requestId);
   }
 
-  public async download(
+  public async descargar(
     requestId: string,
     attachmentId: string,
-    actor: ActorContext
-  ): Promise<{ attachment: AttachmentRecord; content: Buffer }> {
-    await this.requests.getRequestById(requestId, actor);
-    const attachment = await this.findAttachment(requestId, attachmentId);
+    actor: ContextoActor
+  ): Promise<{ attachment: RegistroAdjunto; content: Buffer }> {
+    await this.requests.obtenerSolicitudPorId(requestId, actor);
+    const attachment = await this.buscarAdjunto(requestId, attachmentId);
     const content = await this.storage.read(attachment.storageKey);
     return { attachment, content };
   }
 
-  public async delete(
+  public async eliminar(
     requestId: string,
     attachmentId: string,
-    actor: ActorContext
+    actor: ContextoActor
   ): Promise<void> {
-    const request = await this.requests.getRequestById(requestId, actor);
-    const attachment = await this.findAttachment(requestId, attachmentId);
+    const request = await this.requests.obtenerSolicitudPorId(requestId, actor);
+    const attachment = await this.buscarAdjunto(requestId, attachmentId);
 
     const isManager = actor.role === 'ADMIN' || actor.role === 'COORDINADOR';
     if (!isManager && attachment.uploadedBy !== actor.id) {
-      throw new DomainError(
+      throw new ErrorDominio(
         'SIN_PERMISO',
         403,
         'Solo el autor o un coordinador puede eliminar el adjunto.'
@@ -191,24 +191,24 @@ export class AttachmentsService {
     }
 
     this.assertMutable(request.status);
-    await this.repository.delete(attachment.id);
-    await this.storage.delete(attachment.storageKey);
+    await this.repository.eliminar(attachment.id);
+    await this.storage.eliminar(attachment.storageKey);
   }
 
-  private async findAttachment(
+  private async buscarAdjunto(
     requestId: string,
     attachmentId: string
-  ): Promise<AttachmentRecord> {
-    const attachment = await this.repository.findById(attachmentId);
+  ): Promise<RegistroAdjunto> {
+    const attachment = await this.repository.buscarPorId(attachmentId);
     if (!attachment || attachment.requestId !== requestId) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Adjunto no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Adjunto no encontrado.');
     }
     return attachment;
   }
 
-  private assertMutable(status: RequestStatus): void {
+  private assertMutable(status: EstadoSolicitud): void {
     if (status === 'CERRADA' || status === 'CANCELADA') {
-      throw new DomainError(
+      throw new ErrorDominio(
         'SOLICITUD_CERRADA',
         409,
         'No se pueden modificar adjuntos de una solicitud cerrada.'

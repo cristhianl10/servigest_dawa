@@ -1,4 +1,4 @@
-export const TRANSITION_ACTIONS = [
+export const ACCIONES_TRANSICION = [
   'aprobar',
   'cancelar',
   'asignar',
@@ -11,4 +11,4 @@ export const TRANSITION_ACTIONS = [
   'reapertura',
 ] as const;
 
-export type TransitionAction = (typeof TRANSITION_ACTIONS)[number];
+export type AccionTransicion = (typeof ACCIONES_TRANSICION)[number];

@@ -1,19 +1,19 @@
 import { Request, Response, NextFunction } from 'express';
-import { createUserDtoSchema, updateUserDtoSchema, userListFilterSchema } from '@servigest/shared';
-import type { UserRecord } from './users.service.ts';
-import { UsersService } from './users.service.ts';
+import { esquemaCrearUsuario, esquemaActualizarUsuario, esquemaFiltroListaUsuarios } from '@servigest/shared';
+import type { RegistroUsuario } from './users.service.ts';
+import { ServicioUsuarios } from './users.service.ts';
 
-export class UsersController {
-  constructor(private readonly usersService: UsersService) {}
+export class ControladorUsuarios {
+  constructor(private readonly usersService: ServicioUsuarios) {}
 
-  public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const filter = userListFilterSchema.parse(req.query);
-      const result = await this.usersService.list(filter);
+      const filter = esquemaFiltroListaUsuarios.parse(req.query);
+      const result = await this.usersService.listar(filter);
       const totalPages = Math.ceil(result.total / filter.pageSize);
 
       res.status(200).json({
-        data: result.items.map(this.toOutput),
+        data: result.items.map(this.aSalida),
         meta: {
           page: filter.page,
           pageSize: filter.pageSize,
@@ -26,38 +26,38 @@ export class UsersController {
     }
   };
 
-  public getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const user = await this.usersService.getById(req.params.id);
-      res.status(200).json({ data: this.toOutput(user) });
+      const user = await this.usersService.obtenerPorId(req.params.id);
+      res.status(200).json({ data: this.aSalida(user) });
     } catch (err) {
       next(err);
     }
   };
 
-  public create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = createUserDtoSchema.parse(req.body);
-      const user = await this.usersService.create(input);
-      res.status(201).location(`/api/usuarios/${user.id}`).json({ data: this.toOutput(user) });
+      const input = esquemaCrearUsuario.parse(req.body);
+      const user = await this.usersService.crear(input);
+      res.status(201).location(`/api/usuarios/${user.id}`).json({ data: this.aSalida(user) });
     } catch (err) {
       next(err);
     }
   };
 
-  public update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = updateUserDtoSchema.parse(req.body);
-      const user = await this.usersService.update(req.params.id, input);
-      res.status(200).json({ data: this.toOutput(user) });
+      const input = esquemaActualizarUsuario.parse(req.body);
+      const user = await this.usersService.actualizar(req.params.id, input);
+      res.status(200).json({ data: this.aSalida(user) });
     } catch (err) {
       next(err);
     }
   };
 
-  public deactivate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public desactivar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.usersService.deactivate(req.params.id);
+      await this.usersService.desactivar(req.params.id);
       res.status(204).send();
     } catch (err) {
       next(err);
@@ -66,13 +66,13 @@ export class UsersController {
 
   public roles = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      res.status(200).json({ data: this.usersService.listRoles() });
+      res.status(200).json({ data: this.usersService.listarRoles() });
     } catch (err) {
       next(err);
     }
   };
 
-  private toOutput(user: UserRecord) {
+  private aSalida(user: RegistroUsuario) {
     return {
       id: user.id,
       email: user.email,

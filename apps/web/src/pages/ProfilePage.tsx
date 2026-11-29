@@ -1,17 +1,17 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { passwordSchema } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/Toast';
-import { PageHeader, Card } from '../components/Ui';
+import { esquemaContrasena } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarAviso } from '../components/Toast';
+import { EncabezadoPagina, Tarjeta } from '../components/Ui';
 import { api } from '../lib/api';
-import type { User } from '../lib/types';
-import { ROLE_LABELS, errorMessage, formatDateTime } from '../lib/utils';
-import { PasswordField } from '../components/PasswordField';
+import type { Usuario } from '../lib/types';
+import { ETIQUETAS_ROL, mensajeError, formatearFechaHora } from '../lib/utils';
+import { CampoContrasena } from '../components/PasswordField';
 
-export function ProfilePage() {
-  const { user, updateUser, logout } = useAuth();
-  const toast = useToast();
+export function PaginaPerfil() {
+  const { user, actualizarUsuario, cerrarSesion } = usarAutenticacion();
+  const aviso = usarAviso();
   const navigate = useNavigate();
 
   const [fullName, setFullName] = useState(user?.fullName ?? '');
@@ -29,14 +29,14 @@ export function ProfilePage() {
     event.preventDefault();
     setSavingProfile(true);
     try {
-      const updated = await api.patch<User>('/auth/me', {
+      const updated = await api.actualizar<Usuario>('/auth/me', {
         fullName: fullName.trim(),
         phone: phone.trim() || null,
       });
-      updateUser({ ...user, ...updated });
-      toast.success('Perfil actualizado');
+      actualizarUsuario({ ...user, ...updated });
+      aviso.exito('Perfil actualizado');
     } catch (err) {
-      toast.error('No se pudo actualizar el perfil', errorMessage(err));
+      aviso.fallo('No se pudo actualizar el perfil', mensajeError(err));
     } finally {
       setSavingProfile(false);
     }
@@ -44,24 +44,24 @@ export function ProfilePage() {
 
   const changePassword = async (event: FormEvent) => {
     event.preventDefault();
-    const parsed = passwordSchema.safeParse(newPassword);
+    const parsed = esquemaContrasena.safeParse(newPassword);
     if (!parsed.success) {
-      toast.error('Contraseña inválida', parsed.error.errors[0]?.message);
+      aviso.fallo('Contraseña inválida', parsed.error.errors[0]?.message);
       return;
     }
     if (newPassword !== confirmation) {
-      toast.error('Las contraseñas no coinciden');
+      aviso.fallo('Las contraseñas no coinciden');
       return;
     }
 
     setSavingPassword(true);
     try {
-      await api.patch('/auth/me/password', { currentPassword, newPassword });
-      toast.success('Contraseña actualizada', 'Inicia sesión nuevamente.');
-      await logout();
+      await api.actualizar('/auth/me/password', { currentPassword, newPassword });
+      aviso.exito('Contraseña actualizada', 'Inicia sesión nuevamente.');
+      await cerrarSesion();
       navigate('/login', { replace: true });
     } catch (err) {
-      toast.error('No se pudo cambiar la contraseña', errorMessage(err));
+      aviso.fallo('No se pudo cambiar la contraseña', mensajeError(err));
     } finally {
       setSavingPassword(false);
     }
@@ -69,7 +69,7 @@ export function ProfilePage() {
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Cuenta"
         title="Mi perfil"
         description="Actualiza tus datos de contacto y la seguridad de tu cuenta."
@@ -82,7 +82,7 @@ export function ProfilePage() {
       )}
 
       <div className="grid grid-2">
-        <Card>
+        <Tarjeta>
           <div className="card-heading">
             <h2>Datos personales</h2>
             <p>Información visible para coordinación.</p>
@@ -114,12 +114,12 @@ export function ProfilePage() {
             <div className="definition-grid">
               <div>
                 <span>Rol</span>
-                <strong>{ROLE_LABELS[user.role]}</strong>
+                <strong>{ETIQUETAS_ROL[user.role]}</strong>
               </div>
               {user.lastLoginAt && (
                 <div>
                   <span>Último acceso</span>
-                  <strong>{formatDateTime(user.lastLoginAt)}</strong>
+                  <strong>{formatearFechaHora(user.lastLoginAt)}</strong>
                 </div>
               )}
             </div>
@@ -127,22 +127,22 @@ export function ProfilePage() {
               {savingProfile ? 'Guardando…' : 'Guardar cambios'}
             </button>
           </form>
-        </Card>
+        </Tarjeta>
 
-        <Card>
+        <Tarjeta>
           <div className="card-heading">
             <h2>Seguridad</h2>
             <p>Al cambiar la contraseña se cerrará esta sesión.</p>
           </div>
           <form className="form-stack" onSubmit={changePassword}>
-            <PasswordField
+            <CampoContrasena
               label="Contraseña actual"
               value={currentPassword}
               onChange={(event) => setCurrentPassword(event.target.value)}
               autoComplete="current-password"
               required
             />
-            <PasswordField
+            <CampoContrasena
               label="Nueva contraseña"
               value={newPassword}
               onChange={(event) => setNewPassword(event.target.value)}
@@ -150,7 +150,7 @@ export function ProfilePage() {
               required
               hint="Mínimo 10 caracteres con mayúscula, minúscula, número y símbolo."
             />
-            <PasswordField
+            <CampoContrasena
               label="Confirmar nueva contraseña"
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
@@ -161,7 +161,7 @@ export function ProfilePage() {
               {savingPassword ? 'Actualizando…' : 'Cambiar contraseña'}
             </button>
           </form>
-        </Card>
+        </Tarjeta>
       </div>
     </div>
   );

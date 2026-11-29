@@ -36,7 +36,7 @@ const envelope = (description: string) => ({
   },
 });
 
-interface OperationOptions {
+interface OpcionesOperacion {
   tag: string;
   summary: string;
   auth?: boolean;
@@ -56,7 +56,7 @@ function operation({
   body = false,
   multipart = false,
   responses,
-}: OperationOptions) {
+}: OpcionesOperacion) {
   const resolvedResponses: Record<string, unknown> = responses ?? {
     '200': envelope('Operación exitosa'),
     '401': errorResponse,
@@ -102,7 +102,7 @@ function operation({
 
 const noContent = { '204': { description: 'Operación exitosa sin contenido' } };
 
-export const openApiDocument = {
+export const documentoOpenApi = {
   openapi: '3.1.0',
   info: {
     title: 'ServiGest Ecuador API',

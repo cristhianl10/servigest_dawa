@@ -1,27 +1,27 @@
 import { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
-import { ApiErrorResponse } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import { RespuestaErrorApi } from '@servigest/shared';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
-export function translateKnownError(err: unknown): DomainError | null {
+export function traducirErrorConocido(err: unknown): ErrorDominio | null {
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
-      return new DomainError(
+      return new ErrorDominio(
         'ENTIDAD_EN_USO',
         409,
         'Ya existe un registro con los mismos datos únicos.'
       );
     }
     if (err.code === 'P2003') {
-      return new DomainError(
+      return new ErrorDominio(
         'ENTIDAD_EN_USO',
         409,
         'La entidad está referenciada por otros registros.'
       );
     }
     if (err.code === 'P2025') {
-      return new DomainError('RECURSO_NO_ENCONTRADO', 404, 'El recurso no existe.');
+      return new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'El recurso no existe.');
     }
   }
 
@@ -30,13 +30,13 @@ export function translateKnownError(err: unknown): DomainError | null {
     'body' in err &&
     (err as SyntaxError & { type?: string }).type === 'entity.parse.failed'
   ) {
-    return new DomainError('VALIDACION_FALLIDA', 422, 'El cuerpo JSON no es válido.');
+    return new ErrorDominio('VALIDACION_FALLIDA', 422, 'El cuerpo JSON no es válido.');
   }
 
   return null;
 }
 
-export function errorHandlerMiddleware(
+export function middlewareManejadorErrores(
   err: unknown,
   req: Request,
   res: Response,
@@ -45,8 +45,8 @@ export function errorHandlerMiddleware(
   const requestId = (res.locals.requestId as string) || (req.header('X-Request-Id') ?? 'unknown');
 
   // 1. Error de Dominio conocido
-  if (err instanceof DomainError) {
-    const response: ApiErrorResponse = {
+  if (err instanceof ErrorDominio) {
+    const response: RespuestaErrorApi = {
       error: {
         code: err.code,
         message: err.message,
@@ -59,9 +59,9 @@ export function errorHandlerMiddleware(
   }
 
   // 2. Errores conocidos de Prisma o del parser de JSON
-  const translated = translateKnownError(err);
+  const translated = traducirErrorConocido(err);
   if (translated) {
-    const response: ApiErrorResponse = {
+    const response: RespuestaErrorApi = {
       error: {
         code: translated.code,
         message: translated.message,
@@ -78,7 +78,7 @@ export function errorHandlerMiddleware(
       field: e.path.join('.'),
       issue: e.message,
     }));
-    const response: ApiErrorResponse = {
+    const response: RespuestaErrorApi = {
       error: {
         code: 'VALIDACION_FALLIDA',
         message: 'La solicitud contiene campos inválidos.',
@@ -92,7 +92,7 @@ export function errorHandlerMiddleware(
 
   // 4. Error Inesperado / 500
   console.error(`[Error 500][RequestId: ${requestId}]`, err);
-  const response: ApiErrorResponse = {
+  const response: RespuestaErrorApi = {
     error: {
       code: 'ERROR_INTERNO',
       message: 'Ocurrió un error interno en el servidor.',

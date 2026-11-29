@@ -2,7 +2,7 @@ import pino from 'pino';
 
 const isTest = process.env.NODE_ENV === 'test' || process.env.LOG_SILENT === 'true';
 
-export const logger = pino({
+export const registrador = pino({
   level: isTest ? 'silent' : process.env.LOG_LEVEL || 'info',
   redact: {
     paths: [

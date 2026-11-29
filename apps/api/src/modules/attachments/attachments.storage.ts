@@ -1,13 +1,13 @@
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-export interface IAttachmentStorage {
+export interface IAlmacenamientoAdjuntos {
   save(storageKey: string, content: Buffer): Promise<void>;
   read(storageKey: string): Promise<Buffer>;
-  delete(storageKey: string): Promise<void>;
+  eliminar(storageKey: string): Promise<void>;
 }
 
-export class LocalAttachmentStorage implements IAttachmentStorage {
+export class AlmacenamientoAdjuntosLocal implements IAlmacenamientoAdjuntos {
   private readonly root: string;
 
   constructor(root: string = process.env.STORAGE_LOCAL_PATH || './storage') {
@@ -24,7 +24,7 @@ export class LocalAttachmentStorage implements IAttachmentStorage {
     return readFile(this.resolve(storageKey));
   }
 
-  public async delete(storageKey: string): Promise<void> {
+  public async eliminar(storageKey: string): Promise<void> {
     try {
       await unlink(this.resolve(storageKey));
     } catch (err) {
@@ -41,7 +41,7 @@ export class LocalAttachmentStorage implements IAttachmentStorage {
   }
 }
 
-export class InMemoryAttachmentStorage implements IAttachmentStorage {
+export class AlmacenamientoAdjuntosMemoria implements IAlmacenamientoAdjuntos {
   public readonly files = new Map<string, Buffer>();
 
   public async save(storageKey: string, content: Buffer): Promise<void> {
@@ -54,7 +54,7 @@ export class InMemoryAttachmentStorage implements IAttachmentStorage {
     return content;
   }
 
-  public async delete(storageKey: string): Promise<void> {
+  public async eliminar(storageKey: string): Promise<void> {
     this.files.delete(storageKey);
   }
 }

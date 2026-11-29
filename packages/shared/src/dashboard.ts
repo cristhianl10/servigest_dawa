@@ -5,13 +5,13 @@ const isoDateSchema = z
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato de fecha esperado: YYYY-MM-DD')
   .transform((value) => new Date(`${value}T00:00:00.000Z`));
 
-export const dashboardGranularitySchema = z.enum(['day', 'week']);
+export const esquemaGranularidadPanel = z.enum(['day', 'week']);
 
-export const dashboardQuerySchema = z
+export const esquemaConsultaPanel = z
   .object({
     from: isoDateSchema,
     to: isoDateSchema,
-    granularity: dashboardGranularitySchema.default('day'),
+    granularity: esquemaGranularidadPanel.default('day'),
     clientId: z.string().uuid('clientId inválido').optional(),
     categoryId: z.coerce.number().int().positive().optional(),
   })
@@ -38,10 +38,10 @@ export const dashboardQuerySchema = z
     }
   });
 
-export type DashboardQuery = z.infer<typeof dashboardQuerySchema>;
-export type DashboardGranularity = z.infer<typeof dashboardGranularitySchema>;
+export type ConsultaPanel = z.infer<typeof esquemaConsultaPanel>;
+export type GranularidadPanel = z.infer<typeof esquemaGranularidadPanel>;
 
-export const dashboardOverviewSchema = z.object({
+export const esquemaResumenPanel = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
   byStatus: z.array(z.object({ status: z.string(), count: z.number() })),
   byPriority: z.array(z.object({ priority: z.string(), count: z.number() })),
@@ -65,19 +65,19 @@ export const dashboardOverviewSchema = z.object({
   ),
 });
 
-export type DashboardOverview = z.infer<typeof dashboardOverviewSchema>;
+export type ResumenPanel = z.infer<typeof esquemaResumenPanel>;
 
-export const dashboardEvolutionSchema = z.object({
+export const esquemaEvolucionPanel = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
-  granularity: dashboardGranularitySchema,
+  granularity: esquemaGranularidadPanel,
   evolution: z.array(
     z.object({ date: z.string(), created: z.number(), resolved: z.number() })
   ),
 });
 
-export type DashboardEvolution = z.infer<typeof dashboardEvolutionSchema>;
+export type EvolucionPanel = z.infer<typeof esquemaEvolucionPanel>;
 
-export const technicianLoadListSchema = z.array(
+export const esquemaListaCargaTecnicos = z.array(
   z.object({
     technicianId: z.string(),
     fullName: z.string(),
@@ -87,9 +87,9 @@ export const technicianLoadListSchema = z.array(
   })
 );
 
-export type TechnicianLoadItem = z.infer<typeof technicianLoadListSchema>[number];
+export type ElementoCargaTecnico = z.infer<typeof esquemaListaCargaTecnicos>[number];
 
-export const mySummarySchema = z.object({
+export const esquemaMiResumen = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
   total: z.number(),
   byStatus: z.array(z.object({ status: z.string(), count: z.number() })),
@@ -103,4 +103,4 @@ export const mySummarySchema = z.object({
   }),
 });
 
-export type MySummary = z.infer<typeof mySummarySchema>;
+export type MiResumen = z.infer<typeof esquemaMiResumen>;

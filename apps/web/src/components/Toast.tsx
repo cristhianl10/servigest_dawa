@@ -7,76 +7,76 @@ import {
   type ReactNode,
 } from 'react';
 
-type ToastTone = 'info' | 'success' | 'error';
+type TonoAviso = 'info' | 'success' | 'error';
 
-interface Toast {
+interface Aviso {
   id: number;
-  title: string;
-  message?: string;
-  tone: ToastTone;
+  titulo: string;
+  mensaje?: string;
+  tono: TonoAviso;
 }
 
-interface ToastContextValue {
-  notify: (toast: Omit<Toast, 'id'>) => void;
-  success: (title: string, message?: string) => void;
-  error: (title: string, message?: string) => void;
+interface ValorContextoAviso {
+  notificar: (aviso: Omit<Aviso, 'id'>) => void;
+  exito: (titulo: string, mensaje?: string) => void;
+  fallo: (titulo: string, mensaje?: string) => void;
 }
 
-const ToastContext = createContext<ToastContextValue | null>(null);
-let counter = 0;
+const ContextoAviso = createContext<ValorContextoAviso | null>(null);
+let contador = 0;
 
-export function ToastProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<Toast[]>([]);
+export function ProveedorAviso({ children }: { children: ReactNode }) {
+  const [avisos, establecerAvisos] = useState<Aviso[]>([]);
 
-  const dismiss = useCallback((id: number) => {
-    setToasts((current) => current.filter((toast) => toast.id !== id));
+  const descartar = useCallback((id: number) => {
+    establecerAvisos((current) => current.filter((aviso) => aviso.id !== id));
   }, []);
 
-  const notify = useCallback(
-    (toast: Omit<Toast, 'id'>) => {
-      const id = ++counter;
-      setToasts((current) => [...current.slice(-4), { ...toast, id }]);
-      window.setTimeout(() => dismiss(id), 5500);
+  const notificar = useCallback(
+    (aviso: Omit<Aviso, 'id'>) => {
+      const id = ++contador;
+      establecerAvisos((current) => [...current.slice(-4), { ...aviso, id }]);
+      window.setTimeout(() => descartar(id), 5500);
     },
-    [dismiss]
+    [descartar]
   );
 
-  const value = useMemo<ToastContextValue>(
+  const valor = useMemo<ValorContextoAviso>(
     () => ({
-      notify,
-      success: (title, message) => notify({ title, message, tone: 'success' }),
-      error: (title, message) => notify({ title, message, tone: 'error' }),
+      notificar,
+      exito: (titulo, mensaje) => notificar({ titulo, mensaje, tono: 'success' }),
+      fallo: (titulo, mensaje) => notificar({ titulo, mensaje, tono: 'error' }),
     }),
-    [notify]
+    [notificar]
   );
 
   return (
-    <ToastContext.Provider value={value}>
+    <ContextoAviso.Provider value={valor}>
       {children}
       <div className="toast-stack" aria-live="polite" aria-atomic="false">
-        {toasts.map((toast) => (
-          <div key={toast.id} className={`toast toast-${toast.tone}`} role="status">
+        {avisos.map((aviso) => (
+          <div key={aviso.id} className={`toast toast-${aviso.tono}`} role="status">
             <div>
-              <strong>{toast.title}</strong>
-              {toast.message && <p>{toast.message}</p>}
+              <strong>{aviso.titulo}</strong>
+              {aviso.mensaje && <p>{aviso.mensaje}</p>}
             </div>
             <button
               type="button"
               className="toast-close"
               aria-label="Cerrar notificación"
-              onClick={() => dismiss(toast.id)}
+              onClick={() => descartar(aviso.id)}
             >
               ×
             </button>
           </div>
         ))}
       </div>
-    </ToastContext.Provider>
+    </ContextoAviso.Provider>
   );
 }
 
-export function useToast(): ToastContextValue {
-  const context = useContext(ToastContext);
-  if (!context) throw new Error('useToast debe usarse dentro de ToastProvider');
+export function usarAviso(): ValorContextoAviso {
+  const context = useContext(ContextoAviso);
+  if (!context) throw new Error('usarAviso debe usarse dentro de ProveedorAviso');
   return context;
 }

@@ -1,12 +1,12 @@
 import { z } from 'zod';
-import { PRIORITIES } from './priorities.ts';
+import { PRIORIDADES } from './priorities.ts';
 
-export const clientStatusSchema = z.enum(['ACTIVO', 'INACTIVO']);
-export const siteStatusSchema = z.enum(['ACTIVA', 'INACTIVA']);
-export const assetStatusSchema = z.enum(['OPERATIVO', 'FUERA_SERVICIO']);
-export const technicianAvailabilitySchema = z.enum(['DISPONIBLE', 'NO_DISPONIBLE']);
-export const catalogStatusSchema = z.enum(['ACTIVA', 'INACTIVA']);
-export const specialtyLevelSchema = z.enum(['BASICO', 'INTERMEDIO', 'AVANZADO']);
+export const esquemaEstadoCliente = z.enum(['ACTIVO', 'INACTIVO']);
+export const esquemaEstadoSede = z.enum(['ACTIVA', 'INACTIVA']);
+export const esquemaEstadoEquipo = z.enum(['OPERATIVO', 'FUERA_SERVICIO']);
+export const esquemaDisponibilidadTecnico = z.enum(['DISPONIBLE', 'NO_DISPONIBLE']);
+export const esquemaEstadoCatalogo = z.enum(['ACTIVA', 'INACTIVA']);
+export const esquemaNivelEspecialidad = z.enum(['BASICO', 'INTERMEDIO', 'AVANZADO']);
 
 const paginationSchema = {
   page: z.coerce.number().int().min(1).default(1),
@@ -17,7 +17,7 @@ const rucSchema = z
   .string()
   .regex(/^\d{13}$/, 'El RUC debe tener 13 dígitos numéricos');
 
-export const createClientDtoSchema = z.object({
+export const esquemaCrearCliente = z.object({
   ruc: rucSchema,
   businessName: z.string().min(3).max(160),
   tradeName: z.string().max(160).nullable().optional(),
@@ -25,9 +25,9 @@ export const createClientDtoSchema = z.object({
   phone: z.string().max(20).nullable().optional(),
   address: z.string().max(500).nullable().optional(),
 });
-export type CreateClientDto = z.infer<typeof createClientDtoSchema>;
+export type CrearClienteDto = z.infer<typeof esquemaCrearCliente>;
 
-export const updateClientDtoSchema = z
+export const esquemaActualizarCliente = z
   .object({
     ruc: rucSchema.optional(),
     businessName: z.string().min(3).max(160).optional(),
@@ -35,147 +35,147 @@ export const updateClientDtoSchema = z
     email: z.string().email('Correo electrónico no válido').optional(),
     phone: z.string().max(20).nullable().optional(),
     address: z.string().max(500).nullable().optional(),
-    status: clientStatusSchema.optional(),
+    status: esquemaEstadoCliente.optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Debe enviar al menos un campo para actualizar',
   });
-export type UpdateClientDto = z.infer<typeof updateClientDtoSchema>;
+export type ActualizarClienteDto = z.infer<typeof esquemaActualizarCliente>;
 
-export const clientListFilterSchema = z.object({
+export const esquemaFiltroListaClientes = z.object({
   ...paginationSchema,
   search: z.string().trim().max(160).optional(),
-  status: clientStatusSchema.optional(),
+  status: esquemaEstadoCliente.optional(),
 });
-export type ClientListFilter = z.infer<typeof clientListFilterSchema>;
+export type FiltroListaClientes = z.infer<typeof esquemaFiltroListaClientes>;
 
-export const createSiteDtoSchema = z.object({
+export const esquemaCrearSede = z.object({
   name: z.string().min(2).max(120),
   address: z.string().min(5).max(500),
   city: z.string().max(80).default('Guayaquil'),
   contactName: z.string().max(120).nullable().optional(),
   contactPhone: z.string().max(20).nullable().optional(),
 });
-export type CreateSiteDto = z.infer<typeof createSiteDtoSchema>;
+export type CrearSedeDto = z.infer<typeof esquemaCrearSede>;
 
-export const updateSiteDtoSchema = z
+export const esquemaActualizarSede = z
   .object({
     name: z.string().min(2).max(120).optional(),
     address: z.string().min(5).max(500).optional(),
     city: z.string().max(80).optional(),
     contactName: z.string().max(120).nullable().optional(),
     contactPhone: z.string().max(20).nullable().optional(),
-    status: siteStatusSchema.optional(),
+    status: esquemaEstadoSede.optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Debe enviar al menos un campo para actualizar',
   });
-export type UpdateSiteDto = z.infer<typeof updateSiteDtoSchema>;
+export type ActualizarSedeDto = z.infer<typeof esquemaActualizarSede>;
 
-export const createAssetDtoSchema = z.object({
+export const esquemaCrearEquipo = z.object({
   code: z.string().min(2).max(40),
   name: z.string().min(2).max(120),
   assetType: z.string().max(60).nullable().optional(),
   serialNumber: z.string().max(80).nullable().optional(),
 });
-export type CreateAssetDto = z.infer<typeof createAssetDtoSchema>;
+export type CrearEquipoDto = z.infer<typeof esquemaCrearEquipo>;
 
-export const updateAssetDtoSchema = z
+export const esquemaActualizarEquipo = z
   .object({
     code: z.string().min(2).max(40).optional(),
     name: z.string().min(2).max(120).optional(),
     assetType: z.string().max(60).nullable().optional(),
     serialNumber: z.string().max(80).nullable().optional(),
-    status: assetStatusSchema.optional(),
+    status: esquemaEstadoEquipo.optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Debe enviar al menos un campo para actualizar',
   });
-export type UpdateAssetDto = z.infer<typeof updateAssetDtoSchema>;
+export type ActualizarEquipoDto = z.infer<typeof esquemaActualizarEquipo>;
 
-export const technicianSpecialtyDtoSchema = z.object({
+export const esquemaEspecialidadTecnico = z.object({
   specialtyId: z.number().int().positive(),
-  level: specialtyLevelSchema.default('INTERMEDIO'),
+  level: esquemaNivelEspecialidad.default('INTERMEDIO'),
 });
-export type TechnicianSpecialtyDto = z.infer<typeof technicianSpecialtyDtoSchema>;
+export type EspecialidadTecnicoDto = z.infer<typeof esquemaEspecialidadTecnico>;
 
-export const createTechnicianDtoSchema = z.object({
+export const esquemaCrearTecnico = z.object({
   userId: z.string().uuid('Identificador de usuario no válido'),
   employeeCode: z.string().min(2).max(20),
   maxConcurrentLoad: z.number().int().positive().max(50).default(5),
-  availability: technicianAvailabilitySchema.default('DISPONIBLE'),
-  specialties: z.array(technicianSpecialtyDtoSchema).min(1, 'Debe registrar al menos una especialidad'),
+  availability: esquemaDisponibilidadTecnico.default('DISPONIBLE'),
+  specialties: z.array(esquemaEspecialidadTecnico).min(1, 'Debe registrar al menos una especialidad'),
 });
-export type CreateTechnicianDto = z.infer<typeof createTechnicianDtoSchema>;
+export type CrearTecnicoDto = z.infer<typeof esquemaCrearTecnico>;
 
-export const updateTechnicianDtoSchema = z
+export const esquemaActualizarTecnico = z
   .object({
     employeeCode: z.string().min(2).max(20).optional(),
     maxConcurrentLoad: z.number().int().positive().max(50).optional(),
-    availability: technicianAvailabilitySchema.optional(),
+    availability: esquemaDisponibilidadTecnico.optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Debe enviar al menos un campo para actualizar',
   });
-export type UpdateTechnicianDto = z.infer<typeof updateTechnicianDtoSchema>;
+export type ActualizarTecnicoDto = z.infer<typeof esquemaActualizarTecnico>;
 
-export const replaceTechnicianSpecialtiesDtoSchema = z.object({
-  specialties: z.array(technicianSpecialtyDtoSchema).min(1, 'Debe registrar al menos una especialidad'),
+export const esquemaReemplazarEspecialidadesTecnico = z.object({
+  specialties: z.array(esquemaEspecialidadTecnico).min(1, 'Debe registrar al menos una especialidad'),
 });
-export type ReplaceTechnicianSpecialtiesDto = z.infer<
-  typeof replaceTechnicianSpecialtiesDtoSchema
+export type ReemplazarEspecialidadesTecnicoDto = z.infer<
+  typeof esquemaReemplazarEspecialidadesTecnico
 >;
 
-export const technicianListFilterSchema = z.object({
+export const esquemaFiltroListaTecnicos = z.object({
   ...paginationSchema,
   specialtyId: z.coerce.number().int().positive().optional(),
-  availability: technicianAvailabilitySchema.optional(),
+  availability: esquemaDisponibilidadTecnico.optional(),
   status: z.enum(['ACTIVO', 'INACTIVO']).optional(),
   search: z.string().trim().max(120).optional(),
 });
-export type TechnicianListFilter = z.infer<typeof technicianListFilterSchema>;
+export type FiltroListaTecnicos = z.infer<typeof esquemaFiltroListaTecnicos>;
 
-export const createSpecialtyDtoSchema = z.object({
+export const esquemaCrearEspecialidad = z.object({
   code: z.string().min(2).max(30),
   name: z.string().min(3).max(100),
   description: z.string().max(500).nullable().optional(),
 });
-export type CreateSpecialtyDto = z.infer<typeof createSpecialtyDtoSchema>;
+export type CrearEspecialidadDto = z.infer<typeof esquemaCrearEspecialidad>;
 
-export const updateSpecialtyDtoSchema = z
+export const esquemaActualizarEspecialidad = z
   .object({
     code: z.string().min(2).max(30).optional(),
     name: z.string().min(3).max(100).optional(),
     description: z.string().max(500).nullable().optional(),
-    status: catalogStatusSchema.optional(),
+    status: esquemaEstadoCatalogo.optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Debe enviar al menos un campo para actualizar',
   });
-export type UpdateSpecialtyDto = z.infer<typeof updateSpecialtyDtoSchema>;
+export type ActualizarEspecialidadDto = z.infer<typeof esquemaActualizarEspecialidad>;
 
-export const createServiceCategoryDtoSchema = z.object({
+export const esquemaCrearCategoriaServicio = z.object({
   code: z.string().min(2).max(30),
   name: z.string().min(3).max(120),
   specialtyId: z.number().int().positive(),
-  defaultPriority: z.enum(PRIORITIES).default('MEDIA'),
+  defaultPriority: z.enum(PRIORIDADES).default('MEDIA'),
 });
-export type CreateServiceCategoryDto = z.infer<typeof createServiceCategoryDtoSchema>;
+export type CrearCategoriaServicioDto = z.infer<typeof esquemaCrearCategoriaServicio>;
 
-export const updateServiceCategoryDtoSchema = z
+export const esquemaActualizarCategoriaServicio = z
   .object({
     code: z.string().min(2).max(30).optional(),
     name: z.string().min(3).max(120).optional(),
     specialtyId: z.number().int().positive().optional(),
-    defaultPriority: z.enum(PRIORITIES).optional(),
-    status: catalogStatusSchema.optional(),
+    defaultPriority: z.enum(PRIORIDADES).optional(),
+    status: esquemaEstadoCatalogo.optional(),
   })
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'Debe enviar al menos un campo para actualizar',
   });
-export type UpdateServiceCategoryDto = z.infer<typeof updateServiceCategoryDtoSchema>;
+export type ActualizarCategoriaServicioDto = z.infer<typeof esquemaActualizarCategoriaServicio>;
 
-export const updateParameterDtoSchema = z.object({
+export const esquemaActualizarParametro = z.object({
   value: z.union([
     z.string(),
     z.number(),
@@ -185,10 +185,10 @@ export const updateParameterDtoSchema = z.object({
   ]),
   description: z.string().max(300).nullable().optional(),
 });
-export type UpdateParameterDto = z.infer<typeof updateParameterDtoSchema>;
+export type ActualizarParametroDto = z.infer<typeof esquemaActualizarParametro>;
 
-export const createHolidayDtoSchema = z.object({
+export const esquemaCrearFeriado = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato esperado YYYY-MM-DD'),
   name: z.string().min(3).max(120),
 });
-export type CreateHolidayDto = z.infer<typeof createHolidayDtoSchema>;
+export type CrearFeriadoDto = z.infer<typeof esquemaCrearFeriado>;

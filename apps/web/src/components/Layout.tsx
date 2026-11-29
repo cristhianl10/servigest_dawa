@@ -1,24 +1,24 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import type { Role } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { useNotifications } from '../hooks/useNotifications';
-import { ROLE_LABELS, cn } from '../lib/utils';
-import { Icon, type IconName } from './Icon';
+import type { Rol } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarNotificaciones } from '../hooks/useNotifications';
+import { ETIQUETAS_ROL, combinarClases } from '../lib/utils';
+import { Icono, type NombreIcono } from './Icon';
 
-type NavSection = 'Operación' | 'Bandeja' | 'Administración' | 'Cuenta';
+type SeccionNavegacion = 'Operación' | 'Bandeja' | 'Administración' | 'Cuenta';
 
-interface NavItem {
+interface ElementoNavegacion {
   to: string;
   label: string;
-  icon: IconName;
-  section: NavSection;
-  roles?: Role[];
+  icon: NombreIcono;
+  section: SeccionNavegacion;
+  roles?: Rol[];
 }
 
-const NAV_SECTIONS: NavSection[] = ['Operación', 'Bandeja', 'Administración', 'Cuenta'];
+const NAV_SECTIONS: SeccionNavegacion[] = ['Operación', 'Bandeja', 'Administración', 'Cuenta'];
 
-const NAV_ITEMS: NavItem[] = [
+const NAV_ITEMS: ElementoNavegacion[] = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard', section: 'Operación' },
   { to: '/solicitudes', label: 'Solicitudes', icon: 'ticket', section: 'Operación' },
   { to: '/solicitudes/nueva', label: 'Nueva solicitud', icon: 'plus', section: 'Operación', roles: ['CLIENTE', 'COORDINADOR', 'ADMIN'] },
@@ -43,9 +43,9 @@ const TITLES: Array<{ match: RegExp; title: string }> = [
   { match: /^\/perfil/, title: 'Mi perfil' },
 ];
 
-export function Layout() {
-  const { user, logout } = useAuth();
-  const { unreadCount, connected } = useNotifications();
+export function Estructura() {
+  const { user, cerrarSesion } = usarAutenticacion();
+  const { cantidadNoLeidas, conectado } = usarNotificaciones();
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
@@ -66,13 +66,13 @@ export function Layout() {
   }).format(new Date());
 
   const handleLogout = async () => {
-    await logout();
+    await cerrarSesion();
     navigate('/login', { replace: true });
   };
 
   return (
-    <div className={cn('app-shell', `role-${user.role.toLowerCase()}`)}>
-      <aside className={cn('sidebar', menuOpen && 'sidebar-open')}>
+    <div className={combinarClases('app-shell', `role-${user.role.toLowerCase()}`)}>
+      <aside className={combinarClases('sidebar', menuOpen && 'sidebar-open')}>
         <div className="brand">
           <span className="brand-mark">SG</span>
           <div>
@@ -80,9 +80,9 @@ export function Layout() {
             <small>Bitácora de servicio</small>
           </div>
         </div>
-        <div className="role-marker" aria-label={`Rol activo: ${ROLE_LABELS[user.role]}`}>
+        <div className="role-marker" aria-label={`Rol activo: ${ETIQUETAS_ROL[user.role]}`}>
           <span className="role-marker-dot" aria-hidden="true" />
-          <span>Sesión · {ROLE_LABELS[user.role]}</span>
+          <span>Sesión · {ETIQUETAS_ROL[user.role]}</span>
         </div>
 
         <nav className="nav" aria-label="Navegación principal">
@@ -97,17 +97,17 @@ export function Layout() {
                   key={item.to}
                   to={item.to}
                   end={item.to === '/solicitudes'}
-                  className={({ isActive }) => cn('nav-link', isActive && 'active')}
+                  className={({ isActive }) => combinarClases('nav-link', isActive && 'active')}
                   onClick={() => setMenuOpen(false)}
                 >
                   <span className="nav-index" aria-hidden="true">
                     {String(items.indexOf(item) + 1).padStart(2, '0')}
                   </span>
-                  <Icon name={item.icon} />
+                  <Icono name={item.icon} />
                   <span>{item.label}</span>
-                  {item.to === '/notificaciones' && unreadCount > 0 && (
-                    <span className="nav-badge" aria-label={`${unreadCount} sin leer`}>
-                      {unreadCount > 99 ? '99+' : unreadCount}
+                  {item.to === '/notificaciones' && cantidadNoLeidas > 0 && (
+                    <span className="nav-badge" aria-label={`${cantidadNoLeidas} sin leer`}>
+                      {cantidadNoLeidas > 99 ? '99+' : cantidadNoLeidas}
                     </span>
                   )}
                 </NavLink>
@@ -122,11 +122,11 @@ export function Layout() {
             <span>Guayaquil · Ecuador</span>
           </div>
           <div className="connection">
-            <span className={cn('dot', connected ? 'dot-online' : 'dot-offline')} />
-            {connected ? 'Notificaciones en vivo' : 'Reconectando…'}
+            <span className={combinarClases('dot', conectado ? 'dot-online' : 'dot-offline')} />
+            {conectado ? 'Notificaciones en vivo' : 'Reconectando…'}
           </div>
           <button type="button" className="nav-link logout" onClick={handleLogout}>
-            <Icon name="logout" />
+            <Icono name="logout" />
             <span>Cerrar sesión</span>
           </button>
         </div>
@@ -149,7 +149,7 @@ export function Layout() {
             onClick={() => setMenuOpen((open) => !open)}
             aria-label="Abrir menú"
           >
-            <Icon name="menu" />
+            <Icono name="menu" />
           </button>
           <div className="topbar-doc">
             <h2>{title}</h2>
@@ -166,11 +166,11 @@ export function Layout() {
             </span>
             <div className="topbar-user-info">
               <strong>{user.fullName}</strong>
-              <span>{ROLE_LABELS[user.role]}</span>
+              <span>{ETIQUETAS_ROL[user.role]}</span>
             </div>
           </div>
           <button type="button" className="topbar-logout" onClick={handleLogout} aria-label="Cerrar sesión">
-            <Icon name="logout" size={16} />
+            <Icono name="logout" size={16} />
             <span>Cerrar sesión</span>
           </button>
         </header>

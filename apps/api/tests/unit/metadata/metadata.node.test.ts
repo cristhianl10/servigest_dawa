@@ -1,17 +1,17 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import request from 'supertest';
-import { createApp } from '../../../src/app.ts';
+import { crearAplicacion } from '../../../src/app.ts';
 import {
-  buildHealthPayload,
+  construirRespuestaSalud,
   checkDatabase,
-  type DatabaseProbe,
+  type SondaBaseDatos,
 } from '../../../src/presentation/routes/health.routes.ts';
-import { openApiDocument } from '../../../src/docs/openapi.ts';
+import { documentoOpenApi } from '../../../src/docs/openapi.ts';
 
 describe('Salud, OpenAPI y metadatos (TC-META)', () => {
   it('TC-META-01: reporta base de datos disponible', async () => {
-    const probe: DatabaseProbe = {
+    const probe: SondaBaseDatos = {
       async $queryRaw() {
         return [{ '?column?': 1 }];
       },
@@ -20,7 +20,7 @@ describe('Salud, OpenAPI y metadatos (TC-META)', () => {
     const status = await checkDatabase(probe);
     assert.strictEqual(status, 'UP');
 
-    const payload = buildHealthPayload(status, 12.5, new Date('2026-11-18T10:00:00Z'));
+    const payload = construirRespuestaSalud(status, 12.5, new Date('2026-11-18T10:00:00Z'));
     assert.deepStrictEqual(payload, {
       status: 'UP',
       db: 'UP',
@@ -32,24 +32,24 @@ describe('Salud, OpenAPI y metadatos (TC-META)', () => {
   });
 
   it('TC-META-02: reporta DOWN cuando la consulta falla o excede el tiempo', async () => {
-    const failing: DatabaseProbe = {
+    const failing: SondaBaseDatos = {
       async $queryRaw() {
         throw new Error('sin conexión');
       },
     };
     assert.strictEqual(await checkDatabase(failing), 'DOWN');
 
-    const hanging: DatabaseProbe = {
+    const hanging: SondaBaseDatos = {
       $queryRaw() {
         return new Promise(() => undefined);
       },
     };
     assert.strictEqual(await checkDatabase(hanging, 5), 'DOWN');
-    assert.strictEqual(buildHealthPayload('DOWN').status, 'DOWN');
+    assert.strictEqual(construirRespuestaSalud('DOWN').status, 'DOWN');
   });
 
   it('TC-META-03: publica el documento OpenAPI con todas las rutas descritas', async () => {
-    const app = createApp();
+    const app = crearAplicacion();
     const response = await request(app).get('/api/openapi.json').expect(200);
 
     assert.strictEqual(response.body.openapi, '3.1.0');
@@ -126,7 +126,7 @@ describe('Salud, OpenAPI y metadatos (TC-META)', () => {
       'post /auth/reset-password',
     ]);
 
-    for (const [path, methods] of Object.entries(openApiDocument.paths)) {
+    for (const [path, methods] of Object.entries(documentoOpenApi.paths)) {
       for (const [method, definition] of Object.entries(methods as Record<string, any>)) {
         const key = `${method} ${path}`;
         if (publicOps.has(key)) {
@@ -139,7 +139,7 @@ describe('Salud, OpenAPI y metadatos (TC-META)', () => {
   });
 
   it('TC-META-05: sirve Swagger UI en desarrollo', async () => {
-    const app = createApp();
+    const app = crearAplicacion();
     const response = await request(app).get('/api/docs').expect(200);
 
     assert.match(response.text, /SwaggerUIBundle/);

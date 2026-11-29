@@ -1,55 +1,55 @@
 import { Router } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
-import { authenticate, authorize } from '../../presentation/middlewares/auth.ts';
-import { ClientsController } from './clients.controller.ts';
-import { PrismaClientRepository } from './clients.repository.ts';
-import { ClientsService } from './clients.service.ts';
+import { autenticar, autorizar } from '../../presentation/middlewares/auth.ts';
+import { ControladorClientes } from './clients.controller.ts';
+import { RepositorioClientesPrisma } from './clients.repository.ts';
+import { ServicioClientes } from './clients.service.ts';
 
-function buildController(service?: ClientsService): ClientsController {
-  return new ClientsController(service ?? new ClientsService(new PrismaClientRepository(prisma)));
+function construirControlador(service?: ServicioClientes): ControladorClientes {
+  return new ControladorClientes(service ?? new ServicioClientes(new RepositorioClientesPrisma(prisma)));
 }
 
-export function createClientsRouter(service?: ClientsService): Router {
+export function crearRutasClientes(service?: ServicioClientes): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
+  router.use(autenticar);
 
-  router.get('/', authorize('ADMIN', 'COORDINADOR'), controller.list);
-  router.post('/', authorize('ADMIN'), controller.create);
-  router.get('/:id', authorize('ADMIN', 'COORDINADOR', 'CLIENTE'), controller.getById);
-  router.patch('/:id', authorize('ADMIN'), controller.update);
-  router.delete('/:id', authorize('ADMIN'), controller.deactivate);
-  router.get('/:id/sedes', authorize('ADMIN', 'COORDINADOR', 'CLIENTE'), controller.listSites);
-  router.post('/:id/sedes', authorize('ADMIN'), controller.createSite);
+  router.get('/', autorizar('ADMIN', 'COORDINADOR'), controller.listar);
+  router.post('/', autorizar('ADMIN'), controller.crear);
+  router.get('/:id', autorizar('ADMIN', 'COORDINADOR', 'CLIENTE'), controller.obtenerPorId);
+  router.patch('/:id', autorizar('ADMIN'), controller.actualizar);
+  router.delete('/:id', autorizar('ADMIN'), controller.desactivar);
+  router.get('/:id/sedes', autorizar('ADMIN', 'COORDINADOR', 'CLIENTE'), controller.listarSedes);
+  router.post('/:id/sedes', autorizar('ADMIN'), controller.crearSede);
 
   return router;
 }
 
-export function createSitesRouter(service?: ClientsService): Router {
+export function crearRutasSedes(service?: ServicioClientes): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
+  router.use(autenticar);
 
-  router.patch('/:id', authorize('ADMIN'), controller.updateSite);
-  router.delete('/:id', authorize('ADMIN'), controller.deactivateSite);
-  router.get('/:id/equipos', authorize('ADMIN', 'COORDINADOR', 'CLIENTE'), controller.listAssets);
-  router.post('/:id/equipos', authorize('ADMIN'), controller.createAsset);
+  router.patch('/:id', autorizar('ADMIN'), controller.actualizarSede);
+  router.delete('/:id', autorizar('ADMIN'), controller.desactivarSede);
+  router.get('/:id/equipos', autorizar('ADMIN', 'COORDINADOR', 'CLIENTE'), controller.listarEquipos);
+  router.post('/:id/equipos', autorizar('ADMIN'), controller.crearEquipo);
 
   return router;
 }
 
-export function createAssetsRouter(service?: ClientsService): Router {
+export function crearRutasEquipos(service?: ServicioClientes): Router {
   const router = Router();
-  const controller = buildController(service);
+  const controller = construirControlador(service);
 
-  router.use(authenticate);
-  router.patch('/:id', authorize('ADMIN'), controller.updateAsset);
+  router.use(autenticar);
+  router.patch('/:id', autorizar('ADMIN'), controller.actualizarEquipo);
 
   return router;
 }
 
-export const clientsRouter = createClientsRouter();
-export const sitesRouter = createSitesRouter();
-export const assetsRouter = createAssetsRouter();
+export const rutasClientes = crearRutasClientes();
+export const rutasSedes = crearRutasSedes();
+export const rutasEquipos = crearRutasEquipos();

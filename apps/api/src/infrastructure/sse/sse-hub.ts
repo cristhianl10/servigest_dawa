@@ -1,6 +1,6 @@
-import type { NotificationEvent } from '@servigest/shared';
+import type { EventoNotificacion } from '@servigest/shared';
 
-export interface SseWritable {
+export interface EscrituraSse {
   write(chunk: string): boolean;
   writableEnded?: boolean;
   setHeader?(name: string, value: string): void;
@@ -8,16 +8,16 @@ export interface SseWritable {
   on?(event: string, listener: () => void): void;
 }
 
-export interface SseClient {
+export interface ClienteSse {
   userId: string;
-  res: SseWritable;
+  res: EscrituraSse;
   lastEventId?: string;
 }
 
-export class SseHub {
-  private static instance: SseHub;
-  private clients: Map<string, Set<SseWritable>> = new Map();
-  private eventHistory: Map<string, NotificationEvent> = new Map();
+export class CentroSse {
+  private static instance: CentroSse;
+  private clients: Map<string, Set<EscrituraSse>> = new Map();
+  private eventHistory: Map<string, EventoNotificacion> = new Map();
   private heartbeatInterval: NodeJS.Timeout | null = null;
   private currentEventCounter: number = 1000;
 
@@ -25,11 +25,11 @@ export class SseHub {
     this.startHeartbeat();
   }
 
-  public static getInstance(): SseHub {
-    if (!SseHub.instance) {
-      SseHub.instance = new SseHub();
+  public static getInstance(): CentroSse {
+    if (!CentroSse.instance) {
+      CentroSse.instance = new CentroSse();
     }
-    return SseHub.instance;
+    return CentroSse.instance;
   }
 
   private startHeartbeat(): void {
@@ -45,7 +45,7 @@ export class SseHub {
     this.heartbeatInterval.unref?.();
   }
 
-  public registerClient(userId: string, res: SseWritable, lastEventId?: string): void {
+  public registerClient(userId: string, res: EscrituraSse, lastEventId?: string): void {
     if (!this.clients.has(userId)) {
       this.clients.set(userId, new Set());
     }
@@ -69,7 +69,7 @@ export class SseHub {
     });
   }
 
-  public removeClient(userId: string, res: SseWritable): void {
+  public removeClient(userId: string, res: EscrituraSse): void {
     const userClients = this.clients.get(userId);
     if (userClients) {
       userClients.delete(res);
@@ -79,7 +79,7 @@ export class SseHub {
     }
   }
 
-  public publishToUsers(userIds: string[], event: NotificationEvent): void {
+  public publishToUsers(userIds: string[], event: EventoNotificacion): void {
     this.currentEventCounter++;
     const sseEventId = String(this.currentEventCounter);
 
@@ -103,7 +103,7 @@ export class SseHub {
     }
   }
 
-  private replayEventsAfter(_userId: string, lastEventId: string, res: SseWritable): void {
+  private replayEventsAfter(_userId: string, lastEventId: string, res: EscrituraSse): void {
     const lastIdNum = parseInt(lastEventId, 10);
     if (isNaN(lastIdNum)) return;
 
@@ -132,4 +132,4 @@ export class SseHub {
   }
 }
 
-export const sseHub = SseHub.getInstance();
+export const hubSse = CentroSse.getInstance();

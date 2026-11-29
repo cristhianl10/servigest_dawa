@@ -1,11 +1,11 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { Role } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error';
+import { Rol } from '@servigest/shared';
+import { ErrorDominio } from '../../domain/errors/domain-error';
 
-export interface JwtPayloadCustom {
+export interface CargaUtilJwt {
   sub: string;
-  role: Role;
+  role: Rol;
   clientId: string | null;
   technicianId?: string | null;
   jti?: string;
@@ -13,15 +13,15 @@ export interface JwtPayloadCustom {
   aud?: string;
 }
 
-export function authenticate(req: Request, res: Response, next: NextFunction): void {
+export function autenticar(req: Request, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
-    return next(new DomainError('TOKEN_INVALIDO', 401, 'Cabecera Authorization no proporcionada.'));
+    return next(new ErrorDominio('TOKEN_INVALIDO', 401, 'Cabecera Authorization no proporcionada.'));
   }
 
   const [scheme, token] = authHeader.split(' ');
   if (scheme !== 'Bearer' || !token) {
-    return next(new DomainError('TOKEN_INVALIDO', 401, 'Esquema de autenticación debe ser Bearer.'));
+    return next(new ErrorDominio('TOKEN_INVALIDO', 401, 'Esquema de autenticación debe ser Bearer.'));
   }
 
   const secret = process.env.JWT_SECRET || 'super_secret_jwt_key_servigest_2026_dawa_development_only';
@@ -32,7 +32,7 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
     const payload = jwt.verify(token, secret, {
       issuer,
       audience,
-    }) as JwtPayloadCustom;
+    }) as CargaUtilJwt;
 
     res.locals.user = {
       id: payload.sub,
@@ -43,15 +43,15 @@ export function authenticate(req: Request, res: Response, next: NextFunction): v
 
     next();
   } catch (_err) {
-    next(new DomainError('TOKEN_INVALIDO', 401, 'El token es inválido o ha expirado.'));
+    next(new ErrorDominio('TOKEN_INVALIDO', 401, 'El token es inválido o ha expirado.'));
   }
 }
 
-export const authorize = (...roles: Role[]) => {
+export const autorizar = (...roles: Rol[]) => {
   return (_req: Request, res: Response, next: NextFunction): void => {
     const user = res.locals.user;
     if (!user || !roles.includes(user.role)) {
-      return next(new DomainError('SIN_PERMISO', 403, 'No tiene permisos para acceder a este recurso.'));
+      return next(new ErrorDominio('SIN_PERMISO', 403, 'No tiene permisos para acceder a este recurso.'));
     }
     next();
   };

@@ -1,29 +1,29 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type {
-  ClientListFilter,
-  CreateAssetDto,
-  CreateClientDto,
-  CreateSiteDto,
-  UpdateAssetDto,
-  UpdateClientDto,
-  UpdateSiteDto,
+  FiltroListaClientes,
+  CrearEquipoDto,
+  CrearClienteDto,
+  CrearSedeDto,
+  ActualizarEquipoDto,
+  ActualizarClienteDto,
+  ActualizarSedeDto,
 } from '@servigest/shared';
 import type {
-  AssetRecord,
-  ClientListResult,
-  ClientRecord,
-  ClientSiteRecord,
-  IClientRepository,
+  RegistroEquipo,
+  ResultadoListaClientes,
+  RegistroCliente,
+  RegistroSedeCliente,
+  IRepositorioClientes,
 } from './clients.service.ts';
 
-type PrismaClientLike = Pick<
+type ClientePrismaSimilar = Pick<
   PrismaClient,
   'client' | 'clientSite' | 'asset' | 'serviceRequest'
 >;
 
 const ACTIVE_STATUSES = ['CERRADA', 'CANCELADA'];
 
-function mapClient(client: {
+function mapearCliente(client: {
   id: string;
   ruc: string;
   businessName: string;
@@ -34,7 +34,7 @@ function mapClient(client: {
   status: string;
   createdAt: Date;
   updatedAt: Date;
-}): ClientRecord {
+}): RegistroCliente {
   return {
     id: client.id,
     ruc: client.ruc,
@@ -49,7 +49,7 @@ function mapClient(client: {
   };
 }
 
-function mapSite(site: {
+function mapearSede(site: {
   id: string;
   clientId: string;
   name: string;
@@ -60,7 +60,7 @@ function mapSite(site: {
   status: string;
   createdAt: Date;
   updatedAt: Date;
-}): ClientSiteRecord {
+}): RegistroSedeCliente {
   return {
     id: site.id,
     clientId: site.clientId,
@@ -75,7 +75,7 @@ function mapSite(site: {
   };
 }
 
-function mapAsset(asset: {
+function mapearEquipo(asset: {
   id: string;
   siteId: string;
   code: string;
@@ -85,7 +85,7 @@ function mapAsset(asset: {
   status: string;
   createdAt: Date;
   updatedAt: Date;
-}): AssetRecord {
+}): RegistroEquipo {
   return {
     id: asset.id,
     siteId: asset.siteId,
@@ -99,10 +99,10 @@ function mapAsset(asset: {
   };
 }
 
-export class PrismaClientRepository implements IClientRepository {
-  constructor(private readonly client: PrismaClientLike) {}
+export class RepositorioClientesPrisma implements IRepositorioClientes {
+  constructor(private readonly client: ClientePrismaSimilar) {}
 
-  public async listClients(filter: ClientListFilter): Promise<ClientListResult> {
+  public async listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes> {
     const where: Prisma.ClientWhereInput = {
       ...(filter.status ? { status: filter.status } : {}),
       ...(filter.search
@@ -126,20 +126,20 @@ export class PrismaClientRepository implements IClientRepository {
       this.client.client.count({ where }),
     ]);
 
-    return { items: rows.map(mapClient), total };
+    return { items: rows.map(mapearCliente), total };
   }
 
-  public async findClientById(id: string): Promise<ClientRecord | null> {
+  public async buscarClientePorId(id: string): Promise<RegistroCliente | null> {
     const client = await this.client.client.findUnique({ where: { id } });
-    return client ? mapClient(client) : null;
+    return client ? mapearCliente(client) : null;
   }
 
-  public async findClientByRuc(ruc: string): Promise<ClientRecord | null> {
+  public async buscarClientePorRuc(ruc: string): Promise<RegistroCliente | null> {
     const client = await this.client.client.findUnique({ where: { ruc } });
-    return client ? mapClient(client) : null;
+    return client ? mapearCliente(client) : null;
   }
 
-  public async createClient(input: CreateClientDto): Promise<ClientRecord> {
+  public async crearCliente(input: CrearClienteDto): Promise<RegistroCliente> {
     const client = await this.client.client.create({
       data: {
         ruc: input.ruc,
@@ -150,10 +150,10 @@ export class PrismaClientRepository implements IClientRepository {
         address: input.address ?? null,
       },
     });
-    return mapClient(client);
+    return mapearCliente(client);
   }
 
-  public async updateClient(id: string, input: UpdateClientDto): Promise<ClientRecord> {
+  public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
     const client = await this.client.client.update({
       where: { id },
       data: {
@@ -166,44 +166,44 @@ export class PrismaClientRepository implements IClientRepository {
         ...(input.status !== undefined ? { status: input.status } : {}),
       },
     });
-    return mapClient(client);
+    return mapearCliente(client);
   }
 
-  public async hasActiveRequestsByClient(clientId: string): Promise<boolean> {
+  public async tieneSolicitudesActivasCliente(clientId: string): Promise<boolean> {
     const count = await this.client.serviceRequest.count({
       where: { clientId, status: { code: { notIn: ACTIVE_STATUSES } } },
     });
     return count > 0;
   }
 
-  public async hasActiveRequestsBySite(siteId: string): Promise<boolean> {
+  public async tieneSolicitudesActivasSede(siteId: string): Promise<boolean> {
     const count = await this.client.serviceRequest.count({
       where: { siteId, status: { code: { notIn: ACTIVE_STATUSES } } },
     });
     return count > 0;
   }
 
-  public async listSites(clientId: string): Promise<ClientSiteRecord[]> {
+  public async listarSedes(clientId: string): Promise<RegistroSedeCliente[]> {
     const rows = await this.client.clientSite.findMany({
       where: { clientId },
       orderBy: { name: 'asc' },
     });
-    return rows.map(mapSite);
+    return rows.map(mapearSede);
   }
 
-  public async findSiteById(id: string): Promise<ClientSiteRecord | null> {
+  public async buscarSedePorId(id: string): Promise<RegistroSedeCliente | null> {
     const site = await this.client.clientSite.findUnique({ where: { id } });
-    return site ? mapSite(site) : null;
+    return site ? mapearSede(site) : null;
   }
 
-  public async findSiteByName(clientId: string, name: string): Promise<ClientSiteRecord | null> {
+  public async buscarSedePorNombre(clientId: string, name: string): Promise<RegistroSedeCliente | null> {
     const site = await this.client.clientSite.findFirst({
       where: { clientId, name: { equals: name, mode: 'insensitive' } },
     });
-    return site ? mapSite(site) : null;
+    return site ? mapearSede(site) : null;
   }
 
-  public async createSite(clientId: string, input: CreateSiteDto): Promise<ClientSiteRecord> {
+  public async crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente> {
     const site = await this.client.clientSite.create({
       data: {
         clientId,
@@ -214,10 +214,10 @@ export class PrismaClientRepository implements IClientRepository {
         contactPhone: input.contactPhone ?? null,
       },
     });
-    return mapSite(site);
+    return mapearSede(site);
   }
 
-  public async updateSite(id: string, input: UpdateSiteDto): Promise<ClientSiteRecord> {
+  public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
     const site = await this.client.clientSite.update({
       where: { id },
       data: {
@@ -229,30 +229,30 @@ export class PrismaClientRepository implements IClientRepository {
         ...(input.status !== undefined ? { status: input.status } : {}),
       },
     });
-    return mapSite(site);
+    return mapearSede(site);
   }
 
-  public async listAssets(siteId: string): Promise<AssetRecord[]> {
+  public async listarEquipos(siteId: string): Promise<RegistroEquipo[]> {
     const rows = await this.client.asset.findMany({
       where: { siteId },
       orderBy: { code: 'asc' },
     });
-    return rows.map(mapAsset);
+    return rows.map(mapearEquipo);
   }
 
-  public async findAssetById(id: string): Promise<AssetRecord | null> {
+  public async buscarEquipoPorId(id: string): Promise<RegistroEquipo | null> {
     const asset = await this.client.asset.findUnique({ where: { id } });
-    return asset ? mapAsset(asset) : null;
+    return asset ? mapearEquipo(asset) : null;
   }
 
-  public async findAssetByCode(siteId: string, code: string): Promise<AssetRecord | null> {
+  public async buscarEquipoPorCodigo(siteId: string, code: string): Promise<RegistroEquipo | null> {
     const asset = await this.client.asset.findFirst({
       where: { siteId, code: { equals: code, mode: 'insensitive' } },
     });
-    return asset ? mapAsset(asset) : null;
+    return asset ? mapearEquipo(asset) : null;
   }
 
-  public async createAsset(siteId: string, input: CreateAssetDto): Promise<AssetRecord> {
+  public async crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo> {
     const asset = await this.client.asset.create({
       data: {
         siteId,
@@ -262,10 +262,10 @@ export class PrismaClientRepository implements IClientRepository {
         serialNumber: input.serialNumber ?? null,
       },
     });
-    return mapAsset(asset);
+    return mapearEquipo(asset);
   }
 
-  public async updateAsset(id: string, input: UpdateAssetDto): Promise<AssetRecord> {
+  public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
     const asset = await this.client.asset.update({
       where: { id },
       data: {
@@ -276,23 +276,23 @@ export class PrismaClientRepository implements IClientRepository {
         ...(input.status !== undefined ? { status: input.status } : {}),
       },
     });
-    return mapAsset(asset);
+    return mapearEquipo(asset);
   }
 }
 
-export class InMemoryClientRepository implements IClientRepository {
+export class RepositorioClientesMemoria implements IRepositorioClientes {
   public readonly activeClientRequests = new Set<string>();
   public readonly activeSiteRequests = new Set<string>();
 
-  private clients = new Map<string, ClientRecord>();
-  private sites = new Map<string, ClientSiteRecord>();
-  private assets = new Map<string, AssetRecord>();
+  private clients = new Map<string, RegistroCliente>();
+  private sites = new Map<string, RegistroSedeCliente>();
+  private assets = new Map<string, RegistroEquipo>();
 
   constructor(
     initial: {
-      clients?: ClientRecord[];
-      sites?: ClientSiteRecord[];
-      assets?: AssetRecord[];
+      clients?: RegistroCliente[];
+      sites?: RegistroSedeCliente[];
+      assets?: RegistroEquipo[];
     } = {}
   ) {
     for (const client of initial.clients ?? []) this.clients.set(client.id, { ...client });
@@ -300,7 +300,7 @@ export class InMemoryClientRepository implements IClientRepository {
     for (const asset of initial.assets ?? []) this.assets.set(asset.id, { ...asset });
   }
 
-  public async listClients(filter: ClientListFilter): Promise<ClientListResult> {
+  public async listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes> {
     const search = filter.search?.toLowerCase();
     const rows = Array.from(this.clients.values())
       .filter((client) => !filter.status || client.status === filter.status)
@@ -320,21 +320,21 @@ export class InMemoryClientRepository implements IClientRepository {
     };
   }
 
-  public async findClientById(id: string): Promise<ClientRecord | null> {
+  public async buscarClientePorId(id: string): Promise<RegistroCliente | null> {
     const client = this.clients.get(id);
     return client ? { ...client } : null;
   }
 
-  public async findClientByRuc(ruc: string): Promise<ClientRecord | null> {
+  public async buscarClientePorRuc(ruc: string): Promise<RegistroCliente | null> {
     for (const client of this.clients.values()) {
       if (client.ruc === ruc) return { ...client };
     }
     return null;
   }
 
-  public async createClient(input: CreateClientDto): Promise<ClientRecord> {
+  public async crearCliente(input: CrearClienteDto): Promise<RegistroCliente> {
     const now = new Date();
-    const client: ClientRecord = {
+    const client: RegistroCliente = {
       id: `cli-${now.getTime()}-${Math.random().toString(36).substring(2, 7)}`,
       ruc: input.ruc,
       businessName: input.businessName,
@@ -350,34 +350,34 @@ export class InMemoryClientRepository implements IClientRepository {
     return { ...client };
   }
 
-  public async updateClient(id: string, input: UpdateClientDto): Promise<ClientRecord> {
+  public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
     const client = this.clients.get(id);
     if (!client) throw new Error('CLIENTE_NO_ENCONTRADO');
     Object.assign(client, input, { updatedAt: new Date() });
     return { ...client };
   }
 
-  public async hasActiveRequestsByClient(clientId: string): Promise<boolean> {
+  public async tieneSolicitudesActivasCliente(clientId: string): Promise<boolean> {
     return this.activeClientRequests.has(clientId);
   }
 
-  public async hasActiveRequestsBySite(siteId: string): Promise<boolean> {
+  public async tieneSolicitudesActivasSede(siteId: string): Promise<boolean> {
     return this.activeSiteRequests.has(siteId);
   }
 
-  public async listSites(clientId: string): Promise<ClientSiteRecord[]> {
+  public async listarSedes(clientId: string): Promise<RegistroSedeCliente[]> {
     return Array.from(this.sites.values())
       .filter((site) => site.clientId === clientId)
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((site) => ({ ...site }));
   }
 
-  public async findSiteById(id: string): Promise<ClientSiteRecord | null> {
+  public async buscarSedePorId(id: string): Promise<RegistroSedeCliente | null> {
     const site = this.sites.get(id);
     return site ? { ...site } : null;
   }
 
-  public async findSiteByName(clientId: string, name: string): Promise<ClientSiteRecord | null> {
+  public async buscarSedePorNombre(clientId: string, name: string): Promise<RegistroSedeCliente | null> {
     for (const site of this.sites.values()) {
       if (site.clientId === clientId && site.name.toLowerCase() === name.toLowerCase()) {
         return { ...site };
@@ -386,9 +386,9 @@ export class InMemoryClientRepository implements IClientRepository {
     return null;
   }
 
-  public async createSite(clientId: string, input: CreateSiteDto): Promise<ClientSiteRecord> {
+  public async crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente> {
     const now = new Date();
-    const site: ClientSiteRecord = {
+    const site: RegistroSedeCliente = {
       id: `site-${now.getTime()}-${Math.random().toString(36).substring(2, 7)}`,
       clientId,
       name: input.name,
@@ -404,26 +404,26 @@ export class InMemoryClientRepository implements IClientRepository {
     return { ...site };
   }
 
-  public async updateSite(id: string, input: UpdateSiteDto): Promise<ClientSiteRecord> {
+  public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
     const site = this.sites.get(id);
     if (!site) throw new Error('SEDE_NO_ENCONTRADA');
     Object.assign(site, input, { updatedAt: new Date() });
     return { ...site };
   }
 
-  public async listAssets(siteId: string): Promise<AssetRecord[]> {
+  public async listarEquipos(siteId: string): Promise<RegistroEquipo[]> {
     return Array.from(this.assets.values())
       .filter((asset) => asset.siteId === siteId)
       .sort((a, b) => a.code.localeCompare(b.code))
       .map((asset) => ({ ...asset }));
   }
 
-  public async findAssetById(id: string): Promise<AssetRecord | null> {
+  public async buscarEquipoPorId(id: string): Promise<RegistroEquipo | null> {
     const asset = this.assets.get(id);
     return asset ? { ...asset } : null;
   }
 
-  public async findAssetByCode(siteId: string, code: string): Promise<AssetRecord | null> {
+  public async buscarEquipoPorCodigo(siteId: string, code: string): Promise<RegistroEquipo | null> {
     for (const asset of this.assets.values()) {
       if (asset.siteId === siteId && asset.code.toLowerCase() === code.toLowerCase()) {
         return { ...asset };
@@ -432,9 +432,9 @@ export class InMemoryClientRepository implements IClientRepository {
     return null;
   }
 
-  public async createAsset(siteId: string, input: CreateAssetDto): Promise<AssetRecord> {
+  public async crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo> {
     const now = new Date();
-    const asset: AssetRecord = {
+    const asset: RegistroEquipo = {
       id: `asset-${now.getTime()}-${Math.random().toString(36).substring(2, 7)}`,
       siteId,
       code: input.code,
@@ -449,7 +449,7 @@ export class InMemoryClientRepository implements IClientRepository {
     return { ...asset };
   }
 
-  public async updateAsset(id: string, input: UpdateAssetDto): Promise<AssetRecord> {
+  public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
     const asset = this.assets.get(id);
     if (!asset) throw new Error('EQUIPO_NO_ENCONTRADO');
     Object.assign(asset, input, { updatedAt: new Date() });

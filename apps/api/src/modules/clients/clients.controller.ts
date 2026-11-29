@@ -1,18 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
 import {
-  clientListFilterSchema,
-  createAssetDtoSchema,
-  createClientDtoSchema,
-  createSiteDtoSchema,
-  updateAssetDtoSchema,
-  updateClientDtoSchema,
-  updateSiteDtoSchema,
+  esquemaFiltroListaClientes,
+  esquemaCrearEquipo,
+  esquemaCrearCliente,
+  esquemaCrearSede,
+  esquemaActualizarEquipo,
+  esquemaActualizarCliente,
+  esquemaActualizarSede,
 } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
-import type { AssetRecord, ClientRecord, ClientSiteRecord } from './clients.service.ts';
-import { ClientsService } from './clients.service.ts';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
+import type { RegistroEquipo, RegistroCliente, RegistroSedeCliente } from './clients.service.ts';
+import { ServicioClientes } from './clients.service.ts';
 
-function toClient(client: ClientRecord) {
+function aCliente(client: RegistroCliente) {
   return {
     id: client.id,
     ruc: client.ruc,
@@ -27,7 +27,7 @@ function toClient(client: ClientRecord) {
   };
 }
 
-function toSite(site: ClientSiteRecord) {
+function aSede(site: RegistroSedeCliente) {
   return {
     id: site.id,
     clientId: site.clientId,
@@ -42,7 +42,7 @@ function toSite(site: ClientSiteRecord) {
   };
 }
 
-function toAsset(asset: AssetRecord) {
+function aEquipo(asset: RegistroEquipo) {
   return {
     id: asset.id,
     siteId: asset.siteId,
@@ -56,15 +56,15 @@ function toAsset(asset: AssetRecord) {
   };
 }
 
-export class ClientsController {
-  constructor(private readonly service: ClientsService) {}
+export class ControladorClientes {
+  constructor(private readonly service: ServicioClientes) {}
 
-  public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const filter = clientListFilterSchema.parse(req.query);
-      const result = await this.service.listClients(filter);
+      const filter = esquemaFiltroListaClientes.parse(req.query);
+      const result = await this.service.listarClientes(filter);
       res.status(200).json({
-        data: result.items.map(toClient),
+        data: result.items.map(aCliente),
         meta: {
           page: filter.page,
           pageSize: filter.pageSize,
@@ -77,111 +77,111 @@ export class ClientsController {
     }
   };
 
-  public getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       this.assertClientAccess(res, req.params.id);
-      const client = await this.service.getClient(req.params.id);
-      const sites = await this.service.listSites(client.id);
-      res.status(200).json({ data: { ...toClient(client), sites: sites.map(toSite) } });
+      const client = await this.service.obtenerCliente(req.params.id);
+      const sites = await this.service.listarSedes(client.id);
+      res.status(200).json({ data: { ...aCliente(client), sites: sites.map(aSede) } });
     } catch (err) {
       next(err);
     }
   };
 
-  public create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = createClientDtoSchema.parse(req.body);
-      const client = await this.service.createClient(input);
-      res.status(201).location(`/api/clientes/${client.id}`).json({ data: toClient(client) });
+      const input = esquemaCrearCliente.parse(req.body);
+      const client = await this.service.crearCliente(input);
+      res.status(201).location(`/api/clientes/${client.id}`).json({ data: aCliente(client) });
     } catch (err) {
       next(err);
     }
   };
 
-  public update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = updateClientDtoSchema.parse(req.body);
-      const client = await this.service.updateClient(req.params.id, input);
-      res.status(200).json({ data: toClient(client) });
+      const input = esquemaActualizarCliente.parse(req.body);
+      const client = await this.service.actualizarCliente(req.params.id, input);
+      res.status(200).json({ data: aCliente(client) });
     } catch (err) {
       next(err);
     }
   };
 
-  public deactivate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public desactivar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.service.deactivateClient(req.params.id);
+      await this.service.desactivarCliente(req.params.id);
       res.status(204).send();
     } catch (err) {
       next(err);
     }
   };
 
-  public listSites = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listarSedes = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
       this.assertClientAccess(res, req.params.id);
-      const sites = await this.service.listSites(req.params.id);
-      res.status(200).json({ data: sites.map(toSite) });
+      const sites = await this.service.listarSedes(req.params.id);
+      res.status(200).json({ data: sites.map(aSede) });
     } catch (err) {
       next(err);
     }
   };
 
-  public createSite = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public crearSede = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = createSiteDtoSchema.parse(req.body);
-      const site = await this.service.createSite(req.params.id, input);
-      res.status(201).location(`/api/sedes/${site.id}`).json({ data: toSite(site) });
+      const input = esquemaCrearSede.parse(req.body);
+      const site = await this.service.crearSede(req.params.id, input);
+      res.status(201).location(`/api/sedes/${site.id}`).json({ data: aSede(site) });
     } catch (err) {
       next(err);
     }
   };
 
-  public updateSite = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public actualizarSede = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = updateSiteDtoSchema.parse(req.body);
-      const site = await this.service.updateSite(req.params.id, input);
-      res.status(200).json({ data: toSite(site) });
+      const input = esquemaActualizarSede.parse(req.body);
+      const site = await this.service.actualizarSede(req.params.id, input);
+      res.status(200).json({ data: aSede(site) });
     } catch (err) {
       next(err);
     }
   };
 
-  public deactivateSite = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public desactivarSede = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.service.deactivateSite(req.params.id);
+      await this.service.desactivarSede(req.params.id);
       res.status(204).send();
     } catch (err) {
       next(err);
     }
   };
 
-  public listAssets = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listarEquipos = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const site = await this.service.getSite(req.params.id);
+      const site = await this.service.obtenerSede(req.params.id);
       this.assertClientAccess(res, site.clientId);
-      const assets = await this.service.listAssets(req.params.id);
-      res.status(200).json({ data: assets.map(toAsset) });
+      const assets = await this.service.listarEquipos(req.params.id);
+      res.status(200).json({ data: assets.map(aEquipo) });
     } catch (err) {
       next(err);
     }
   };
 
-  public createAsset = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public crearEquipo = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = createAssetDtoSchema.parse(req.body);
-      const asset = await this.service.createAsset(req.params.id, input);
-      res.status(201).location(`/api/equipos/${asset.id}`).json({ data: toAsset(asset) });
+      const input = esquemaCrearEquipo.parse(req.body);
+      const asset = await this.service.crearEquipo(req.params.id, input);
+      res.status(201).location(`/api/equipos/${asset.id}`).json({ data: aEquipo(asset) });
     } catch (err) {
       next(err);
     }
   };
 
-  public updateAsset = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public actualizarEquipo = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = updateAssetDtoSchema.parse(req.body);
-      const asset = await this.service.updateAsset(req.params.id, input);
-      res.status(200).json({ data: toAsset(asset) });
+      const input = esquemaActualizarEquipo.parse(req.body);
+      const asset = await this.service.actualizarEquipo(req.params.id, input);
+      res.status(200).json({ data: aEquipo(asset) });
     } catch (err) {
       next(err);
     }
@@ -190,7 +190,7 @@ export class ClientsController {
   private assertClientAccess(res: Response, clientId: string): void {
     const user = res.locals.user;
     if (user?.role === 'CLIENTE' && user.clientId !== clientId) {
-      throw new DomainError('RECURSO_NO_ENCONTRADO', 404, 'Cliente no encontrado.');
+      throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Cliente no encontrado.');
     }
   }
 }

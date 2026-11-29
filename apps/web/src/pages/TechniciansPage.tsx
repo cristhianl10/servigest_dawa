@@ -1,40 +1,40 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/Toast';
-import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Badge, Card, Modal, PageHeader, Pagination } from '../components/Ui';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarAviso } from '../components/Toast';
+import { BloqueVacio, BloqueError, BloqueCarga } from '../components/Feedback';
+import { Etiqueta, Tarjeta, Modal, EncabezadoPagina, Paginacion } from '../components/Ui';
 import { api } from '../lib/api';
-import type { Specialty, Technician, User } from '../lib/types';
-import { cn, errorMessage, formatDateTime } from '../lib/utils';
+import type { Especialidad, Tecnico, Usuario } from '../lib/types';
+import { combinarClases, mensajeError, formatearFechaHora } from '../lib/utils';
 
 const LEVELS = ['BASICO', 'INTERMEDIO', 'AVANZADO'] as const;
-type SpecialtyLevel = (typeof LEVELS)[number];
+type NivelEspecialidad = (typeof LEVELS)[number];
 
-const LEVEL_LABELS: Record<SpecialtyLevel, string> = {
+const LEVEL_LABELS: Record<NivelEspecialidad, string> = {
   BASICO: 'Básico',
   INTERMEDIO: 'Intermedio',
   AVANZADO: 'Avanzado',
 };
 
-interface TechnicianFormState {
+interface EstadoFormularioTecnico {
   userId: string;
   employeeCode: string;
   maxConcurrentLoad: number;
   availability: 'DISPONIBLE' | 'NO_DISPONIBLE';
 }
 
-const EMPTY_FORM: TechnicianFormState = {
+const EMPTY_FORM: EstadoFormularioTecnico = {
   userId: '',
   employeeCode: '',
   maxConcurrentLoad: 5,
   availability: 'DISPONIBLE',
 };
 
-export function TechniciansPage() {
-  const { user } = useAuth();
+export function PaginaTecnicos() {
+  const { user } = usarAutenticacion();
   const canManage = user?.role === 'ADMIN';
-  const toast = useToast();
+  const aviso = usarAviso();
   const queryClient = useQueryClient();
 
   const [search, setSearch] = useState('');
@@ -43,14 +43,14 @@ export function TechniciansPage() {
   const [page, setPage] = useState(1);
 
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<Technician | null>(null);
-  const [form, setForm] = useState<TechnicianFormState>(EMPTY_FORM);
-  const [selectedSpecialties, setSelectedSpecialties] = useState<Record<number, SpecialtyLevel>>({});
+  const [editing, setEditing] = useState<Tecnico | null>(null);
+  const [form, setForm] = useState<EstadoFormularioTecnico>(EMPTY_FORM);
+  const [selectedSpecialties, setSelectedSpecialties] = useState<Record<number, NivelEspecialidad>>({});
   const [saving, setSaving] = useState(false);
 
   const specialtiesQuery = useQuery({
     queryKey: ['specialties'],
-    queryFn: () => api.get<Specialty[]>('/especialidades'),
+    queryFn: () => api.obtener<Especialidad[]>('/especialidades'),
   });
 
   const query = useQuery({
@@ -60,14 +60,14 @@ export function TechniciansPage() {
       if (search.trim()) params.set('search', search.trim());
       if (availability) params.set('availability', availability);
       if (specialtyId) params.set('specialtyId', specialtyId);
-      return api.list<Technician>(`/tecnicos?${params.toString()}`);
+      return api.listar<Tecnico>(`/tecnicos?${params.toString()}`);
     },
     placeholderData: keepPreviousData,
   });
 
   const usersQuery = useQuery({
     queryKey: ['users', 'technician-options'],
-    queryFn: () => api.list<User>('/usuarios?role=TECNICO&status=ACTIVO&pageSize=100'),
+    queryFn: () => api.listar<Usuario>('/usuarios?role=TECNICO&status=ACTIVO&pageSize=100'),
     enabled: modalOpen && canManage && !editing,
   });
 
@@ -82,7 +82,7 @@ export function TechniciansPage() {
     setModalOpen(true);
   };
 
-  const openEdit = (technician: Technician) => {
+  const openEdit = (technician: Tecnico) => {
     setForm({
       userId: technician.userId,
       employeeCode: technician.employeeCode,
@@ -105,7 +105,7 @@ export function TechniciansPage() {
     });
   };
 
-  const setLevel = (id: number, level: SpecialtyLevel) => {
+  const setLevel = (id: number, level: NivelEspecialidad) => {
     setSelectedSpecialties((current) => ({ ...current, [id]: level }));
   };
 
@@ -117,58 +117,58 @@ export function TechniciansPage() {
     }));
 
     if (specialties.length === 0) {
-      toast.error('Especialidades requeridas', 'Selecciona al menos una especialidad.');
+      aviso.fallo('Especialidades requeridas', 'Selecciona al menos una especialidad.');
       return;
     }
 
     setSaving(true);
     try {
       if (editing) {
-        await api.patch(`/tecnicos/${editing.id}`, {
+        await api.actualizar(`/tecnicos/${editing.id}`, {
           employeeCode: form.employeeCode.trim(),
           maxConcurrentLoad: Number(form.maxConcurrentLoad),
           availability: form.availability,
         });
-        await api.put(`/tecnicos/${editing.id}/especialidades`, { specialties });
-        toast.success('Técnico actualizado');
+        await api.reemplazar(`/tecnicos/${editing.id}/especialidades`, { specialties });
+        aviso.exito('Técnico actualizado');
       } else {
-        await api.post('/tecnicos', {
+        await api.enviar('/tecnicos', {
           userId: form.userId,
           employeeCode: form.employeeCode.trim(),
           maxConcurrentLoad: Number(form.maxConcurrentLoad),
           availability: form.availability,
           specialties,
         });
-        toast.success('Técnico registrado');
+        aviso.exito('Técnico registrado');
       }
       setModalOpen(false);
       void queryClient.invalidateQueries({ queryKey: ['technicians'] });
     } catch (err) {
-      toast.error('No se pudo guardar el técnico', errorMessage(err));
+      aviso.fallo('No se pudo guardar el técnico', mensajeError(err));
     } finally {
       setSaving(false);
     }
   };
 
-  const deactivate = async (technician: Technician) => {
+  const deactivate = async (technician: Tecnico) => {
     if (!window.confirm(`¿Desactivar al técnico ${technician.user.fullName}?`)) return;
     try {
-      await api.delete(`/tecnicos/${technician.id}`);
-      toast.success('Técnico desactivado');
+      await api.eliminar(`/tecnicos/${technician.id}`);
+      aviso.exito('Técnico desactivado');
       void queryClient.invalidateQueries({ queryKey: ['technicians'] });
     } catch (err) {
-      toast.error('No se pudo desactivar el técnico', errorMessage(err));
+      aviso.fallo('No se pudo desactivar el técnico', mensajeError(err));
     }
   };
 
-  const toggleAvailability = async (technician: Technician) => {
+  const toggleAvailability = async (technician: Tecnico) => {
     const next = technician.availability === 'DISPONIBLE' ? 'NO_DISPONIBLE' : 'DISPONIBLE';
     try {
-      await api.patch(`/tecnicos/${technician.id}`, { availability: next });
-      toast.success(next === 'DISPONIBLE' ? 'Técnico disponible' : 'Técnico no disponible');
+      await api.actualizar(`/tecnicos/${technician.id}`, { availability: next });
+      aviso.exito(next === 'DISPONIBLE' ? 'Técnico disponible' : 'Técnico no disponible');
       void queryClient.invalidateQueries({ queryKey: ['technicians'] });
     } catch (err) {
-      toast.error('No se pudo actualizar la disponibilidad', errorMessage(err));
+      aviso.fallo('No se pudo actualizar la disponibilidad', mensajeError(err));
     }
   };
 
@@ -179,14 +179,14 @@ export function TechniciansPage() {
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Operación"
         title="Técnicos"
         description="Especialidades, disponibilidad y carga concurrente del equipo técnico."
         actions={canManage ? <button type="button" className="btn btn-primary" onClick={openCreate}>Nuevo técnico</button> : undefined}
       />
 
-      <Card>
+      <Tarjeta>
         <div className="toolbar">
           <input
             className="search-input"
@@ -208,10 +208,10 @@ export function TechniciansPage() {
           </select>
         </div>
 
-        {query.isLoading && <LoadingBlock label="Cargando técnicos…" />}
-        {query.isError && <ErrorBlock error={query.error} onRetry={() => void query.refetch()} />}
+        {query.isLoading && <BloqueCarga label="Cargando técnicos…" />}
+        {query.isError && <BloqueError error={query.error} onRetry={() => void query.refetch()} />}
         {query.data && query.data.data.length === 0 && (
-          <EmptyBlock title="Sin técnicos" description="No hay técnicos que coincidan con los filtros." icon="wrench" />
+          <BloqueVacio title="Sin técnicos" description="No hay técnicos que coincidan con los filtros." icon="wrench" />
         )}
         {query.data && query.data.data.length > 0 && (
           <div className="table-wrap">
@@ -251,22 +251,22 @@ export function TechniciansPage() {
                           <span>{technician.activeLoad}/{technician.maxConcurrentLoad}</span>
                           <span className="load-bar">
                             <span
-                              className={cn('load-fill', loadRatio >= 1 && 'full', loadRatio >= 0.8 && 'high')}
+                              className={combinarClases('load-fill', loadRatio >= 1 && 'full', loadRatio >= 0.8 && 'high')}
                               style={{ width: `${Math.min(loadRatio * 100, 100)}%` }}
                             />
                           </span>
                         </div>
                       </td>
                       <td>
-                        <Badge tone={technician.availability === 'DISPONIBLE' ? 'success' : 'neutral'}>
+                        <Etiqueta tone={technician.availability === 'DISPONIBLE' ? 'success' : 'neutral'}>
                           {technician.availability === 'DISPONIBLE' ? 'Disponible' : 'No disponible'}
-                        </Badge>
+                        </Etiqueta>
                       </td>
                       <td>
-                        <Badge tone={technician.user.status === 'ACTIVO' ? 'success' : 'neutral'}>
+                        <Etiqueta tone={technician.user.status === 'ACTIVO' ? 'success' : 'neutral'}>
                           {technician.user.status === 'ACTIVO' ? 'Activo' : 'Inactivo'}
-                        </Badge>
-                        <small>Alta: {formatDateTime(technician.createdAt)}</small>
+                        </Etiqueta>
+                        <small>Alta: {formatearFechaHora(technician.createdAt)}</small>
                       </td>
                       {canManage && (
                         <td className="align-right">
@@ -292,9 +292,9 @@ export function TechniciansPage() {
         )}
 
         {query.data && (
-          <Pagination page={query.data.meta.page} totalPages={query.data.meta.totalPages} onChange={setPage} />
+          <Paginacion page={query.data.meta.page} totalPages={query.data.meta.totalPages} onChange={setPage} />
         )}
-      </Card>
+      </Tarjeta>
 
       <Modal
         open={modalOpen}
@@ -360,7 +360,7 @@ export function TechniciansPage() {
             <span>Disponibilidad</span>
             <select
               value={form.availability}
-              onChange={(event) => setForm({ ...form, availability: event.target.value as TechnicianFormState['availability'] })}
+              onChange={(event) => setForm({ ...form, availability: event.target.value as EstadoFormularioTecnico['availability'] })}
             >
               <option value="DISPONIBLE">Disponible</option>
               <option value="NO_DISPONIBLE">No disponible</option>
@@ -373,7 +373,7 @@ export function TechniciansPage() {
               {activeSpecialties.map((specialty) => {
                 const selected = selectedSpecialties[specialty.id];
                 return (
-                  <div key={specialty.id} className={cn('specialty-option', selected && 'selected')}>
+                  <div key={specialty.id} className={combinarClases('specialty-option', selected && 'selected')}>
                     <label>
                       <input
                         type="checkbox"
@@ -385,7 +385,7 @@ export function TechniciansPage() {
                     {selected && (
                       <select
                         value={selected}
-                        onChange={(event) => setLevel(specialty.id, event.target.value as SpecialtyLevel)}
+                        onChange={(event) => setLevel(specialty.id, event.target.value as NivelEspecialidad)}
                         aria-label={`Nivel de ${specialty.name}`}
                       >
                         {LEVELS.map((level) => (

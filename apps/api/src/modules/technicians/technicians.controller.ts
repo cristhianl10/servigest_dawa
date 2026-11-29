@@ -1,14 +1,14 @@
 import { Request, Response, NextFunction } from 'express';
 import {
-  createTechnicianDtoSchema,
-  replaceTechnicianSpecialtiesDtoSchema,
-  technicianListFilterSchema,
-  updateTechnicianDtoSchema,
+  esquemaCrearTecnico,
+  esquemaReemplazarEspecialidadesTecnico,
+  esquemaFiltroListaTecnicos,
+  esquemaActualizarTecnico,
 } from '@servigest/shared';
-import type { ActorLike, TechnicianRecord } from './technicians.service.ts';
-import { TechniciansService } from './technicians.service.ts';
+import type { SimilarActor, RegistroTecnico } from './technicians.service.ts';
+import { ServicioTecnicos } from './technicians.service.ts';
 
-function toOutput(technician: TechnicianRecord) {
+function aSalida(technician: RegistroTecnico) {
   return {
     id: technician.id,
     userId: technician.userId,
@@ -23,16 +23,16 @@ function toOutput(technician: TechnicianRecord) {
   };
 }
 
-export class TechniciansController {
-  constructor(private readonly service: TechniciansService) {}
+export class ControladorTecnicos {
+  constructor(private readonly service: ServicioTecnicos) {}
 
-  public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const filter = technicianListFilterSchema.parse(req.query);
-      const actor = res.locals.user as ActorLike;
-      const result = await this.service.list(filter, actor);
+      const filter = esquemaFiltroListaTecnicos.parse(req.query);
+      const actor = res.locals.user as SimilarActor;
+      const result = await this.service.listar(filter, actor);
       res.status(200).json({
-        data: result.items.map(toOutput),
+        data: result.items.map(aSalida),
         meta: {
           page: filter.page,
           pageSize: filter.pageSize,
@@ -45,61 +45,61 @@ export class TechniciansController {
     }
   };
 
-  public getById = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const technician = await this.service.getById(
+      const technician = await this.service.obtenerPorId(
         req.params.id,
-        res.locals.user as ActorLike
+        res.locals.user as SimilarActor
       );
-      res.status(200).json({ data: toOutput(technician) });
+      res.status(200).json({ data: aSalida(technician) });
     } catch (err) {
       next(err);
     }
   };
 
-  public create = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = createTechnicianDtoSchema.parse(req.body);
-      const technician = await this.service.create(input);
+      const input = esquemaCrearTecnico.parse(req.body);
+      const technician = await this.service.crear(input);
       res
         .status(201)
         .location(`/api/tecnicos/${technician.id}`)
-        .json({ data: toOutput(technician) });
+        .json({ data: aSalida(technician) });
     } catch (err) {
       next(err);
     }
   };
 
-  public update = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const input = updateTechnicianDtoSchema.parse(req.body);
-      const technician = await this.service.update(req.params.id, input);
-      res.status(200).json({ data: toOutput(technician) });
+      const input = esquemaActualizarTecnico.parse(req.body);
+      const technician = await this.service.actualizar(req.params.id, input);
+      res.status(200).json({ data: aSalida(technician) });
     } catch (err) {
       next(err);
     }
   };
 
-  public replaceSpecialties = async (
+  public reemplazarEspecialidades = async (
     req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      const input = replaceTechnicianSpecialtiesDtoSchema.parse(req.body);
-      const technician = await this.service.replaceSpecialties(
+      const input = esquemaReemplazarEspecialidadesTecnico.parse(req.body);
+      const technician = await this.service.reemplazarEspecialidades(
         req.params.id,
         input.specialties
       );
-      res.status(200).json({ data: toOutput(technician) });
+      res.status(200).json({ data: aSalida(technician) });
     } catch (err) {
       next(err);
     }
   };
 
-  public deactivate = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public desactivar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      await this.service.deactivate(req.params.id);
+      await this.service.desactivar(req.params.id);
       res.status(204).send();
     } catch (err) {
       next(err);
@@ -108,7 +108,7 @@ export class TechniciansController {
 
   public load = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const load = await this.service.getLoad(req.params.id, res.locals.user as ActorLike);
+      const load = await this.service.obtenerCarga(req.params.id, res.locals.user as SimilarActor);
       res.status(200).json({ data: load });
     } catch (err) {
       next(err);

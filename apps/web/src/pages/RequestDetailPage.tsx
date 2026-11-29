@@ -1,30 +1,30 @@
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { TransitionAction } from '@servigest/shared';
-import { useAuth } from '../auth/AuthContext';
-import { useToast } from '../components/Toast';
-import { ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Icon } from '../components/Icon';
-import { Card, Modal, PageHeader, PriorityBadge, StatusBadge } from '../components/Ui';
-import { api, apiDownload } from '../lib/api';
-import type { Attachment, RequestDetail, Technician } from '../lib/types';
+import type { AccionTransicion } from '@servigest/shared';
+import { usarAutenticacion } from '../auth/AuthContext';
+import { usarAviso } from '../components/Toast';
+import { BloqueError, BloqueCarga } from '../components/Feedback';
+import { Icono } from '../components/Icon';
+import { Tarjeta, Modal, EncabezadoPagina, EtiquetaPrioridad, EtiquetaEstado } from '../components/Ui';
+import { api, descargarApi } from '../lib/api';
+import type { Adjunto, DetalleSolicitud, Tecnico } from '../lib/types';
 import {
-  STATUS_LABELS,
-  errorMessage,
-  formatBytes,
-  formatDateTime,
+  ETIQUETAS_ESTADO,
+  mensajeError,
+  formatearBytes,
+  formatearFechaHora,
 } from '../lib/utils';
 
-interface ActionOption {
-  action: TransitionAction | 'asignar' | 'reapertura';
+interface OpcionAccion {
+  action: AccionTransicion | 'asignar' | 'reapertura';
   label: string;
   field?: 'comment' | 'reason' | 'resolution';
   minLength?: number;
   tone?: 'primary' | 'danger' | 'ghost';
 }
 
-const ACTION_RULES: Record<string, ActionOption[]> = {
+const ACTION_RULES: Record<string, OpcionAccion[]> = {
   REGISTRADA: [
     { action: 'aprobar', label: 'Aprobar', tone: 'primary' },
     { action: 'cancelar', label: 'Cancelar', field: 'reason', minLength: 10, tone: 'danger' },
@@ -70,20 +70,20 @@ const ACTION_ROLES: Record<string, string[]> = {
   reabrir_trabajo: ['COORDINADOR'],
 };
 
-export function RequestDetailPage() {
+export function PaginaDetalleSolicitud() {
   const { id = '' } = useParams();
-  const { user } = useAuth();
-  const toast = useToast();
+  const { user } = usarAutenticacion();
+  const aviso = usarAviso();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ['request', id],
-    queryFn: () => api.get<RequestDetail>(`/solicitudes/${id}`),
+    queryFn: () => api.obtener<DetalleSolicitud>(`/solicitudes/${id}`),
     enabled: Boolean(id),
   });
 
-  const [selectedAction, setSelectedAction] = useState<ActionOption | null>(null);
+  const [selectedAction, setSelectedAction] = useState<OpcionAccion | null>(null);
   const [actionText, setActionText] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -100,7 +100,7 @@ export function RequestDetailPage() {
     queryFn: () => {
       const params = new URLSearchParams({ page: '1', pageSize: '100', availability: 'DISPONIBLE' });
       if (request?.category?.specialtyId) params.set('specialtyId', String(request.category.specialtyId));
-      return api.list<Technician>(`/tecnicos?${params.toString()}`);
+      return api.listar<Tecnico>(`/tecnicos?${params.toString()}`);
     },
     enabled: assignOpen,
   });
@@ -117,7 +117,7 @@ export function RequestDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['requests'] });
   };
 
-  const openAction = (option: ActionOption) => {
+  const openAction = (option: OpcionAccion) => {
     setSelectedAction(option);
     setActionText('');
   };
@@ -128,14 +128,14 @@ export function RequestDetailPage() {
 
     const field = selectedAction.field;
     if (field && actionText.trim().length < (selectedAction.minLength ?? 1)) {
-      toast.error('Comentario demasiado corto', `Mínimo ${selectedAction.minLength} caracteres.`);
+      aviso.fallo('Comentario demasiado corto', `Mínimo ${selectedAction.minLength} caracteres.`);
       return;
     }
 
     setSubmitting(true);
     try {
       if (selectedAction.action === 'reapertura') {
-        await api.post(`/solicitudes/${request.id}/reabrir`, {
+        await api.enviar(`/solicitudes/${request.id}/reabrir`, {
           reason: actionText.trim(),
           version: request.version,
         });
@@ -145,13 +145,13 @@ export function RequestDetailPage() {
           version: request.version,
         };
         if (field) body[field] = actionText.trim();
-        await api.patch(`/solicitudes/${request.id}/estado`, body);
+        await api.actualizar(`/solicitudes/${request.id}/estado`, body);
       }
-      toast.success('Estado actualizado');
+      aviso.exito('Estado actualizado');
       setSelectedAction(null);
       await refresh();
     } catch (err) {
-      toast.error('No se pudo actualizar la solicitud', errorMessage(err));
+      aviso.fallo('No se pudo actualizar la solicitud', mensajeError(err));
     } finally {
       setSubmitting(false);
     }
@@ -162,24 +162,24 @@ export function RequestDetailPage() {
     if (!request || !technicianId) return;
 
     if (request.currentAssignment && assignReason.trim().length < 10) {
-      toast.error('Motivo requerido', 'La reasignación exige un motivo de al menos 10 caracteres.');
+      aviso.fallo('Motivo requerido', 'La reasignación exige un motivo de al menos 10 caracteres.');
       return;
     }
 
     setSubmitting(true);
     try {
-      await api.post(`/solicitudes/${request.id}/asignaciones`, {
+      await api.enviar(`/solicitudes/${request.id}/asignaciones`, {
         technicianId,
         reason: assignReason.trim() || null,
         version: request.version,
       });
-      toast.success('Técnico asignado');
+      aviso.exito('Técnico asignado');
       setAssignOpen(false);
       setTechnicianId('');
       setAssignReason('');
       await refresh();
     } catch (err) {
-      toast.error('No se pudo asignar el técnico', errorMessage(err));
+      aviso.fallo('No se pudo asignar el técnico', mensajeError(err));
     } finally {
       setSubmitting(false);
     }
@@ -188,24 +188,24 @@ export function RequestDetailPage() {
   const uploadAttachment = async (file: File | undefined) => {
     if (!file || !request) return;
     if (file.size > 10 * 1024 * 1024) {
-      toast.error('Archivo demasiado grande', 'El máximo permitido es 10 MB.');
+      aviso.fallo('Archivo demasiado grande', 'El máximo permitido es 10 MB.');
       return;
     }
     setUploading(true);
     try {
-      await api.upload<Attachment>(`/solicitudes/${request.id}/adjuntos`, file);
-      toast.success('Adjunto cargado');
+      await api.subir<Adjunto>(`/solicitudes/${request.id}/adjuntos`, file);
+      aviso.exito('Adjunto cargado');
       await refresh();
     } catch (err) {
-      toast.error('No se pudo cargar el adjunto', errorMessage(err));
+      aviso.fallo('No se pudo cargar el adjunto', mensajeError(err));
     } finally {
       setUploading(false);
     }
   };
 
-  const downloadAttachment = async (attachment: Attachment) => {
+  const downloadAttachment = async (attachment: Adjunto) => {
     try {
-      const blob = await apiDownload(`/solicitudes/${id}/adjuntos/${attachment.id}`);
+      const blob = await descargarApi(`/solicitudes/${id}/adjuntos/${attachment.id}`);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -213,26 +213,26 @@ export function RequestDetailPage() {
       link.click();
       URL.revokeObjectURL(url);
     } catch (err) {
-      toast.error('No se pudo descargar el archivo', errorMessage(err));
+      aviso.fallo('No se pudo descargar el archivo', mensajeError(err));
     }
   };
 
-  const deleteAttachment = async (attachment: Attachment) => {
+  const deleteAttachment = async (attachment: Adjunto) => {
     if (!window.confirm(`¿Eliminar el adjunto "${attachment.fileName}"?`)) return;
     try {
-      await api.delete(`/solicitudes/${id}/adjuntos/${attachment.id}`);
-      toast.success('Adjunto eliminado');
+      await api.eliminar(`/solicitudes/${id}/adjuntos/${attachment.id}`);
+      aviso.exito('Adjunto eliminado');
       await refresh();
     } catch (err) {
-      toast.error('No se pudo eliminar el adjunto', errorMessage(err));
+      aviso.fallo('No se pudo eliminar el adjunto', mensajeError(err));
     }
   };
 
-  if (query.isLoading) return <LoadingBlock label="Cargando expediente…" />;
-  if (query.isError) return <ErrorBlock error={query.error} onRetry={() => void query.refetch()} />;
+  if (query.isLoading) return <BloqueCarga label="Cargando expediente…" />;
+  if (query.isError) return <BloqueError error={query.error} onRetry={() => void query.refetch()} />;
   if (!request) return null;
 
-  const canDeleteAttachment = (attachment: Attachment) =>
+  const canDeleteAttachment = (attachment: Adjunto) =>
     request.status !== 'CERRADA' &&
     request.status !== 'CANCELADA' &&
     (user?.role === 'ADMIN' || user?.role === 'COORDINADOR' || attachment.uploadedBy === user?.id);
@@ -240,12 +240,12 @@ export function RequestDetailPage() {
   return (
     <div className="page">
       <button type="button" className="back-link" onClick={() => navigate('/solicitudes')}>
-        <Icon name="arrowLeft" size={15} /> Volver a solicitudes
+        <Icono name="arrowLeft" size={15} /> Volver a solicitudes
       </button>
 
-      <PageHeader
+      <EncabezadoPagina
         title={request.category?.name ?? 'Solicitud de servicio'}
-        description={`Expediente ${request.code} · Registrada el ${formatDateTime(request.createdAt)} · ${request.client?.businessName ?? ''} · ${request.site?.name ?? ''}`}
+        description={`Expediente ${request.code} · Registrada el ${formatearFechaHora(request.createdAt)} · ${request.client?.businessName ?? ''} · ${request.site?.name ?? ''}`}
         actions={
           <div className="action-bar">
             {actions.map((option) => (
@@ -266,14 +266,14 @@ export function RequestDetailPage() {
 
       {request.isOverdue && (
         <div className="alert alert-error" role="alert">
-          <Icon name="alert" size={17} />
+          <Icono name="alert" size={17} />
           <span>Esta solicitud superó su fecha límite de atención.</span>
         </div>
       )}
 
       <div className="detail-grid">
         <div className="detail-main">
-          <Card>
+          <Tarjeta>
             <div className="card-heading">
               <h2>Descripción</h2>
             </div>
@@ -290,9 +290,9 @@ export function RequestDetailPage() {
                 <p>{request.cancellationReason}</p>
               </div>
             )}
-          </Card>
+          </Tarjeta>
 
-          <Card>
+          <Tarjeta>
             <div className="card-heading row-between">
               <div>
                 <h2>Adjuntos</h2>
@@ -300,7 +300,7 @@ export function RequestDetailPage() {
               </div>
               {request.status !== 'CERRADA' && request.status !== 'CANCELADA' && (
                 <label className={`btn btn-ghost btn-sm ${uploading ? 'disabled' : ''}`}>
-                  <Icon name="paperclip" size={15} />
+                  <Icono name="paperclip" size={15} />
                   {uploading ? 'Cargando…' : 'Adjuntar'}
                   <input
                     type="file"
@@ -322,10 +322,10 @@ export function RequestDetailPage() {
               <ul className="attachment-list">
                 {request.attachments.map((attachment) => (
                   <li key={attachment.id}>
-                    <span className="attachment-icon"><Icon name="paperclip" size={16} /></span>
+                    <span className="attachment-icon"><Icono name="paperclip" size={16} /></span>
                     <div>
                       <strong>{attachment.fileName}</strong>
-                      <small>{formatBytes(attachment.sizeBytes)} · {formatDateTime(attachment.createdAt)}</small>
+                      <small>{formatearBytes(attachment.sizeBytes)} · {formatearFechaHora(attachment.createdAt)}</small>
                     </div>
                     <div className="attachment-actions">
                       <button
@@ -334,7 +334,7 @@ export function RequestDetailPage() {
                         aria-label={`Descargar ${attachment.fileName}`}
                         onClick={() => void downloadAttachment(attachment)}
                       >
-                        <Icon name="download" size={17} />
+                        <Icono name="download" size={17} />
                       </button>
                       {canDeleteAttachment(attachment) && (
                         <button
@@ -343,7 +343,7 @@ export function RequestDetailPage() {
                           aria-label={`Eliminar ${attachment.fileName}`}
                           onClick={() => void deleteAttachment(attachment)}
                         >
-                          <Icon name="trash" size={17} />
+                          <Icono name="trash" size={17} />
                         </button>
                       )}
                     </div>
@@ -351,9 +351,9 @@ export function RequestDetailPage() {
                 ))}
               </ul>
             )}
-          </Card>
+          </Tarjeta>
 
-          <Card>
+          <Tarjeta>
             <div className="card-heading">
               <h2>Historial</h2>
               <p>Trazabilidad inmutable de la solicitud.</p>
@@ -370,11 +370,11 @@ export function RequestDetailPage() {
                   <div>
                     <strong>{event.action.replace(/_/g, ' ').toLowerCase()}</strong>
                     <span className="timeline-meta">
-                      {formatDateTime(event.createdAt)} · {event.actor?.fullName ?? 'Sistema'}
+                      {formatearFechaHora(event.createdAt)} · {event.actor?.fullName ?? 'Sistema'}
                     </span>
                     {event.fromStatus && event.toStatus && (
                       <div className="timeline-status">
-                        <StatusBadge status={event.fromStatus} /> → <StatusBadge status={event.toStatus} />
+                        <EtiquetaEstado status={event.fromStatus} /> → <EtiquetaEstado status={event.toStatus} />
                       </div>
                     )}
                     {event.comment && <p>{event.comment}</p>}
@@ -382,24 +382,24 @@ export function RequestDetailPage() {
                 </li>
               ))}
             </ol>
-          </Card>
+          </Tarjeta>
         </div>
 
         <aside className="detail-side">
-          <Card>
+          <Tarjeta>
             <h2>Estado</h2>
-            <div className="detail-status"><StatusBadge status={request.status} /></div>
+            <div className="detail-status"><EtiquetaEstado status={request.status} /></div>
             <dl className="detail-list">
-              <div><dt>Prioridad</dt><dd><PriorityBadge priority={request.priority} /></dd></div>
-              <div><dt>Vence</dt><dd>{formatDateTime(request.dueAt)}</dd></div>
+              <div><dt>Prioridad</dt><dd><EtiquetaPrioridad priority={request.priority} /></dd></div>
+              <div><dt>Vence</dt><dd>{formatearFechaHora(request.dueAt)}</dd></div>
               <div><dt>Versión</dt><dd>{request.version}</dd></div>
               <div><dt>Cliente</dt><dd>{request.client?.businessName ?? '—'}</dd></div>
               <div><dt>Sede</dt><dd>{request.site?.name ?? '—'}</dd></div>
               <div><dt>Equipo</dt><dd>{request.asset ? `${request.asset.code} — ${request.asset.name}` : '—'}</dd></div>
             </dl>
-          </Card>
+          </Tarjeta>
 
-          <Card>
+          <Tarjeta>
             <h2>Técnico responsable</h2>
             {request.assignedTechnician ? (
               <div className="assigned-card">
@@ -417,18 +417,18 @@ export function RequestDetailPage() {
             {request.currentAssignment?.reason && (
               <p className="assignment-reason">{request.currentAssignment.reason}</p>
             )}
-          </Card>
+          </Tarjeta>
 
-          <Card>
+          <Tarjeta>
             <h2>Fechas clave</h2>
             <dl className="detail-list">
-              <div><dt>Aprobada</dt><dd>{formatDateTime(request.approvedAt)}</dd></div>
-              <div><dt>Asignada</dt><dd>{formatDateTime(request.assignedAt)}</dd></div>
-              <div><dt>Iniciada</dt><dd>{formatDateTime(request.startedAt)}</dd></div>
-              <div><dt>Resuelta</dt><dd>{formatDateTime(request.resolvedAt)}</dd></div>
-              <div><dt>Cerrada</dt><dd>{formatDateTime(request.closedAt)}</dd></div>
+              <div><dt>Aprobada</dt><dd>{formatearFechaHora(request.approvedAt)}</dd></div>
+              <div><dt>Asignada</dt><dd>{formatearFechaHora(request.assignedAt)}</dd></div>
+              <div><dt>Iniciada</dt><dd>{formatearFechaHora(request.startedAt)}</dd></div>
+              <div><dt>Resuelta</dt><dd>{formatearFechaHora(request.resolvedAt)}</dd></div>
+              <div><dt>Cerrada</dt><dd>{formatearFechaHora(request.closedAt)}</dd></div>
             </dl>
-          </Card>
+          </Tarjeta>
         </aside>
       </div>
 
@@ -449,7 +449,7 @@ export function RequestDetailPage() {
       >
         <form id="action-form" onSubmit={submitAction} className="form-stack">
           <p className="muted">
-            Estado actual: <strong>{STATUS_LABELS[request.status]}</strong> · versión {request.version}
+            Estado actual: <strong>{ETIQUETAS_ESTADO[request.status]}</strong> · versión {request.version}
           </p>
           {selectedAction?.field ? (
             <label className="field">
@@ -498,9 +498,9 @@ export function RequestDetailPage() {
         }
       >
         {techniciansQuery.isLoading ? (
-          <LoadingBlock label="Buscando técnicos disponibles…" />
+          <BloqueCarga label="Buscando técnicos disponibles…" />
         ) : techniciansQuery.isError ? (
-          <ErrorBlock error={techniciansQuery.error} onRetry={() => void techniciansQuery.refetch()} />
+          <BloqueError error={techniciansQuery.error} onRetry={() => void techniciansQuery.refetch()} />
         ) : (
           <form id="assign-form" onSubmit={submitAssignment} className="form-stack">
             <label className="field">

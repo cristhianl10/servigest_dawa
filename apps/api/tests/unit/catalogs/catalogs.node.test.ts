@@ -1,12 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
-import { CatalogsService } from '../../../src/modules/catalogs/catalogs.service.ts';
-import { InMemoryCatalogRepository } from '../../../src/modules/catalogs/catalogs.repository.ts';
-import { DomainError } from '../../../src/domain/errors/domain-error.ts';
+import { ServicioCatalogos } from '../../../src/modules/catalogs/catalogs.service.ts';
+import { RepositorioCatalogosMemoria } from '../../../src/modules/catalogs/catalogs.repository.ts';
+import { ErrorDominio } from '../../../src/domain/errors/domain-error.ts';
 
 describe('Módulo de Catálogos y Parámetros (TC-CAT)', () => {
-  function createFixture() {
-    const repository = new InMemoryCatalogRepository({
+  function crearEscenario() {
+    const repository = new RepositorioCatalogosMemoria({
       specialties: [
         {
           id: 1,
@@ -42,42 +42,42 @@ describe('Módulo de Catálogos y Parámetros (TC-CAT)', () => {
       ],
       holidays: [{ date: '2026-07-24', name: 'Feriado de prueba' }],
     });
-    const service = new CatalogsService(repository);
+    const service = new ServicioCatalogos(repository);
     return { repository, service };
   }
 
   it('TC-CAT-01: crea especialidad y rechaza código o nombre duplicado', async () => {
-    const { service } = createFixture();
-    const created = await service.createSpecialty({
+    const { service } = crearEscenario();
+    const created = await service.crearEspecialidad({
       code: 'climatizacion',
       name: 'Climatización y Refrigeración',
     });
     assert.strictEqual(created.code, 'CLIMATIZACION');
 
     await assert.rejects(
-      async () => service.createSpecialty({ code: 'CLIMATIZACION', name: 'Otra' }),
-      (err: any) => err instanceof DomainError && err.code === 'ENTIDAD_EN_USO'
+      async () => service.crearEspecialidad({ code: 'CLIMATIZACION', name: 'Otra' }),
+      (err: any) => err instanceof ErrorDominio && err.code === 'ENTIDAD_EN_USO'
     );
     await assert.rejects(
       async () =>
-        service.createSpecialty({
+        service.crearEspecialidad({
           code: 'OTRA',
           name: 'Climatización y Refrigeración',
         }),
-      (err: any) => err instanceof DomainError && err.code === 'ENTIDAD_EN_USO'
+      (err: any) => err instanceof ErrorDominio && err.code === 'ENTIDAD_EN_USO'
     );
   });
 
   it('TC-CAT-02: baja lógica de especialidad', async () => {
-    const { service } = createFixture();
-    await service.deactivateSpecialty(1);
-    const specialties = await service.listSpecialties();
+    const { service } = crearEscenario();
+    await service.desactivarEspecialidad(1);
+    const specialties = await service.listarEspecialidades();
     assert.strictEqual(specialties[0].status, 'INACTIVA');
   });
 
   it('TC-CAT-03: crea categoría validando especialidad existente', async () => {
-    const { service } = createFixture();
-    const created = await service.createCategory({
+    const { service } = crearEscenario();
+    const created = await service.crearCategoria({
       code: 'caida_servidor',
       name: 'Caída de Servidor',
       specialtyId: 1,
@@ -87,19 +87,19 @@ describe('Módulo de Catálogos y Parámetros (TC-CAT)', () => {
 
     await assert.rejects(
       async () =>
-        service.createCategory({
+        service.crearCategoria({
           code: 'OTRA',
           name: 'Otra categoría',
           specialtyId: 99,
           defaultPriority: 'MEDIA',
         }),
-      (err: any) => err instanceof DomainError && err.code === 'VALIDACION_FALLIDA'
+      (err: any) => err instanceof ErrorDominio && err.code === 'VALIDACION_FALLIDA'
     );
   });
 
   it('TC-CAT-04: lista estados en orden de flujo', async () => {
-    const { service } = createFixture();
-    const statuses = await service.listStatuses();
+    const { service } = crearEscenario();
+    const statuses = await service.listarEstados();
     assert.deepStrictEqual(
       statuses.map((status) => status.code),
       ['REGISTRADA', 'CERRADA']
@@ -107,8 +107,8 @@ describe('Módulo de Catálogos y Parámetros (TC-CAT)', () => {
   });
 
   it('TC-CAT-05: actualiza parámetro auditando al usuario', async () => {
-    const { service } = createFixture();
-    const updated = await service.updateParameter(
+    const { service } = crearEscenario();
+    const updated = await service.actualizarParametro(
       'SLA_HORAS',
       { value: { CRITICA: 2, ALTA: 6 }, description: 'SLA ajustado' },
       'usr-admin'
@@ -120,29 +120,29 @@ describe('Módulo de Catálogos y Parámetros (TC-CAT)', () => {
 
     await assert.rejects(
       async () =>
-        service.updateParameter('NO_EXISTE', { value: 1 }, 'usr-admin'),
-      (err: any) => err instanceof DomainError && err.code === 'RECURSO_NO_ENCONTRADO'
+        service.actualizarParametro('NO_EXISTE', { value: 1 }, 'usr-admin'),
+      (err: any) => err instanceof ErrorDominio && err.code === 'RECURSO_NO_ENCONTRADO'
     );
   });
 
   it('TC-CAT-06: gestiona feriados y evita duplicados', async () => {
-    const { service } = createFixture();
+    const { service } = crearEscenario();
 
-    const created = await service.createHoliday({
+    const created = await service.crearFeriado({
       date: '2026-12-25',
       name: 'Navidad',
     });
     assert.strictEqual(created.date, '2026-12-25');
 
     await assert.rejects(
-      async () => service.createHoliday({ date: '2026-12-25', name: 'Navidad' }),
-      (err: any) => err instanceof DomainError && err.code === 'ENTIDAD_EN_USO'
+      async () => service.crearFeriado({ date: '2026-12-25', name: 'Navidad' }),
+      (err: any) => err instanceof ErrorDominio && err.code === 'ENTIDAD_EN_USO'
     );
 
-    const holidays = await service.listHolidays();
+    const holidays = await service.listarFeriados();
     assert.strictEqual(holidays.length, 2);
 
-    await service.deleteHoliday('2026-12-25');
-    assert.strictEqual((await service.listHolidays()).length, 1);
+    await service.eliminarFeriado('2026-12-25');
+    assert.strictEqual((await service.listarFeriados()).length, 1);
   });
 });

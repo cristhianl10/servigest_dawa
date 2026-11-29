@@ -1,32 +1,32 @@
 import {
-  PRIORITIES,
-  REQUEST_STATUSES,
-  type DashboardEvolution,
-  type DashboardOverview,
-  type DashboardQuery,
-  type MySummary,
-  type Priority,
-  type RequestStatus,
-  type Role,
-  type TechnicianLoadItem,
+  PRIORIDADES,
+  ESTADOS_SOLICITUD,
+  type EvolucionPanel,
+  type ResumenPanel,
+  type ConsultaPanel,
+  type MiResumen,
+  type Prioridad,
+  type EstadoSolicitud,
+  type Rol,
+  type ElementoCargaTecnico,
 } from '@servigest/shared';
-import { DomainError } from '../../domain/errors/domain-error.ts';
+import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 import type {
-  DashboardRequestRecord,
-  IDashboardRepository,
-  TechnicianLoadRecord,
+  RegistroSolicitudPanel,
+  IRepositorioPanel,
+  RegistroCargaTecnico,
 } from './dashboard.repository.ts';
 
 const DAY_MS = 86_400_000;
 
-export interface DashboardActor {
+export interface ActorPanel {
   id: string;
-  role: Role;
+  role: Rol;
   clientId?: string | null;
   technicianId?: string | null;
 }
 
-interface NormalizedRange {
+interface RangoNormalizado {
   from: Date;
   to: Date;
   toExclusive: Date;
@@ -34,38 +34,38 @@ interface NormalizedRange {
   toLabel: string;
 }
 
-function startOfUtcDay(date: Date): Date {
+function inicioDiaUtc(date: Date): Date {
   return new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
   );
 }
 
-function startOfUtcWeek(date: Date): Date {
-  const start = startOfUtcDay(date);
+function inicioSemanaUtc(date: Date): Date {
+  const start = inicioDiaUtc(date);
   const day = start.getUTCDay();
   const diff = day === 0 ? -6 : 1 - day;
   return new Date(start.getTime() + diff * DAY_MS);
 }
 
-function addDays(date: Date, days: number): Date {
+function agregarDias(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
-function formatDate(date: Date): string {
+function formatearFecha(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
-function round2(value: number): number {
+function redondear2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
-export class DashboardService {
-  constructor(private readonly repository: IDashboardRepository) {}
+export class ServicioPanel {
+  constructor(private readonly repository: IRepositorioPanel) {}
 
-  public async getOverview(
-    query: DashboardQuery,
+  public async obtenerResumen(
+    query: ConsultaPanel,
     now: Date = new Date()
-  ): Promise<DashboardOverview> {
+  ): Promise<ResumenPanel> {
     const range = this.normalizeRange(query);
     const filters = {
       from: range.from,
@@ -75,9 +75,9 @@ export class DashboardService {
     };
 
     const [requests, technicianLoad, overdue] = await Promise.all([
-      this.repository.findRequests(filters),
-      this.repository.listTechnicianLoad(),
-      this.repository.countOverdue(filters, now),
+      this.repository.buscarSolicitudes(filters),
+      this.repository.listarCargaTecnicos(),
+      this.repository.contarVencidas(filters, now),
     ]);
 
     const created = this.filterCreated(requests, range);
@@ -100,9 +100,9 @@ export class DashboardService {
     };
   }
 
-  public async getEvolution(query: DashboardQuery): Promise<DashboardEvolution> {
+  public async obtenerEvolucion(query: ConsultaPanel): Promise<EvolucionPanel> {
     const range = this.normalizeRange(query);
-    const requests = await this.repository.findRequests({
+    const requests = await this.repository.buscarSolicitudes({
       from: range.from,
       to: range.toExclusive,
       clientId: query.clientId,
@@ -121,8 +121,8 @@ export class DashboardService {
     };
   }
 
-  public async getTechnicianLoad(): Promise<TechnicianLoadItem[]> {
-    const rows = await this.repository.listTechnicianLoad();
+  public async obtenerCargaTecnicos(): Promise<ElementoCargaTecnico[]> {
+    const rows = await this.repository.listarCargaTecnicos();
     return [...rows]
       .sort((a, b) => b.active - a.active || a.fullName.localeCompare(b.fullName))
       .map((row) => ({
@@ -134,11 +134,11 @@ export class DashboardService {
       }));
   }
 
-  public async getMySummary(
-    actor: DashboardActor,
-    query: DashboardQuery,
+  public async obtenerMiResumen(
+    actor: ActorPanel,
+    query: ConsultaPanel,
     now: Date = new Date()
-  ): Promise<MySummary> {
+  ): Promise<MiResumen> {
     const scope = this.resolveScope(actor);
     const range = this.normalizeRange(query);
     const filters = {
@@ -149,8 +149,8 @@ export class DashboardService {
     };
 
     const [requests, overdue] = await Promise.all([
-      this.repository.findRequests(filters, scope),
-      this.repository.countOverdue(filters, now, scope),
+      this.repository.buscarSolicitudes(filters, scope),
+      this.repository.contarVencidas(filters, now, scope),
     ]);
 
     const created = this.filterCreated(requests, range);
@@ -167,10 +167,10 @@ export class DashboardService {
     };
   }
 
-  private resolveScope(actor: DashboardActor): { clientId?: string; technicianId?: string } {
+  private resolveScope(actor: ActorPanel): { clientId?: string; technicianId?: string } {
     if (actor.role === 'TECNICO') {
       if (!actor.technicianId) {
-        throw new DomainError(
+        throw new ErrorDominio(
           'SIN_PERMISO',
           403,
           'El usuario técnico no tiene perfil de técnico asociado.'
@@ -181,7 +181,7 @@ export class DashboardService {
 
     if (actor.role === 'CLIENTE') {
       if (!actor.clientId) {
-        throw new DomainError(
+        throw new ErrorDominio(
           'SIN_PERMISO',
           403,
           'El usuario cliente no tiene empresa asociada.'
@@ -190,40 +190,40 @@ export class DashboardService {
       return { clientId: actor.clientId };
     }
 
-    throw new DomainError('SIN_PERMISO', 403, 'Resumen no disponible para este rol.');
+    throw new ErrorDominio('SIN_PERMISO', 403, 'Resumen no disponible para este rol.');
   }
 
-  private normalizeRange(query: DashboardQuery): NormalizedRange {
-    const from = startOfUtcDay(query.from);
-    const to = startOfUtcDay(query.to);
+  private normalizeRange(query: ConsultaPanel): RangoNormalizado {
+    const from = inicioDiaUtc(query.from);
+    const to = inicioDiaUtc(query.to);
     const days = Math.floor((to.getTime() - from.getTime()) / DAY_MS) + 1;
 
     if (from > to || days > 366) {
-      throw new DomainError('RANGO_INVALIDO', 400, 'El rango de fechas no es válido.');
+      throw new ErrorDominio('RANGO_INVALIDO', 400, 'El rango de fechas no es válido.');
     }
 
     return {
       from,
       to,
-      toExclusive: addDays(to, 1),
-      fromLabel: formatDate(from),
-      toLabel: formatDate(to),
+      toExclusive: agregarDias(to, 1),
+      fromLabel: formatearFecha(from),
+      toLabel: formatearFecha(to),
     };
   }
 
   private filterCreated(
-    requests: DashboardRequestRecord[],
-    range: NormalizedRange
-  ): DashboardRequestRecord[] {
+    requests: RegistroSolicitudPanel[],
+    range: RangoNormalizado
+  ): RegistroSolicitudPanel[] {
     return requests.filter(
       (request) => request.createdAt >= range.from && request.createdAt < range.toExclusive
     );
   }
 
   private filterResolved(
-    requests: DashboardRequestRecord[],
-    range: NormalizedRange
-  ): DashboardRequestRecord[] {
+    requests: RegistroSolicitudPanel[],
+    range: RangoNormalizado
+  ): RegistroSolicitudPanel[] {
     return requests.filter(
       (request) =>
         request.resolvedAt !== null &&
@@ -233,24 +233,24 @@ export class DashboardService {
   }
 
   private groupByStatus(
-    requests: DashboardRequestRecord[]
-  ): Array<{ status: RequestStatus; count: number }> {
-    return REQUEST_STATUSES.map((status) => ({
+    requests: RegistroSolicitudPanel[]
+  ): Array<{ status: EstadoSolicitud; count: number }> {
+    return ESTADOS_SOLICITUD.map((status) => ({
       status,
       count: requests.filter((request) => request.status === status).length,
     })).filter((item) => item.count > 0);
   }
 
   private groupByPriority(
-    requests: DashboardRequestRecord[]
-  ): Array<{ priority: Priority; count: number }> {
-    return PRIORITIES.map((priority) => ({
+    requests: RegistroSolicitudPanel[]
+  ): Array<{ priority: Prioridad; count: number }> {
+    return PRIORIDADES.map((priority) => ({
       priority,
       count: requests.filter((request) => request.priority === priority).length,
     })).filter((item) => item.count > 0);
   }
 
-  private averageResolutionHours(requests: DashboardRequestRecord[]): number {
+  private averageResolutionHours(requests: RegistroSolicitudPanel[]): number {
     const resolved = requests.filter((request) => request.resolvedAt !== null);
     if (resolved.length === 0) return 0;
 
@@ -261,10 +261,10 @@ export class DashboardService {
       return total + Math.max(elapsedMs - pausedMs, 0) / 3_600_000;
     }, 0);
 
-    return round2(totalHours / resolved.length);
+    return redondear2(totalHours / resolved.length);
   }
 
-  private slaCompliance(requests: DashboardRequestRecord[]): {
+  private slaCompliance(requests: RegistroSolicitudPanel[]): {
     within: number;
     total: number;
     percentage: number;
@@ -276,29 +276,29 @@ export class DashboardService {
       (request) => request.resolvedAt !== null && request.resolvedAt <= request.dueAt
     ).length;
 
-    return { within, total, percentage: round2((within / total) * 100) };
+    return { within, total, percentage: redondear2((within / total) * 100) };
   }
 
   private buildEvolution(
-    created: DashboardRequestRecord[],
-    resolved: DashboardRequestRecord[],
-    range: NormalizedRange,
+    created: RegistroSolicitudPanel[],
+    resolved: RegistroSolicitudPanel[],
+    range: RangoNormalizado,
     granularity: 'day' | 'week'
   ): Array<{ date: string; created: number; resolved: number }> {
     const step = granularity === 'week' ? 7 : 1;
     const bucketOf = (date: Date): Date =>
-      granularity === 'week' ? startOfUtcWeek(date) : startOfUtcDay(date);
+      granularity === 'week' ? inicioSemanaUtc(date) : inicioDiaUtc(date);
 
     const createdCounts = new Map<string, number>();
     const resolvedCounts = new Map<string, number>();
 
     for (const request of created) {
-      const key = formatDate(bucketOf(request.createdAt));
+      const key = formatearFecha(bucketOf(request.createdAt));
       createdCounts.set(key, (createdCounts.get(key) ?? 0) + 1);
     }
 
     for (const request of resolved) {
-      const key = formatDate(bucketOf(request.resolvedAt!));
+      const key = formatearFecha(bucketOf(request.resolvedAt!));
       resolvedCounts.set(key, (resolvedCounts.get(key) ?? 0) + 1);
     }
 
@@ -308,9 +308,9 @@ export class DashboardService {
     for (
       let cursor = bucketOf(range.from);
       cursor <= end;
-      cursor = addDays(cursor, step)
+      cursor = agregarDias(cursor, step)
     ) {
-      const key = formatDate(cursor);
+      const key = formatearFecha(cursor);
       evolution.push({
         date: key,
         created: createdCounts.get(key) ?? 0,

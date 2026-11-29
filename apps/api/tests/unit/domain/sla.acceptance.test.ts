@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { SlaEngine, DEFAULT_SLA_CONFIG } from '../../../src/domain/sla/sla-engine';
+import { MotorSla, CONFIGURACION_SLA_PREDETERMINADA } from '../../../src/domain/sla/sla-engine';
 
 describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
   // Feriado de prueba: 2026-07-24 (Viernes de Fundación de Guayaquil o similar)
   const holidays = new Set(['2026-07-24']);
-  const slaEngine = new SlaEngine(DEFAULT_SLA_CONFIG, holidays);
+  const slaEngine = new MotorSla(CONFIGURACION_SLA_PREDETERMINADA, holidays);
 
   // Helper para crear fechas en hora local de Guayaquil (UTC-5)
   // Ej: localToUtc(2026, 7, 20, 9, 0) => 2026-07-20 09:00:00 Guayaquil (14:00 UTC)

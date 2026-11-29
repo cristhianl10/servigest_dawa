@@ -1,9 +1,9 @@
 import { NextFunction, Request, Response } from 'express';
-import type { ActorContext } from '../../domain/state-machine/transitions.ts';
-import type { AttachmentRecord } from './attachments.repository.ts';
-import { AttachmentsService } from './attachments.service.ts';
+import type { ContextoActor } from '../../domain/state-machine/transitions.ts';
+import type { RegistroAdjunto } from './attachments.repository.ts';
+import { ServicioAdjuntos } from './attachments.service.ts';
 
-function toOutput(attachment: AttachmentRecord) {
+function aSalida(attachment: RegistroAdjunto) {
   return {
     id: attachment.id,
     requestId: attachment.requestId,
@@ -15,41 +15,41 @@ function toOutput(attachment: AttachmentRecord) {
   };
 }
 
-function contentDisposition(fileName: string): string {
+function disposicionContenido(fileName: string): string {
   const fallback = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
-export class AttachmentsController {
-  constructor(private readonly service: AttachmentsService) {}
+export class ControladorAdjuntos {
+  constructor(private readonly service: ServicioAdjuntos) {}
 
-  public upload = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public subir = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const actor = res.locals.user as ActorContext;
-      const attachment = await this.service.upload(req.params.id, req.file, actor);
+      const actor = res.locals.user as ContextoActor;
+      const attachment = await this.service.subir(req.params.id, req.file, actor);
       res
         .status(201)
         .location(`/api/solicitudes/${req.params.id}/adjuntos/${attachment.id}`)
-        .json({ data: toOutput(attachment) });
+        .json({ data: aSalida(attachment) });
     } catch (err) {
       next(err);
     }
   };
 
-  public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const actor = res.locals.user as ActorContext;
-      const attachments = await this.service.list(req.params.id, actor);
-      res.status(200).json({ data: attachments.map(toOutput) });
+      const actor = res.locals.user as ContextoActor;
+      const attachments = await this.service.listar(req.params.id, actor);
+      res.status(200).json({ data: attachments.map(aSalida) });
     } catch (err) {
       next(err);
     }
   };
 
-  public download = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public descargar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const actor = res.locals.user as ActorContext;
-      const { attachment, content } = await this.service.download(
+      const actor = res.locals.user as ContextoActor;
+      const { attachment, content } = await this.service.descargar(
         req.params.id,
         req.params.attachmentId,
         actor
@@ -57,7 +57,7 @@ export class AttachmentsController {
 
       res.setHeader('Content-Type', attachment.mimeType);
       res.setHeader('Content-Length', String(content.length));
-      res.setHeader('Content-Disposition', contentDisposition(attachment.fileName));
+      res.setHeader('Content-Disposition', disposicionContenido(attachment.fileName));
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.status(200).send(content);
     } catch (err) {
@@ -65,10 +65,10 @@ export class AttachmentsController {
     }
   };
 
-  public delete = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public eliminar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const actor = res.locals.user as ActorContext;
-      await this.service.delete(req.params.id, req.params.attachmentId, actor);
+      const actor = res.locals.user as ContextoActor;
+      await this.service.eliminar(req.params.id, req.params.attachmentId, actor);
       res.status(204).send();
     } catch (err) {
       next(err);

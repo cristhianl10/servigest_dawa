@@ -1,37 +1,37 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import type { NotificationEvent } from '@servigest/shared';
+import type { EventoNotificacion } from '@servigest/shared';
 import {
   API_URL,
-  ApiError,
+  ErrorApi,
   api,
-  getAccessToken,
-  refreshAccessToken,
+  obtenerTokenAcceso,
+  refrescarTokenAcceso,
 } from '../lib/api';
-import type { NotificationItem } from '../lib/types';
-import { useToast } from '../components/Toast';
-import { useAuth } from '../auth/AuthContext';
+import type { ElementoNotificacion } from '../lib/types';
+import { usarAviso } from '../components/Toast';
+import { usarAutenticacion } from '../auth/AuthContext';
 
-interface NotificationsState {
-  unreadCount: number;
-  connected: boolean;
-  refreshUnread: () => Promise<void>;
+interface EstadoNotificaciones {
+  cantidadNoLeidas: number;
+  conectado: boolean;
+  refrescarNoLeidas: () => Promise<void>;
 }
 
-export function useNotifications(): NotificationsState {
-  const { user } = useAuth();
+export function usarNotificaciones(): EstadoNotificaciones {
+  const { user } = usarAutenticacion();
   const queryClient = useQueryClient();
-  const toast = useToast();
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [connected, setConnected] = useState(false);
+  const aviso = usarAviso();
+  const [cantidadNoLeidas, setUnreadCount] = useState(0);
+  const [conectado, setConnected] = useState(false);
   const reconnectRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  const refreshUnread = useCallback(async () => {
+  const refrescarNoLeidas = useCallback(async () => {
     if (!user) return;
     try {
-      const response = await api.list<NotificationItem>('/notificaciones?page=1&pageSize=1');
-      setUnreadCount(response.meta.unreadCount ?? 0);
+      const response = await api.listar<ElementoNotificacion>('/notificaciones?page=1&pageSize=1');
+      setUnreadCount(response.meta.cantidadNoLeidas ?? 0);
     } catch {
       // El badge no debe romper la sesión si la consulta falla.
     }
@@ -43,8 +43,8 @@ export function useNotifications(): NotificationsState {
       setConnected(false);
       return;
     }
-    void refreshUnread();
-  }, [user, refreshUnread]);
+    void refrescarNoLeidas();
+  }, [user, refrescarNoLeidas]);
 
   useEffect(() => {
     if (!user) return;
@@ -59,14 +59,14 @@ export function useNotifications(): NotificationsState {
       reconnectRef.current = window.setTimeout(() => void connect(), delay);
     };
 
-    const handleEvent = (event: NotificationEvent) => {
+    const handleEvent = (event: EventoNotificacion) => {
       void queryClient.invalidateQueries({ queryKey: ['notifications'] });
       void queryClient.invalidateQueries({ queryKey: ['requests'] });
-      void refreshUnread();
-      toast.notify({
-        title: event.title,
-        message: event.body,
-        tone: 'info',
+      void refrescarNoLeidas();
+      aviso.notificar({
+        titulo: event.title,
+        mensaje: event.body,
+        tono: 'info',
       });
     };
 
@@ -75,8 +75,8 @@ export function useNotifications(): NotificationsState {
       abortRef.current = new AbortController();
 
       try {
-        let token = getAccessToken();
-        if (!token) token = await refreshAccessToken();
+        let token = obtenerTokenAcceso();
+        if (!token) token = await refrescarTokenAcceso();
         if (!token) {
           scheduleReconnect();
           return;
@@ -93,7 +93,7 @@ export function useNotifications(): NotificationsState {
 
         if (!response.ok) {
           if (response.status === 401) {
-            const renewed = await refreshAccessToken();
+            const renewed = await refrescarTokenAcceso();
             if (renewed) {
               scheduleReconnect();
               return;
@@ -135,7 +135,7 @@ export function useNotifications(): NotificationsState {
 
             if (eventName === 'notification' && data) {
               try {
-                handleEvent(JSON.parse(data) as NotificationEvent);
+                handleEvent(JSON.parse(data) as EventoNotificacion);
               } catch {
                 // Ignorar payload inválido y mantener el stream.
               }
@@ -146,8 +146,8 @@ export function useNotifications(): NotificationsState {
         if (!disposed) scheduleReconnect();
       } catch (err) {
         if (disposed || (err as DOMException)?.name === 'AbortError') return;
-        if (err instanceof ApiError && err.status === 401) {
-          await refreshAccessToken();
+        if (err instanceof ErrorApi && err.status === 401) {
+          await refrescarTokenAcceso();
         }
         setConnected(false);
         scheduleReconnect();
@@ -162,7 +162,7 @@ export function useNotifications(): NotificationsState {
       abortRef.current?.abort();
       if (reconnectRef.current) window.clearTimeout(reconnectRef.current);
     };
-  }, [user, queryClient, refreshUnread, toast]);
+  }, [user, queryClient, refrescarNoLeidas, aviso]);
 
-  return { unreadCount, connected, refreshUnread };
+  return { cantidadNoLeidas, conectado, refrescarNoLeidas };
 }

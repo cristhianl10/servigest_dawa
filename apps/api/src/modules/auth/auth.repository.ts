@@ -1,25 +1,25 @@
 import type { PrismaClient } from '@prisma/client';
-import type { Role, UpdateProfileDto } from '@servigest/shared';
+import type { Rol, ActualizarPerfilDto } from '@servigest/shared';
 import type {
-  AuthUserRecord,
-  IAuthRepository,
-  RefreshTokenRecord,
-  PasswordResetTokenRecord,
+  RegistroUsuarioAutenticado,
+  IRepositorioAutenticacion,
+  RegistroTokenRefresco,
+  RegistroTokenRestablecimiento,
 } from './auth.service.ts';
 
-type PrismaClientLike = Pick<
+type ClientePrismaSimilar = Pick<
   PrismaClient,
   'user' | 'refreshToken' | 'passwordResetToken'
 >;
 
-const ROLE_IDS: Record<Role, number> = {
+const ROLE_IDS: Record<Rol, number> = {
   ADMIN: 1,
   COORDINADOR: 2,
   TECNICO: 3,
   CLIENTE: 4,
 };
 
-function mapUser(user: {
+function mapearUsuario(user: {
   id: string;
   email: string;
   passwordHash: string;
@@ -33,14 +33,14 @@ function mapUser(user: {
   lastLoginAt: Date | null;
   role: { code: string };
   technician?: { id: string } | null;
-}): AuthUserRecord {
+}): RegistroUsuarioAutenticado {
   return {
     id: user.id,
     email: user.email,
     passwordHash: user.passwordHash,
     fullName: user.fullName,
     phone: user.phone,
-    role: user.role.code as Role,
+    role: user.role.code as Rol,
     clientId: user.clientId,
     status: user.status === 'ACTIVO' ? 'ACTIVO' : 'INACTIVO',
     mustChangePassword: user.mustChangePassword,
@@ -51,27 +51,27 @@ function mapUser(user: {
   };
 }
 
-export class PrismaAuthRepository implements IAuthRepository {
-  private readonly client: PrismaClientLike;
+export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion {
+  private readonly client: ClientePrismaSimilar;
 
-  constructor(client: PrismaClientLike) {
+  constructor(client: ClientePrismaSimilar) {
     this.client = client;
   }
 
-  public async findUserByEmail(email: string): Promise<AuthUserRecord | null> {
+  public async buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null> {
     const user = await this.client.user.findUnique({
       where: { email },
       include: { role: { select: { code: true } }, technician: { select: { id: true } } },
     });
-    return user ? mapUser(user) : null;
+    return user ? mapearUsuario(user) : null;
   }
 
-  public async findUserById(id: string): Promise<AuthUserRecord | null> {
+  public async buscarUsuarioPorId(id: string): Promise<RegistroUsuarioAutenticado | null> {
     const user = await this.client.user.findUnique({
       where: { id },
       include: { role: { select: { code: true } }, technician: { select: { id: true } } },
     });
-    return user ? mapUser(user) : null;
+    return user ? mapearUsuario(user) : null;
   }
 
   public async incrementFailedAttempts(
@@ -92,7 +92,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     });
   }
 
-  public async createRefreshToken(
+  public async crearTokenRefresco(
     userId: string,
     tokenHash: string,
     expiresAt: Date
@@ -102,7 +102,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     });
   }
 
-  public async findRefreshToken(tokenHash: string): Promise<RefreshTokenRecord | null> {
+  public async buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null> {
     const token = await this.client.refreshToken.findUnique({ where: { tokenHash } });
     if (!token) return null;
     return {
@@ -114,7 +114,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     };
   }
 
-  public async revokeRefreshToken(tokenHash: string): Promise<void> {
+  public async revocarTokenRefresco(tokenHash: string): Promise<void> {
     await this.client.refreshToken.updateMany({
       where: { tokenHash, revokedAt: null },
       data: { revokedAt: new Date() },
@@ -128,7 +128,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     });
   }
 
-  public async updateProfile(userId: string, input: UpdateProfileDto): Promise<AuthUserRecord> {
+  public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
     const user = await this.client.user.update({
       where: { id: userId },
       data: {
@@ -137,7 +137,7 @@ export class PrismaAuthRepository implements IAuthRepository {
       },
       include: { role: { select: { code: true } }, technician: { select: { id: true } } },
     });
-    return mapUser(user);
+    return mapearUsuario(user);
   }
 
   public async updatePassword(userId: string, passwordHash: string): Promise<void> {
@@ -147,7 +147,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     });
   }
 
-  public async createPasswordResetToken(
+  public async crearTokenRestablecimiento(
     userId: string,
     tokenHash: string,
     expiresAt: Date
@@ -157,9 +157,9 @@ export class PrismaAuthRepository implements IAuthRepository {
     });
   }
 
-  public async findPasswordResetToken(
+  public async buscarTokenRestablecimiento(
     tokenHash: string
-  ): Promise<PasswordResetTokenRecord | null> {
+  ): Promise<RegistroTokenRestablecimiento | null> {
     const token = await this.client.passwordResetToken.findUnique({ where: { tokenHash } });
     if (!token) return null;
     return {
@@ -171,7 +171,7 @@ export class PrismaAuthRepository implements IAuthRepository {
     };
   }
 
-  public async markPasswordResetTokenUsed(id: string): Promise<void> {
+  public async marcarTokenRestablecimientoUsado(id: string): Promise<void> {
     await this.client.passwordResetToken.update({
       where: { id },
       data: { usedAt: new Date() },
@@ -181,18 +181,18 @@ export class PrismaAuthRepository implements IAuthRepository {
 
 export { ROLE_IDS };
 
-export class InMemoryAuthRepository implements IAuthRepository {
-  private users: Map<string, AuthUserRecord> = new Map();
-  private refreshTokens: Map<string, RefreshTokenRecord> = new Map(); // tokenHash -> Record
-  private resetTokens: Map<string, PasswordResetTokenRecord> = new Map(); // tokenHash -> Record
+export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacion {
+  private users: Map<string, RegistroUsuarioAutenticado> = new Map();
+  private refreshTokens: Map<string, RegistroTokenRefresco> = new Map(); // tokenHash -> Record
+  private resetTokens: Map<string, RegistroTokenRestablecimiento> = new Map(); // tokenHash -> Record
 
-  constructor(initialUsers: AuthUserRecord[] = []) {
+  constructor(initialUsers: RegistroUsuarioAutenticado[] = []) {
     for (const u of initialUsers) {
       this.users.set(u.id, { ...u });
     }
   }
 
-  public async findUserByEmail(email: string): Promise<AuthUserRecord | null> {
+  public async buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null> {
     for (const u of this.users.values()) {
       if (u.email.toLowerCase() === email.toLowerCase()) {
         return { ...u };
@@ -201,7 +201,7 @@ export class InMemoryAuthRepository implements IAuthRepository {
     return null;
   }
 
-  public async findUserById(id: string): Promise<AuthUserRecord | null> {
+  public async buscarUsuarioPorId(id: string): Promise<RegistroUsuarioAutenticado | null> {
     const user = this.users.get(id);
     return user ? { ...user } : null;
   }
@@ -227,7 +227,7 @@ export class InMemoryAuthRepository implements IAuthRepository {
     }
   }
 
-  public async createRefreshToken(
+  public async crearTokenRefresco(
     userId: string,
     tokenHash: string,
     expiresAt: Date
@@ -241,12 +241,12 @@ export class InMemoryAuthRepository implements IAuthRepository {
     });
   }
 
-  public async findRefreshToken(tokenHash: string): Promise<RefreshTokenRecord | null> {
+  public async buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null> {
     const token = this.refreshTokens.get(tokenHash);
     return token ? { ...token } : null;
   }
 
-  public async revokeRefreshToken(tokenHash: string): Promise<void> {
+  public async revocarTokenRefresco(tokenHash: string): Promise<void> {
     const token = this.refreshTokens.get(tokenHash);
     if (token && !token.revokedAt) {
       token.revokedAt = new Date();
@@ -262,7 +262,7 @@ export class InMemoryAuthRepository implements IAuthRepository {
     }
   }
 
-  public async updateProfile(userId: string, input: UpdateProfileDto): Promise<AuthUserRecord> {
+  public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
     const user = this.users.get(userId);
     if (!user) {
       throw new Error('USUARIO_NO_ENCONTRADO');
@@ -281,7 +281,7 @@ export class InMemoryAuthRepository implements IAuthRepository {
     user.mustChangePassword = false;
   }
 
-  public async createPasswordResetToken(
+  public async crearTokenRestablecimiento(
     userId: string,
     tokenHash: string,
     expiresAt: Date
@@ -295,14 +295,14 @@ export class InMemoryAuthRepository implements IAuthRepository {
     });
   }
 
-  public async findPasswordResetToken(
+  public async buscarTokenRestablecimiento(
     tokenHash: string
-  ): Promise<PasswordResetTokenRecord | null> {
+  ): Promise<RegistroTokenRestablecimiento | null> {
     const token = this.resetTokens.get(tokenHash);
     return token ? { ...token } : null;
   }
 
-  public async markPasswordResetTokenUsed(id: string): Promise<void> {
+  public async marcarTokenRestablecimientoUsado(id: string): Promise<void> {
     for (const token of this.resetTokens.values()) {
       if (token.id === id) {
         token.usedAt = new Date();

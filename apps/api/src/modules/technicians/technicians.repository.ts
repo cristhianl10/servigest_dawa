@@ -1,17 +1,17 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import type {
-  TechnicianListFilter,
-  TechnicianSpecialtyDto,
-  UpdateTechnicianDto,
+  FiltroListaTecnicos,
+  EspecialidadTecnicoDto,
+  ActualizarTecnicoDto,
 } from '@servigest/shared';
-import type { Role } from '@servigest/shared';
+import type { Rol } from '@servigest/shared';
 import type {
-  CreateTechnicianRecordInput,
-  ITechnicianRepository,
-  TechnicianListResult,
-  TechnicianRecord,
-  TechnicianSpecialtyRecord,
-  TechnicianUserRecord,
+  EntradaCrearTecnico,
+  IRepositorioTecnicos,
+  ResultadoListaTecnicos,
+  RegistroTecnico,
+  RegistroEspecialidadTecnico,
+  RegistroUsuarioTecnico,
 } from './technicians.service.ts';
 
 const TECHNICIAN_INCLUDE = {
@@ -35,7 +35,7 @@ const TECHNICIAN_INCLUDE = {
   },
 } as const;
 
-type TechnicianRow = {
+type FilaTecnico = {
   id: string;
   userId: string;
   employeeCode: string;
@@ -58,7 +58,7 @@ type TechnicianRow = {
   assignments: Array<{ id: string }>;
 };
 
-function mapTechnician(row: TechnicianRow): TechnicianRecord {
+function mapearTecnico(row: FilaTecnico): RegistroTecnico {
   return {
     id: row.id,
     userId: row.userId,
@@ -69,14 +69,14 @@ function mapTechnician(row: TechnicianRow): TechnicianRecord {
       id: row.user.id,
       fullName: row.user.fullName,
       email: row.user.email,
-      role: row.user.role.code as Role,
+      role: row.user.role.code as Rol,
       status: row.user.status === 'ACTIVO' ? 'ACTIVO' : 'INACTIVO',
     },
     specialties: row.specialties.map((item) => ({
       specialtyId: item.specialtyId,
       code: item.specialty.code,
       name: item.specialty.name,
-      level: item.level as TechnicianSpecialtyRecord['level'],
+      level: item.level as RegistroEspecialidadTecnico['level'],
     })),
     activeLoad: row.assignments.length,
     createdAt: row.createdAt,
@@ -84,13 +84,13 @@ function mapTechnician(row: TechnicianRow): TechnicianRecord {
   };
 }
 
-export class PrismaTechnicianRepository implements ITechnicianRepository {
+export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
   constructor(private readonly client: PrismaClient) {}
 
-  public async list(
-    filter: TechnicianListFilter,
+  public async listar(
+    filter: FiltroListaTecnicos,
     scopeTechnicianId?: string
-  ): Promise<TechnicianListResult> {
+  ): Promise<ResultadoListaTecnicos> {
     const where: Prisma.TechnicianWhereInput = {
       ...(scopeTechnicianId ? { id: scopeTechnicianId } : {}),
       ...(filter.availability ? { availability: filter.availability } : {}),
@@ -119,34 +119,34 @@ export class PrismaTechnicianRepository implements ITechnicianRepository {
       this.client.technician.count({ where }),
     ]);
 
-    return { items: rows.map(mapTechnician), total };
+    return { items: rows.map(mapearTecnico), total };
   }
 
-  public async findById(id: string): Promise<TechnicianRecord | null> {
+  public async buscarPorId(id: string): Promise<RegistroTecnico | null> {
     const row = await this.client.technician.findUnique({
       where: { id },
       include: TECHNICIAN_INCLUDE,
     });
-    return row ? mapTechnician(row) : null;
+    return row ? mapearTecnico(row) : null;
   }
 
-  public async findByUserId(userId: string): Promise<TechnicianRecord | null> {
+  public async buscarPorUsuarioId(userId: string): Promise<RegistroTecnico | null> {
     const row = await this.client.technician.findUnique({
       where: { userId },
       include: TECHNICIAN_INCLUDE,
     });
-    return row ? mapTechnician(row) : null;
+    return row ? mapearTecnico(row) : null;
   }
 
-  public async findByEmployeeCode(code: string): Promise<TechnicianRecord | null> {
+  public async buscarPorCodigoEmpleado(code: string): Promise<RegistroTecnico | null> {
     const row = await this.client.technician.findUnique({
       where: { employeeCode: code },
       include: TECHNICIAN_INCLUDE,
     });
-    return row ? mapTechnician(row) : null;
+    return row ? mapearTecnico(row) : null;
   }
 
-  public async findUser(userId: string): Promise<TechnicianUserRecord | null> {
+  public async buscarUsuario(userId: string): Promise<RegistroUsuarioTecnico | null> {
     const user = await this.client.user.findUnique({
       where: { id: userId },
       include: { role: { select: { code: true } } },
@@ -156,12 +156,12 @@ export class PrismaTechnicianRepository implements ITechnicianRepository {
       id: user.id,
       fullName: user.fullName,
       email: user.email,
-      role: user.role.code as Role,
+      role: user.role.code as Rol,
       status: user.status === 'ACTIVO' ? 'ACTIVO' : 'INACTIVO',
     };
   }
 
-  public async findExistingSpecialtyIds(ids: number[]): Promise<number[]> {
+  public async buscarIdsEspecialidadesExistentes(ids: number[]): Promise<number[]> {
     const rows = await this.client.specialty.findMany({
       where: { id: { in: ids } },
       select: { id: true },
@@ -169,7 +169,7 @@ export class PrismaTechnicianRepository implements ITechnicianRepository {
     return rows.map((row) => row.id);
   }
 
-  public async create(input: CreateTechnicianRecordInput): Promise<TechnicianRecord> {
+  public async crear(input: EntradaCrearTecnico): Promise<RegistroTecnico> {
     const row = await this.client.technician.create({
       data: {
         userId: input.userId,
@@ -185,10 +185,10 @@ export class PrismaTechnicianRepository implements ITechnicianRepository {
       },
       include: TECHNICIAN_INCLUDE,
     });
-    return mapTechnician(row);
+    return mapearTecnico(row);
   }
 
-  public async update(id: string, input: UpdateTechnicianDto): Promise<TechnicianRecord> {
+  public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
     const row = await this.client.technician.update({
       where: { id },
       data: {
@@ -200,13 +200,13 @@ export class PrismaTechnicianRepository implements ITechnicianRepository {
       },
       include: TECHNICIAN_INCLUDE,
     });
-    return mapTechnician(row);
+    return mapearTecnico(row);
   }
 
-  public async replaceSpecialties(
+  public async reemplazarEspecialidades(
     id: string,
-    specialties: TechnicianSpecialtyDto[]
-  ): Promise<TechnicianRecord> {
+    specialties: EspecialidadTecnicoDto[]
+  ): Promise<RegistroTecnico> {
     await this.client.$transaction(async (tx) => {
       await tx.technicianSpecialty.deleteMany({ where: { technicianId: id } });
       await tx.technicianSpecialty.createMany({
@@ -218,20 +218,20 @@ export class PrismaTechnicianRepository implements ITechnicianRepository {
       });
     });
 
-    const row = await this.findById(id);
+    const row = await this.buscarPorId(id);
     if (!row) {
       throw new Error('TECNICO_NO_ENCONTRADO');
     }
     return row;
   }
 
-  public async countActiveAssignments(id: string): Promise<number> {
+  public async contarAsignacionesActivas(id: string): Promise<number> {
     return this.client.requestAssignment.count({
       where: { technicianId: id, status: 'VIGENTE' },
     });
   }
 
-  public async deactivate(id: string): Promise<void> {
+  public async desactivar(id: string): Promise<void> {
     await this.client.$transaction(async (tx) => {
       const technician = await tx.technician.update({
         where: { id },
@@ -246,7 +246,7 @@ export class PrismaTechnicianRepository implements ITechnicianRepository {
   }
 }
 
-interface SeedTechnician {
+interface TecnicoSemilla {
   id: string;
   userId: string;
   employeeCode: string;
@@ -254,20 +254,20 @@ interface SeedTechnician {
   maxConcurrentLoad: number;
   createdAt: Date;
   updatedAt: Date;
-  specialties: TechnicianSpecialtyRecord[];
+  specialties: RegistroEspecialidadTecnico[];
 }
 
-export class InMemoryTechnicianRepository implements ITechnicianRepository {
-  private technicians = new Map<string, SeedTechnician>();
-  private users = new Map<string, TechnicianUserRecord>();
+export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
+  private technicians = new Map<string, TecnicoSemilla>();
+  private users = new Map<string, RegistroUsuarioTecnico>();
   private specialties = new Map<number, { code: string; name: string }>();
   private activeLoads = new Map<string, number>();
 
   constructor(
     initial: {
-      users?: TechnicianUserRecord[];
+      users?: RegistroUsuarioTecnico[];
       specialties?: Array<{ id: number; code: string; name: string }>;
-      technicians?: SeedTechnician[];
+      technicians?: TecnicoSemilla[];
       activeLoads?: Record<string, number>;
     } = {}
   ) {
@@ -286,10 +286,10 @@ export class InMemoryTechnicianRepository implements ITechnicianRepository {
     }
   }
 
-  public async list(
-    filter: TechnicianListFilter,
+  public async listar(
+    filter: FiltroListaTecnicos,
     scopeTechnicianId?: string
-  ): Promise<TechnicianListResult> {
+  ): Promise<ResultadoListaTecnicos> {
     const search = filter.search?.toLowerCase();
     const rows = Array.from(this.technicians.values())
       .filter((technician) => !scopeTechnicianId || technician.id === scopeTechnicianId)
@@ -315,44 +315,44 @@ export class InMemoryTechnicianRepository implements ITechnicianRepository {
 
     const start = (filter.page - 1) * filter.pageSize;
     return {
-      items: rows.slice(start, start + filter.pageSize).map((row) => this.toRecord(row)),
+      items: rows.slice(start, start + filter.pageSize).map((row) => this.aRegistro(row)),
       total: rows.length,
     };
   }
 
-  public async findById(id: string): Promise<TechnicianRecord | null> {
+  public async buscarPorId(id: string): Promise<RegistroTecnico | null> {
     const technician = this.technicians.get(id);
-    return technician ? this.toRecord(technician) : null;
+    return technician ? this.aRegistro(technician) : null;
   }
 
-  public async findByUserId(userId: string): Promise<TechnicianRecord | null> {
+  public async buscarPorUsuarioId(userId: string): Promise<RegistroTecnico | null> {
     for (const technician of this.technicians.values()) {
-      if (technician.userId === userId) return this.toRecord(technician);
+      if (technician.userId === userId) return this.aRegistro(technician);
     }
     return null;
   }
 
-  public async findByEmployeeCode(code: string): Promise<TechnicianRecord | null> {
+  public async buscarPorCodigoEmpleado(code: string): Promise<RegistroTecnico | null> {
     for (const technician of this.technicians.values()) {
       if (technician.employeeCode.toLowerCase() === code.toLowerCase()) {
-        return this.toRecord(technician);
+        return this.aRegistro(technician);
       }
     }
     return null;
   }
 
-  public async findUser(userId: string): Promise<TechnicianUserRecord | null> {
+  public async buscarUsuario(userId: string): Promise<RegistroUsuarioTecnico | null> {
     const user = this.users.get(userId);
     return user ? { ...user } : null;
   }
 
-  public async findExistingSpecialtyIds(ids: number[]): Promise<number[]> {
+  public async buscarIdsEspecialidadesExistentes(ids: number[]): Promise<number[]> {
     return ids.filter((id) => this.specialties.has(id));
   }
 
-  public async create(input: CreateTechnicianRecordInput): Promise<TechnicianRecord> {
+  public async crear(input: EntradaCrearTecnico): Promise<RegistroTecnico> {
     const now = new Date();
-    const technician: SeedTechnician = {
+    const technician: TecnicoSemilla = {
       id: `tec-${now.getTime()}-${Math.random().toString(36).substring(2, 7)}`,
       userId: input.userId,
       employeeCode: input.employeeCode,
@@ -368,10 +368,10 @@ export class InMemoryTechnicianRepository implements ITechnicianRepository {
       })),
     };
     this.technicians.set(technician.id, technician);
-    return this.toRecord(technician);
+    return this.aRegistro(technician);
   }
 
-  public async update(id: string, input: UpdateTechnicianDto): Promise<TechnicianRecord> {
+  public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
     const technician = this.technicians.get(id);
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
     if (input.employeeCode !== undefined) technician.employeeCode = input.employeeCode;
@@ -380,13 +380,13 @@ export class InMemoryTechnicianRepository implements ITechnicianRepository {
       technician.maxConcurrentLoad = input.maxConcurrentLoad;
     }
     technician.updatedAt = new Date();
-    return this.toRecord(technician);
+    return this.aRegistro(technician);
   }
 
-  public async replaceSpecialties(
+  public async reemplazarEspecialidades(
     id: string,
-    specialties: TechnicianSpecialtyDto[]
-  ): Promise<TechnicianRecord> {
+    specialties: EspecialidadTecnicoDto[]
+  ): Promise<RegistroTecnico> {
     const technician = this.technicians.get(id);
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
     technician.specialties = specialties.map((item) => ({
@@ -396,14 +396,14 @@ export class InMemoryTechnicianRepository implements ITechnicianRepository {
       name: this.specialties.get(item.specialtyId)?.name ?? '',
     }));
     technician.updatedAt = new Date();
-    return this.toRecord(technician);
+    return this.aRegistro(technician);
   }
 
-  public async countActiveAssignments(id: string): Promise<number> {
+  public async contarAsignacionesActivas(id: string): Promise<number> {
     return this.activeLoads.get(id) ?? 0;
   }
 
-  public async deactivate(id: string): Promise<void> {
+  public async desactivar(id: string): Promise<void> {
     const technician = this.technicians.get(id);
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
     technician.availability = 'NO_DISPONIBLE';
@@ -411,7 +411,7 @@ export class InMemoryTechnicianRepository implements ITechnicianRepository {
     if (user) user.status = 'INACTIVO';
   }
 
-  private toRecord(technician: SeedTechnician): TechnicianRecord {
+  private aRegistro(technician: TecnicoSemilla): RegistroTecnico {
     const user = this.users.get(technician.userId);
     return {
       ...technician,

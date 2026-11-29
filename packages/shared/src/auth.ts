@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ROLES } from './roles.ts';
 
-export const passwordSchema = z
+export const esquemaContrasena = z
   .string()
   .min(10, 'Mínimo 10 caracteres')
   .max(72, 'Máximo 72 caracteres')
@@ -10,34 +10,34 @@ export const passwordSchema = z
   .regex(/[0-9]/, 'Debe incluir al menos un número')
   .regex(/[^A-Za-z0-9]/, 'Debe incluir al menos un símbolo especial');
 
-export const loginDtoSchema = z.object({
+export const esquemaInicioSesion = z.object({
   email: z.string().email('Correo electrónico no válido'),
   password: z.string().min(1, 'La contraseña es obligatoria'),
 });
 
-export type LoginDto = z.infer<typeof loginDtoSchema>;
+export type InicioSesionDto = z.infer<typeof esquemaInicioSesion>;
 
-export const forgotPasswordDtoSchema = z.object({
+export const esquemaOlvidarContrasena = z.object({
   email: z.string().email('Correo electrónico no válido'),
 });
 
-export type ForgotPasswordDto = z.infer<typeof forgotPasswordDtoSchema>;
+export type OlvidarContrasenaDto = z.infer<typeof esquemaOlvidarContrasena>;
 
-export const resetPasswordDtoSchema = z.object({
+export const esquemaRestablecerContrasena = z.object({
   token: z.string().min(1, 'El token es obligatorio'),
-  newPassword: passwordSchema,
+  newPassword: esquemaContrasena,
 });
 
-export type ResetPasswordDto = z.infer<typeof resetPasswordDtoSchema>;
+export type RestablecerContrasenaDto = z.infer<typeof esquemaRestablecerContrasena>;
 
-export const changePasswordDtoSchema = z.object({
+export const esquemaCambiarContrasena = z.object({
   currentPassword: z.string().min(1, 'La contraseña actual es obligatoria'),
-  newPassword: passwordSchema,
+  newPassword: esquemaContrasena,
 });
 
-export type ChangePasswordDto = z.infer<typeof changePasswordDtoSchema>;
+export type CambiarContrasenaDto = z.infer<typeof esquemaCambiarContrasena>;
 
-export const authUserSchema = z.object({
+export const esquemaUsuarioAutenticado = z.object({
   id: z.string(),
   email: z.string().email(),
   fullName: z.string(),
@@ -46,12 +46,12 @@ export const authUserSchema = z.object({
   mustChangePassword: z.boolean(),
 });
 
-export type AuthUser = z.infer<typeof authUserSchema>;
+export type UsuarioAutenticado = z.infer<typeof esquemaUsuarioAutenticado>;
 
-export const authResponseSchema = z.object({
+export const esquemaRespuestaAutenticacion = z.object({
   accessToken: z.string(),
   expiresIn: z.number(),
-  user: authUserSchema,
+  user: esquemaUsuarioAutenticado,
 });
 
-export type AuthResponse = z.infer<typeof authResponseSchema>;
+export type RespuestaAutenticacion = z.infer<typeof esquemaRespuestaAutenticacion>;

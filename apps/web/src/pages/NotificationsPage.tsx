@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useToast } from '../components/Toast';
-import { EmptyBlock, ErrorBlock, LoadingBlock } from '../components/Feedback';
-import { Icon } from '../components/Icon';
-import { Card, PageHeader, Pagination } from '../components/Ui';
+import { usarAviso } from '../components/Toast';
+import { BloqueVacio, BloqueError, BloqueCarga } from '../components/Feedback';
+import { Icono } from '../components/Icon';
+import { Tarjeta, EncabezadoPagina, Paginacion } from '../components/Ui';
 import { api } from '../lib/api';
-import type { NotificationItem } from '../lib/types';
-import { cn, errorMessage, formatDateTime } from '../lib/utils';
+import type { ElementoNotificacion } from '../lib/types';
+import { combinarClases, mensajeError, formatearFechaHora } from '../lib/utils';
 
 const TYPE_LABELS: Record<string, string> = {
   SOLICITUD_CREADA: 'Nueva solicitud',
@@ -19,8 +19,8 @@ const TYPE_LABELS: Record<string, string> = {
   REAPERTURA: 'Reapertura',
 };
 
-export function NotificationsPage() {
-  const toast = useToast();
+export function PaginaNotificaciones() {
+  const aviso = usarAviso();
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -30,7 +30,7 @@ export function NotificationsPage() {
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), pageSize: '15' });
       if (unreadOnly) params.set('unread', 'true');
-      return api.list<NotificationItem>(`/notificaciones?${params.toString()}`);
+      return api.listar<ElementoNotificacion>(`/notificaciones?${params.toString()}`);
     },
     placeholderData: keepPreviousData,
   });
@@ -39,29 +39,29 @@ export function NotificationsPage() {
     void queryClient.invalidateQueries({ queryKey: ['notifications'] });
   };
 
-  const markRead = async (notification: NotificationItem) => {
+  const markRead = async (notification: ElementoNotificacion) => {
     if (notification.read) return;
     try {
-      await api.patch(`/notificaciones/${notification.id}/leida`, {});
+      await api.actualizar(`/notificaciones/${notification.id}/leida`, {});
       invalidate();
     } catch (err) {
-      toast.error('No se pudo marcar como leída', errorMessage(err));
+      aviso.fallo('No se pudo marcar como leída', mensajeError(err));
     }
   };
 
   const markAll = async () => {
     try {
-      await api.post('/notificaciones/leer-todas', {});
-      toast.success('Notificaciones marcadas como leídas');
+      await api.enviar('/notificaciones/leer-todas', {});
+      aviso.exito('Notificaciones marcadas como leídas');
       invalidate();
     } catch (err) {
-      toast.error('No se pudieron actualizar las notificaciones', errorMessage(err));
+      aviso.fallo('No se pudieron actualizar las notificaciones', mensajeError(err));
     }
   };
 
   return (
     <div className="page">
-      <PageHeader
+      <EncabezadoPagina
         eyebrow="Bandeja"
         title="Notificaciones"
         description="Eventos de tus solicitudes y asignaciones, en tiempo real."
@@ -85,11 +85,11 @@ export function NotificationsPage() {
         }
       />
 
-      <Card>
-        {query.isLoading && <LoadingBlock label="Cargando notificaciones…" />}
-        {query.isError && <ErrorBlock error={query.error} onRetry={() => void query.refetch()} />}
+      <Tarjeta>
+        {query.isLoading && <BloqueCarga label="Cargando notificaciones…" />}
+        {query.isError && <BloqueError error={query.error} onRetry={() => void query.refetch()} />}
         {query.data && query.data.data.length === 0 && (
-          <EmptyBlock
+          <BloqueVacio
             title="Bandeja al día"
             description={unreadOnly ? 'No tienes notificaciones pendientes.' : 'Aún no has recibido notificaciones.'}
           />
@@ -99,9 +99,9 @@ export function NotificationsPage() {
             {query.data.data.map((notification) => (
               <li
                 key={notification.id}
-                className={cn('notification-item', !notification.read && 'unread')}
+                className={combinarClases('notification-item', !notification.read && 'unread')}
               >
-                <span className="notification-bell"><Icon name="bell" size={17} /></span>
+                <span className="notification-bell"><Icono name="bell" size={17} /></span>
                 <div className="notification-body">
                   <div className="notification-head">
                     <strong>{notification.title}</strong>
@@ -110,7 +110,7 @@ export function NotificationsPage() {
                     </span>
                   </div>
                   <p>{notification.body}</p>
-                  <small>{formatDateTime(notification.createdAt)}</small>
+                  <small>{formatearFechaHora(notification.createdAt)}</small>
                   <div className="notification-actions">
                     {notification.requestId && (
                       <Link to={`/solicitudes/${notification.requestId}`} className="link">
@@ -134,13 +134,13 @@ export function NotificationsPage() {
         )}
 
         {query.data && (
-          <Pagination
+          <Paginacion
             page={query.data.meta.page}
             totalPages={query.data.meta.totalPages}
             onChange={setPage}
           />
         )}
-      </Card>
+      </Tarjeta>
     </div>
   );
 }

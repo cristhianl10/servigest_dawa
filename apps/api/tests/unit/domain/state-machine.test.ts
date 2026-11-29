@@ -1,13 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import {
-  validateTransition,
-  ServiceRequestSnapshot,
-  ActorContext,
+  validarTransicion,
+  InstantaneaSolicitudServicio,
+  ContextoActor,
 } from '../../../src/domain/state-machine/transitions';
-import { DomainError } from '../../../src/domain/errors/domain-error';
+import { ErrorDominio } from '../../../src/domain/errors/domain-error';
 
 describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)', () => {
-  const baseRequest: ServiceRequestSnapshot = {
+  const baseRequest: InstantaneaSolicitudServicio = {
     id: 'req-001',
     status: 'REGISTRADA',
     clientId: 'cli-001',
@@ -16,21 +16,21 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
     version: 1,
   };
 
-  const coordinadorActor: ActorContext = {
+  const coordinadorActor: ContextoActor = {
     id: 'usr-coord',
     role: 'COORDINADOR',
     clientId: null,
     technicianId: null,
   };
 
-  const tecnicoActor: ActorContext = {
+  const tecnicoActor: ContextoActor = {
     id: 'usr-tec-1',
     role: 'TECNICO',
     clientId: null,
     technicianId: 'tec-001',
   };
 
-  const clienteActor: ActorContext = {
+  const clienteActor: ContextoActor = {
     id: 'usr-cli-1',
     role: 'CLIENTE',
     clientId: 'cli-001',
@@ -38,7 +38,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
   };
 
   it('permite a un COORDINADOR aprobar una solicitud REGISTRADA', () => {
-    const rule = validateTransition(
+    const rule = validarTransicion(
       baseRequest,
       { action: 'aprobar', version: 1 },
       coordinadorActor
@@ -48,15 +48,15 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
 
   it('rechaza una transición no válida desde el estado actual (ej. REGISTRADA a EN_PROCESO)', () => {
     expect(() =>
-      validateTransition(
+      validarTransicion(
         baseRequest,
         { action: 'iniciar', version: 1 },
         tecnicoActor
       )
-    ).toThrow(DomainError);
+    ).toThrow(ErrorDominio);
 
     try {
-      validateTransition(baseRequest, { action: 'iniciar', version: 1 }, tecnicoActor);
+      validarTransicion(baseRequest, { action: 'iniciar', version: 1 }, tecnicoActor);
     } catch (err: any) {
       expect(err.code).toBe('TRANSICION_INVALIDA');
       expect(err.httpStatus).toBe(409);
@@ -65,15 +65,15 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
 
   it('rechaza con CONFLICTO_VERSION si la versión no coincide (RN-08)', () => {
     expect(() =>
-      validateTransition(
+      validarTransicion(
         baseRequest,
         { action: 'aprobar', version: 2 }, // versión incorrecta
         coordinadorActor
       )
-    ).toThrow(DomainError);
+    ).toThrow(ErrorDominio);
 
     try {
-      validateTransition(baseRequest, { action: 'aprobar', version: 2 }, coordinadorActor);
+      validarTransicion(baseRequest, { action: 'aprobar', version: 2 }, coordinadorActor);
     } catch (err: any) {
       expect(err.code).toBe('CONFLICTO_VERSION');
       expect(err.httpStatus).toBe(409);
@@ -82,15 +82,15 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
 
   it('rechaza con SIN_PERMISO si el rol no tiene autorización (ej. CLIENTE intentando aprobar)', () => {
     expect(() =>
-      validateTransition(
+      validarTransicion(
         baseRequest,
         { action: 'aprobar', version: 1 },
         clienteActor
       )
-    ).toThrow(DomainError);
+    ).toThrow(ErrorDominio);
 
     try {
-      validateTransition(baseRequest, { action: 'aprobar', version: 1 }, clienteActor);
+      validarTransicion(baseRequest, { action: 'aprobar', version: 1 }, clienteActor);
     } catch (err: any) {
       expect(err.code).toBe('SIN_PERMISO');
       expect(err.httpStatus).toBe(403);
@@ -98,7 +98,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
   });
 
   it('RN-02: rechaza con SIN_ASIGNACION si un técnico intenta iniciar una solicitud que no le fue asignada', () => {
-    const assignedRequest: ServiceRequestSnapshot = {
+    const assignedRequest: InstantaneaSolicitudServicio = {
       ...baseRequest,
       status: 'ASIGNADA',
       assignedTechnicianId: 'tec-OTRO',
@@ -106,15 +106,15 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
     };
 
     expect(() =>
-      validateTransition(
+      validarTransicion(
         assignedRequest,
         { action: 'iniciar', version: 2 },
         tecnicoActor
       )
-    ).toThrow(DomainError);
+    ).toThrow(ErrorDominio);
 
     try {
-      validateTransition(assignedRequest, { action: 'iniciar', version: 2 }, tecnicoActor);
+      validarTransicion(assignedRequest, { action: 'iniciar', version: 2 }, tecnicoActor);
     } catch (err: any) {
       expect(err.code).toBe('SIN_ASIGNACION');
       expect(err.httpStatus).toBe(403);
@@ -122,7 +122,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
   });
 
   it('RN-01: rechaza el cierre si no existe resolución documentada (mínimo 30 caracteres)', () => {
-    const resueltaSinResolucion: ServiceRequestSnapshot = {
+    const resueltaSinResolucion: InstantaneaSolicitudServicio = {
       ...baseRequest,
       status: 'RESUELTA',
       resolution: null,
@@ -130,15 +130,15 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
     };
 
     expect(() =>
-      validateTransition(
+      validarTransicion(
         resueltaSinResolucion,
         { action: 'cerrar', version: 4 },
         coordinadorActor
       )
-    ).toThrow(DomainError);
+    ).toThrow(ErrorDominio);
 
     try {
-      validateTransition(resueltaSinResolucion, { action: 'cerrar', version: 4 }, coordinadorActor);
+      validarTransicion(resueltaSinResolucion, { action: 'cerrar', version: 4 }, coordinadorActor);
     } catch (err: any) {
       expect(err.code).toBe('RESOLUCION_REQUERIDA');
       expect(err.httpStatus).toBe(422);
@@ -146,7 +146,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
   });
 
   it('RN-04: rechaza cualquier modificación en solicitud CERRADA excepto reapertura autorizada', () => {
-    const closedRequest: ServiceRequestSnapshot = {
+    const closedRequest: InstantaneaSolicitudServicio = {
       ...baseRequest,
       status: 'CERRADA',
       resolution: 'Resolución válida previa con más de 30 caracteres documentados.',
@@ -154,15 +154,15 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
     };
 
     expect(() =>
-      validateTransition(
+      validarTransicion(
         closedRequest,
         { action: 'iniciar', version: 5 },
         tecnicoActor
       )
-    ).toThrow(DomainError);
+    ).toThrow(ErrorDominio);
 
     try {
-      validateTransition(closedRequest, { action: 'iniciar', version: 5 }, tecnicoActor);
+      validarTransicion(closedRequest, { action: 'iniciar', version: 5 }, tecnicoActor);
     } catch (err: any) {
       expect(err.code).toBe('SOLICITUD_CERRADA');
       expect(err.httpStatus).toBe(409);
@@ -170,14 +170,14 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
   });
 
   it('RN-04: permite reapertura de solicitud CERRADA con motivo justificado >= 20 caracteres', () => {
-    const closedRequest: ServiceRequestSnapshot = {
+    const closedRequest: InstantaneaSolicitudServicio = {
       ...baseRequest,
       status: 'CERRADA',
       resolution: 'Resolución previa documentada válida para el caso de prueba.',
       version: 5,
     };
 
-    const rule = validateTransition(
+    const rule = validarTransicion(
       closedRequest,
       {
         action: 'reapertura',

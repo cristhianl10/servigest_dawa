@@ -1,10 +1,10 @@
 import { NextFunction, Request, Response } from 'express';
-import { notificationListFilterSchema } from '@servigest/shared';
-import { sseHub } from '../../infrastructure/sse/sse-hub.ts';
-import type { NotificationRecord } from './notifications.repository.ts';
-import { NotificationsService } from './notifications.service.ts';
+import { esquemaFiltroListaNotificaciones } from '@servigest/shared';
+import { hubSse } from '../../infrastructure/sse/sse-hub.ts';
+import type { RegistroNotificacion } from './notifications.repository.ts';
+import { ServicioNotificaciones } from './notifications.service.ts';
 
-function toOutput(notification: NotificationRecord) {
+function aSalida(notification: RegistroNotificacion) {
   return {
     id: notification.id,
     type: notification.type,
@@ -17,15 +17,15 @@ function toOutput(notification: NotificationRecord) {
   };
 }
 
-export class NotificationsController {
-  constructor(private readonly service: NotificationsService) {}
+export class ControladorNotificaciones {
+  constructor(private readonly service: ServicioNotificaciones) {}
 
-  public list = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const filter = notificationListFilterSchema.parse(req.query);
-      const result = await this.service.list(res.locals.user.id, filter);
+      const filter = esquemaFiltroListaNotificaciones.parse(req.query);
+      const result = await this.service.listar(res.locals.user.id, filter);
       res.status(200).json({
-        data: result.items.map(toOutput),
+        data: result.items.map(aSalida),
         meta: {
           page: filter.page,
           pageSize: filter.pageSize,
@@ -39,25 +39,25 @@ export class NotificationsController {
     }
   };
 
-  public markRead = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  public marcarLeida = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const notification = await this.service.markRead(
+      const notification = await this.service.marcarLeida(
         res.locals.user.id,
         req.params.id
       );
-      res.status(200).json({ data: toOutput(notification) });
+      res.status(200).json({ data: aSalida(notification) });
     } catch (err) {
       next(err);
     }
   };
 
-  public markAllRead = async (
+  public marcarTodasLeidas = async (
     _req: Request,
     res: Response,
     next: NextFunction
   ): Promise<void> => {
     try {
-      await this.service.markAllRead(res.locals.user.id);
+      await this.service.marcarTodasLeidas(res.locals.user.id);
       res.status(204).send();
     } catch (err) {
       next(err);
@@ -67,6 +67,6 @@ export class NotificationsController {
   public stream = (req: Request, res: Response): void => {
     const lastEventId =
       req.header('Last-Event-ID') || (req.query.lastEventId as string | undefined);
-    sseHub.registerClient(res.locals.user.id, res, lastEventId);
+    hubSse.registerClient(res.locals.user.id, res, lastEventId);
   };
 }

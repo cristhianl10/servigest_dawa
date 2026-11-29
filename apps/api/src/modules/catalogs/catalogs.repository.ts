@@ -1,34 +1,34 @@
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type {
-  CreateHolidayDto,
-  CreateServiceCategoryDto,
-  CreateSpecialtyDto,
-  Priority,
-  UpdateParameterDto,
-  UpdateServiceCategoryDto,
-  UpdateSpecialtyDto,
+  CrearFeriadoDto,
+  CrearCategoriaServicioDto,
+  CrearEspecialidadDto,
+  Prioridad,
+  ActualizarParametroDto,
+  ActualizarCategoriaServicioDto,
+  ActualizarEspecialidadDto,
 } from '@servigest/shared';
 import type {
-  HolidayRecord,
-  ICatalogRepository,
-  RequestStatusRecord,
-  ServiceCategoryRecord,
-  SpecialtyRecord,
-  SystemParameterRecord,
+  RegistroFeriado,
+  IRepositorioCatalogos,
+  RegistroEstadoSolicitud,
+  RegistroCategoriaServicio,
+  RegistroEspecialidad,
+  RegistroParametroSistema,
 } from './catalogs.service.ts';
 
-type PrismaClientLike = Pick<
+type ClientePrismaSimilar = Pick<
   PrismaClient,
   'specialty' | 'serviceCategory' | 'requestStatus' | 'systemParameter' | 'holiday'
 >;
 
-function mapSpecialty(row: {
+function mapearEspecialidad(row: {
   id: number;
   code: string;
   name: string;
   description: string | null;
   status: string;
-}): SpecialtyRecord {
+}): RegistroEspecialidad {
   return {
     id: row.id,
     code: row.code,
@@ -38,7 +38,7 @@ function mapSpecialty(row: {
   };
 }
 
-function mapCategory(row: {
+function mapearCategoria(row: {
   id: number;
   code: string;
   name: string;
@@ -46,48 +46,48 @@ function mapCategory(row: {
   defaultPriority: string;
   status: string;
   specialty?: { id: number; code: string; name: string } | null;
-}): ServiceCategoryRecord {
+}): RegistroCategoriaServicio {
   return {
     id: row.id,
     code: row.code,
     name: row.name,
     specialtyId: row.specialtyId,
     specialty: row.specialty ?? null,
-    defaultPriority: row.defaultPriority as Priority,
+    defaultPriority: row.defaultPriority as Prioridad,
     status: row.status === 'ACTIVA' ? 'ACTIVA' : 'INACTIVA',
   };
 }
 
-function toDateOnly(value: string): Date {
+function aFechaSinHora(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
-export class PrismaCatalogRepository implements ICatalogRepository {
-  constructor(private readonly client: PrismaClientLike) {}
+export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
+  constructor(private readonly client: ClientePrismaSimilar) {}
 
-  public async listSpecialties(): Promise<SpecialtyRecord[]> {
+  public async listarEspecialidades(): Promise<RegistroEspecialidad[]> {
     const rows = await this.client.specialty.findMany({ orderBy: { id: 'asc' } });
-    return rows.map(mapSpecialty);
+    return rows.map(mapearEspecialidad);
   }
 
-  public async findSpecialtyById(id: number): Promise<SpecialtyRecord | null> {
+  public async buscarEspecialidadPorId(id: number): Promise<RegistroEspecialidad | null> {
     const row = await this.client.specialty.findUnique({ where: { id } });
-    return row ? mapSpecialty(row) : null;
+    return row ? mapearEspecialidad(row) : null;
   }
 
-  public async findSpecialtyByCode(code: string): Promise<SpecialtyRecord | null> {
+  public async buscarEspecialidadPorCodigo(code: string): Promise<RegistroEspecialidad | null> {
     const row = await this.client.specialty.findUnique({ where: { code } });
-    return row ? mapSpecialty(row) : null;
+    return row ? mapearEspecialidad(row) : null;
   }
 
-  public async findSpecialtyByName(name: string): Promise<SpecialtyRecord | null> {
+  public async buscarEspecialidadPorNombre(name: string): Promise<RegistroEspecialidad | null> {
     const row = await this.client.specialty.findFirst({
       where: { name: { equals: name, mode: 'insensitive' } },
     });
-    return row ? mapSpecialty(row) : null;
+    return row ? mapearEspecialidad(row) : null;
   }
 
-  public async createSpecialty(input: CreateSpecialtyDto): Promise<SpecialtyRecord> {
+  public async crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad> {
     const row = await this.client.specialty.create({
       data: {
         code: input.code,
@@ -95,13 +95,13 @@ export class PrismaCatalogRepository implements ICatalogRepository {
         description: input.description ?? null,
       },
     });
-    return mapSpecialty(row);
+    return mapearEspecialidad(row);
   }
 
-  public async updateSpecialty(
+  public async actualizarEspecialidad(
     id: number,
-    input: UpdateSpecialtyDto
-  ): Promise<SpecialtyRecord> {
+    input: ActualizarEspecialidadDto
+  ): Promise<RegistroEspecialidad> {
     const row = await this.client.specialty.update({
       where: { id },
       data: {
@@ -111,34 +111,34 @@ export class PrismaCatalogRepository implements ICatalogRepository {
         ...(input.status !== undefined ? { status: input.status } : {}),
       },
     });
-    return mapSpecialty(row);
+    return mapearEspecialidad(row);
   }
 
-  public async listCategories(): Promise<ServiceCategoryRecord[]> {
+  public async listarCategorias(): Promise<RegistroCategoriaServicio[]> {
     const rows = await this.client.serviceCategory.findMany({
       include: { specialty: { select: { id: true, code: true, name: true } } },
       orderBy: { id: 'asc' },
     });
-    return rows.map(mapCategory);
+    return rows.map(mapearCategoria);
   }
 
-  public async findCategoryById(id: number): Promise<ServiceCategoryRecord | null> {
+  public async buscarCategoriaPorId(id: number): Promise<RegistroCategoriaServicio | null> {
     const row = await this.client.serviceCategory.findUnique({
       where: { id },
       include: { specialty: { select: { id: true, code: true, name: true } } },
     });
-    return row ? mapCategory(row) : null;
+    return row ? mapearCategoria(row) : null;
   }
 
-  public async findCategoryByCode(code: string): Promise<ServiceCategoryRecord | null> {
+  public async buscarCategoriaPorCodigo(code: string): Promise<RegistroCategoriaServicio | null> {
     const row = await this.client.serviceCategory.findUnique({
       where: { code },
       include: { specialty: { select: { id: true, code: true, name: true } } },
     });
-    return row ? mapCategory(row) : null;
+    return row ? mapearCategoria(row) : null;
   }
 
-  public async createCategory(input: CreateServiceCategoryDto): Promise<ServiceCategoryRecord> {
+  public async crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio> {
     const row = await this.client.serviceCategory.create({
       data: {
         code: input.code,
@@ -148,13 +148,13 @@ export class PrismaCatalogRepository implements ICatalogRepository {
       },
       include: { specialty: { select: { id: true, code: true, name: true } } },
     });
-    return mapCategory(row);
+    return mapearCategoria(row);
   }
 
-  public async updateCategory(
+  public async actualizarCategoria(
     id: number,
-    input: UpdateServiceCategoryDto
-  ): Promise<ServiceCategoryRecord> {
+    input: ActualizarCategoriaServicioDto
+  ): Promise<RegistroCategoriaServicio> {
     const row = await this.client.serviceCategory.update({
       where: { id },
       data: {
@@ -168,10 +168,10 @@ export class PrismaCatalogRepository implements ICatalogRepository {
       },
       include: { specialty: { select: { id: true, code: true, name: true } } },
     });
-    return mapCategory(row);
+    return mapearCategoria(row);
   }
 
-  public async listStatuses(): Promise<RequestStatusRecord[]> {
+  public async listarEstados(): Promise<RegistroEstadoSolicitud[]> {
     const rows = await this.client.requestStatus.findMany({ orderBy: { sortOrder: 'asc' } });
     return rows.map((row) => ({
       id: row.id,
@@ -182,7 +182,7 @@ export class PrismaCatalogRepository implements ICatalogRepository {
     }));
   }
 
-  public async listParameters(): Promise<SystemParameterRecord[]> {
+  public async listarParametros(): Promise<RegistroParametroSistema[]> {
     const rows = await this.client.systemParameter.findMany({ orderBy: { key: 'asc' } });
     return rows.map((row) => ({
       key: row.key,
@@ -193,7 +193,7 @@ export class PrismaCatalogRepository implements ICatalogRepository {
     }));
   }
 
-  public async findParameterByKey(key: string): Promise<SystemParameterRecord | null> {
+  public async buscarParametroPorClave(key: string): Promise<RegistroParametroSistema | null> {
     const row = await this.client.systemParameter.findUnique({ where: { key } });
     if (!row) return null;
     return {
@@ -205,11 +205,11 @@ export class PrismaCatalogRepository implements ICatalogRepository {
     };
   }
 
-  public async updateParameter(
+  public async actualizarParametro(
     key: string,
-    input: UpdateParameterDto,
+    input: ActualizarParametroDto,
     updatedBy: string
-  ): Promise<SystemParameterRecord> {
+  ): Promise<RegistroParametroSistema> {
     const row = await this.client.systemParameter.update({
       where: { key },
       data: {
@@ -227,7 +227,7 @@ export class PrismaCatalogRepository implements ICatalogRepository {
     };
   }
 
-  public async listHolidays(): Promise<HolidayRecord[]> {
+  public async listarFeriados(): Promise<RegistroFeriado[]> {
     const rows = await this.client.holiday.findMany({ orderBy: { date: 'asc' } });
     return rows.map((row) => ({
       date: row.date.toISOString().slice(0, 10),
@@ -235,39 +235,39 @@ export class PrismaCatalogRepository implements ICatalogRepository {
     }));
   }
 
-  public async findHoliday(date: string): Promise<HolidayRecord | null> {
-    const row = await this.client.holiday.findUnique({ where: { date: toDateOnly(date) } });
+  public async buscarFeriado(date: string): Promise<RegistroFeriado | null> {
+    const row = await this.client.holiday.findUnique({ where: { date: aFechaSinHora(date) } });
     return row ? { date: row.date.toISOString().slice(0, 10), name: row.name } : null;
   }
 
-  public async createHoliday(input: CreateHolidayDto): Promise<HolidayRecord> {
+  public async crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado> {
     const row = await this.client.holiday.create({
-      data: { date: toDateOnly(input.date), name: input.name },
+      data: { date: aFechaSinHora(input.date), name: input.name },
     });
     return { date: row.date.toISOString().slice(0, 10), name: row.name };
   }
 
-  public async deleteHoliday(date: string): Promise<void> {
-    await this.client.holiday.delete({ where: { date: toDateOnly(date) } });
+  public async eliminarFeriado(date: string): Promise<void> {
+    await this.client.holiday.delete({ where: { date: aFechaSinHora(date) } });
   }
 }
 
-export class InMemoryCatalogRepository implements ICatalogRepository {
-  private specialties = new Map<number, SpecialtyRecord>();
-  private categories = new Map<number, ServiceCategoryRecord>();
-  private statuses: RequestStatusRecord[] = [];
-  private parameters = new Map<string, SystemParameterRecord>();
-  private holidays = new Map<string, HolidayRecord>();
+export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
+  private specialties = new Map<number, RegistroEspecialidad>();
+  private categories = new Map<number, RegistroCategoriaServicio>();
+  private statuses: RegistroEstadoSolicitud[] = [];
+  private parameters = new Map<string, RegistroParametroSistema>();
+  private holidays = new Map<string, RegistroFeriado>();
   private nextSpecialtyId = 1;
   private nextCategoryId = 1;
 
   constructor(
     initial: {
-      specialties?: SpecialtyRecord[];
-      categories?: ServiceCategoryRecord[];
-      statuses?: RequestStatusRecord[];
-      parameters?: SystemParameterRecord[];
-      holidays?: HolidayRecord[];
+      specialties?: RegistroEspecialidad[];
+      categories?: RegistroCategoriaServicio[];
+      statuses?: RegistroEstadoSolicitud[];
+      parameters?: RegistroParametroSistema[];
+      holidays?: RegistroFeriado[];
     } = {}
   ) {
     for (const specialty of initial.specialties ?? []) {
@@ -287,33 +287,33 @@ export class InMemoryCatalogRepository implements ICatalogRepository {
     }
   }
 
-  public async listSpecialties(): Promise<SpecialtyRecord[]> {
+  public async listarEspecialidades(): Promise<RegistroEspecialidad[]> {
     return Array.from(this.specialties.values())
       .sort((a, b) => a.id - b.id)
       .map((row) => ({ ...row }));
   }
 
-  public async findSpecialtyById(id: number): Promise<SpecialtyRecord | null> {
+  public async buscarEspecialidadPorId(id: number): Promise<RegistroEspecialidad | null> {
     const row = this.specialties.get(id);
     return row ? { ...row } : null;
   }
 
-  public async findSpecialtyByCode(code: string): Promise<SpecialtyRecord | null> {
+  public async buscarEspecialidadPorCodigo(code: string): Promise<RegistroEspecialidad | null> {
     for (const row of this.specialties.values()) {
       if (row.code.toLowerCase() === code.toLowerCase()) return { ...row };
     }
     return null;
   }
 
-  public async findSpecialtyByName(name: string): Promise<SpecialtyRecord | null> {
+  public async buscarEspecialidadPorNombre(name: string): Promise<RegistroEspecialidad | null> {
     for (const row of this.specialties.values()) {
       if (row.name.toLowerCase() === name.toLowerCase()) return { ...row };
     }
     return null;
   }
 
-  public async createSpecialty(input: CreateSpecialtyDto): Promise<SpecialtyRecord> {
-    const row: SpecialtyRecord = {
+  public async crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad> {
+    const row: RegistroEspecialidad = {
       id: this.nextSpecialtyId++,
       code: input.code,
       name: input.name,
@@ -324,28 +324,28 @@ export class InMemoryCatalogRepository implements ICatalogRepository {
     return { ...row };
   }
 
-  public async updateSpecialty(
+  public async actualizarEspecialidad(
     id: number,
-    input: UpdateSpecialtyDto
-  ): Promise<SpecialtyRecord> {
+    input: ActualizarEspecialidadDto
+  ): Promise<RegistroEspecialidad> {
     const row = this.specialties.get(id);
     if (!row) throw new Error('ESPECIALIDAD_NO_ENCONTRADA');
     Object.assign(row, input);
     return { ...row };
   }
 
-  public async listCategories(): Promise<ServiceCategoryRecord[]> {
+  public async listarCategorias(): Promise<RegistroCategoriaServicio[]> {
     return Array.from(this.categories.values())
       .sort((a, b) => a.id - b.id)
       .map((row) => ({ ...row, specialty: row.specialty ? { ...row.specialty } : null }));
   }
 
-  public async findCategoryById(id: number): Promise<ServiceCategoryRecord | null> {
+  public async buscarCategoriaPorId(id: number): Promise<RegistroCategoriaServicio | null> {
     const row = this.categories.get(id);
     return row ? { ...row, specialty: row.specialty ? { ...row.specialty } : null } : null;
   }
 
-  public async findCategoryByCode(code: string): Promise<ServiceCategoryRecord | null> {
+  public async buscarCategoriaPorCodigo(code: string): Promise<RegistroCategoriaServicio | null> {
     for (const row of this.categories.values()) {
       if (row.code.toLowerCase() === code.toLowerCase()) {
         return { ...row, specialty: row.specialty ? { ...row.specialty } : null };
@@ -354,9 +354,9 @@ export class InMemoryCatalogRepository implements ICatalogRepository {
     return null;
   }
 
-  public async createCategory(input: CreateServiceCategoryDto): Promise<ServiceCategoryRecord> {
+  public async crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio> {
     const specialty = this.specialties.get(input.specialtyId);
-    const row: ServiceCategoryRecord = {
+    const row: RegistroCategoriaServicio = {
       id: this.nextCategoryId++,
       code: input.code,
       name: input.name,
@@ -369,10 +369,10 @@ export class InMemoryCatalogRepository implements ICatalogRepository {
     return { ...row, specialty: row.specialty ? { ...row.specialty } : null };
   }
 
-  public async updateCategory(
+  public async actualizarCategoria(
     id: number,
-    input: UpdateServiceCategoryDto
-  ): Promise<ServiceCategoryRecord> {
+    input: ActualizarCategoriaServicioDto
+  ): Promise<RegistroCategoriaServicio> {
     const row = this.categories.get(id);
     if (!row) throw new Error('CATEGORIA_NO_ENCONTRADA');
     if (input.specialtyId !== undefined) {
@@ -389,26 +389,26 @@ export class InMemoryCatalogRepository implements ICatalogRepository {
     return { ...row, specialty: row.specialty ? { ...row.specialty } : null };
   }
 
-  public async listStatuses(): Promise<RequestStatusRecord[]> {
+  public async listarEstados(): Promise<RegistroEstadoSolicitud[]> {
     return this.statuses.map((row) => ({ ...row }));
   }
 
-  public async listParameters(): Promise<SystemParameterRecord[]> {
+  public async listarParametros(): Promise<RegistroParametroSistema[]> {
     return Array.from(this.parameters.values())
       .sort((a, b) => a.key.localeCompare(b.key))
       .map((row) => ({ ...row }));
   }
 
-  public async findParameterByKey(key: string): Promise<SystemParameterRecord | null> {
+  public async buscarParametroPorClave(key: string): Promise<RegistroParametroSistema | null> {
     const row = this.parameters.get(key);
     return row ? { ...row } : null;
   }
 
-  public async updateParameter(
+  public async actualizarParametro(
     key: string,
-    input: UpdateParameterDto,
+    input: ActualizarParametroDto,
     updatedBy: string
-  ): Promise<SystemParameterRecord> {
+  ): Promise<RegistroParametroSistema> {
     const row = this.parameters.get(key);
     if (!row) throw new Error('PARAMETRO_NO_ENCONTRADO');
     row.value = input.value;
@@ -418,24 +418,24 @@ export class InMemoryCatalogRepository implements ICatalogRepository {
     return { ...row };
   }
 
-  public async listHolidays(): Promise<HolidayRecord[]> {
+  public async listarFeriados(): Promise<RegistroFeriado[]> {
     return Array.from(this.holidays.values())
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((row) => ({ ...row }));
   }
 
-  public async findHoliday(date: string): Promise<HolidayRecord | null> {
+  public async buscarFeriado(date: string): Promise<RegistroFeriado | null> {
     const row = this.holidays.get(date);
     return row ? { ...row } : null;
   }
 
-  public async createHoliday(input: CreateHolidayDto): Promise<HolidayRecord> {
-    const row: HolidayRecord = { date: input.date, name: input.name };
+  public async crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado> {
+    const row: RegistroFeriado = { date: input.date, name: input.name };
     this.holidays.set(row.date, row);
     return { ...row };
   }
 
-  public async deleteHoliday(date: string): Promise<void> {
+  public async eliminarFeriado(date: string): Promise<void> {
     this.holidays.delete(date);
   }
 }
