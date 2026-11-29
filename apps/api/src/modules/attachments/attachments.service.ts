@@ -1,5 +1,4 @@
 import { randomUUID } from 'node:crypto';
-import path from 'node:path';
 import {
   TIPOS_MIME_ADJUNTO_PERMITIDOS,
   TAMANO_MAXIMO_ADJUNTO_BYTES,
@@ -74,8 +73,11 @@ function detectarTipoMime(buffer: Buffer): string | null {
 }
 
 function sanitizarNombreArchivo(fileName: string, extension: string): string {
-  const base = path
-    .basename(fileName)
+  // Usar siempre separadores POSIX: path.basename depende del sistema operativo y en Windows
+  // descarta también la parte del nombre que contiene '\\'.
+  const base = fileName
+    .split('/')
+    .pop()!
     .replace(/[\u0000-\u001f\u007f"\\/]/g, '_')
     .trim()
     .slice(0, 250);

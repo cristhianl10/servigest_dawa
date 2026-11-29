@@ -98,5 +98,3 @@ El backend y el frontend están implementados y verificados con typecheck, build
 - despliegue público y checklist de seguridad operativa;
 - evidencia manual de accesibilidad, manuales y video;
 - ejecución de la matriz E2E y de pruebas de integración en un entorno con PostgreSQL.
-
-**Problema conocido:** el caso `TC-ADJ-02` falla en Windows porque `path.basename` trata `\` como separador de ruta; en Linux el resultado es `factura_rara.pdf`. La lógica es anterior a la refactorización a nombres en español.
