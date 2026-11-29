@@ -1,0 +1,101 @@
+# ServiGest Ecuador
+
+Sistema de gestión de solicitudes de servicio técnico para el Proyecto Integrador DAWA P1.
+
+Monorepo con tres paquetes:
+
+| Paquete | Descripción |
+| :--- | :--- |
+| `packages/shared` | Contratos Zod y tipos compartidos entre API y frontend. |
+| `apps/api` | API REST Node + Express + Prisma/PostgreSQL, SSE y OpenAPI. |
+| `apps/web` | Frontend React + Vite + TypeScript. |
+
+La documentación completa (especificación, arquitectura, contratos, pruebas y despliegue) está en [`docs/README.md`](docs/README.md).
+
+## Requisitos
+
+- Node.js 20 o superior.
+- pnpm (se recomienda habilitar Corepack: `corepack enable`).
+- PostgreSQL 16 (o Docker para levantarlo con `docker compose`).
+
+> Si `pnpm` no está en el PATH, reemplace `pnpm` por `corepack pnpm` en todos los comandos.
+
+## Instalación local
+
+```bash
+corepack pnpm install --frozen-lockfile
+cp .env.example .env
+```
+
+Ajuste `DATABASE_URL` y `JWT_SECRET` en `.env`. Los valores incluidos son **solo de desarrollo**.
+
+### Base de datos
+
+```bash
+corepack pnpm --filter @servigest/shared build
+corepack pnpm --filter @servigest/api prisma:generate
+corepack pnpm --filter @servigest/api exec prisma migrate deploy
+```
+
+La migración inicial está en `apps/api/prisma/migrations/`. El esquema y los datos seed SQL alternativos están en `database/`.
+
+También puede levantar PostgreSQL con Docker:
+
+```bash
+docker compose up -d db
+```
+
+El puerto expuesto es `5433` (interno `5432`).
+
+### Desarrollo
+
+```bash
+corepack pnpm dev:api   # http://localhost:3000
+corepack pnpm dev:web   # http://localhost:5173
+```
+
+La API expone `GET /api/health` y la documentación OpenAPI en `/api/docs`.
+
+### Build y verificación
+
+```bash
+corepack pnpm -r typecheck
+corepack pnpm --filter @servigest/api test
+corepack pnpm --filter @servigest/shared build
+corepack pnpm --filter @servigest/api build
+corepack pnpm --filter @servigest/web build
+```
+
+## Docker
+
+```bash
+docker compose up --build
+```
+
+Los servicios `db` y `api` están listos para usar. El servicio `web` requiere `apps/web/Dockerfile`, que todavía no está incluido en el repositorio; mientras tanto ejecute el frontend con `corepack pnpm dev:web`.
+
+## Cuentas de demostración (solo desarrollo)
+
+Contraseña para todas: `ServiGest2026*`
+
+| Rol | Correo |
+| :--- | :--- |
+| ADMIN | `admin@servigest.ec` |
+| COORDINADOR | `coordinador@servigest.ec` |
+| TECNICO | `tecnico@servigest.ec` |
+| CLIENTE | `cliente@servigest.ec` |
+
+Deshabilite o cambie estas cuentas en cualquier ambiente público.
+
+## Estado y pendientes
+
+El backend y el frontend están implementados y verificados con typecheck, build y pruebas unitarias. Siguen pendientes, con evidencia documentada en `docs/12-verificacion-local.md` y `docs/13-auditoria-pendientes.md`:
+
+- pruebas de integración contra PostgreSQL y cobertura ≥80 % en dominio/servicios;
+- pruebas de componentes UI y de rendimiento (p95);
+- despliegue público y checklist de seguridad operativa;
+- envío real de correo para recuperación de contraseña;
+- evidencia manual de accesibilidad, manuales y video;
+- `Dockerfile` del frontend.
+
+**Problema conocido:** el caso `TC-ADJ-02` falla en Windows porque `path.basename` trata `\` como separador de ruta; en Linux el resultado es `factura_rara.pdf`. La lógica es anterior a la refactorización a nombres en español.
