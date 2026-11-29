@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { EventoNotificacion } from '@servigest/shared';
 import {
@@ -22,8 +22,8 @@ export function usarNotificaciones(): EstadoNotificaciones {
   const { user } = usarAutenticacion();
   const queryClient = useQueryClient();
   const aviso = usarAviso();
-  const [cantidadNoLeidas, setUnreadCount] = useState(0);
-  const [conectado, setConnected] = useState(false);
+  const [cantidadNoLeidas, establecerCantidadNoLeidas] = useState(0);
+  const [conectado, establecerConectado] = useState(false);
   const reconnectRef = useRef<number | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -31,16 +31,16 @@ export function usarNotificaciones(): EstadoNotificaciones {
     if (!user) return;
     try {
       const response = await api.listar<ElementoNotificacion>('/notificaciones?page=1&pageSize=1');
-      setUnreadCount(response.meta.cantidadNoLeidas ?? 0);
+      establecerCantidadNoLeidas(response.meta.unreadCount ?? 0);
     } catch {
-      // El badge no debe romper la sesión si la consulta falla.
+      // El badge no debe romper la sesiÃ³n si la consulta falla.
     }
   }, [user]);
 
   useEffect(() => {
     if (!user) {
-      setUnreadCount(0);
-      setConnected(false);
+      establecerCantidadNoLeidas(0);
+      establecerConectado(false);
       return;
     }
     void refrescarNoLeidas();
@@ -109,7 +109,7 @@ export function usarNotificaciones(): EstadoNotificaciones {
         }
 
         attempt = 0;
-        setConnected(true);
+        establecerConectado(true);
         const reader = response.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
@@ -137,19 +137,19 @@ export function usarNotificaciones(): EstadoNotificaciones {
               try {
                 handleEvent(JSON.parse(data) as EventoNotificacion);
               } catch {
-                // Ignorar payload inválido y mantener el stream.
+                // Ignorar payload invÃ¡lido y mantener el stream.
               }
             }
           }
         }
-        setConnected(false);
+        establecerConectado(false);
         if (!disposed) scheduleReconnect();
       } catch (err) {
         if (disposed || (err as DOMException)?.name === 'AbortError') return;
         if (err instanceof ErrorApi && err.status === 401) {
           await refrescarTokenAcceso();
         }
-        setConnected(false);
+        establecerConectado(false);
         scheduleReconnect();
       }
     };
@@ -158,7 +158,7 @@ export function usarNotificaciones(): EstadoNotificaciones {
 
     return () => {
       disposed = true;
-      setConnected(false);
+      establecerConectado(false);
       abortRef.current?.abort();
       if (reconnectRef.current) window.clearTimeout(reconnectRef.current);
     };
@@ -166,3 +166,4 @@ export function usarNotificaciones(): EstadoNotificaciones {
 
   return { cantidadNoLeidas, conectado, refrescarNoLeidas };
 }
+

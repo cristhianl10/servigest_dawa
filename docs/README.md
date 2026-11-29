@@ -58,7 +58,7 @@ Especificar (01) → Planificar (02–04) → Descomponer (06) → Implementar (
 | Plan técnico | Completado (v1.0) |
 | Tareas | Completadas (v1.0) |
 | Implementación | Frontend y backend implementados; integración local disponible |
-| Pruebas | 100 pruebas unitarias de API en verde; integración y E2E requieren entorno con PostgreSQL |
+| Pruebas | 100 unitarias, 4 de integración, 1 de rendimiento y 14 E2E en verde |
 | Despliegue | Docker compose completo; despliegue público pendiente |
 
 ## Decisiones abiertas

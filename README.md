@@ -45,6 +45,8 @@ Las pruebas de integración requieren `DATABASE_URL` y `JWT_SECRET` apuntando a 
 
 `test:performance` inserta 10 000 solicitudes con prefijo `PERF-` y las elimina al terminar; mide 20 llamadas a `/api/dashboard/indicadores` y exige p95 < 2 s. Resultado obtenido en entorno local: **p95 231 ms**.
 
+Para E2E, levante API y frontend y defina `E2E_API_URL` (por ejemplo `http://127.0.0.1:3000/api`) y `E2E_BASE_URL` (por defecto `http://127.0.0.1:5174`). Resultado obtenido: **14/14 pruebas Playwright en verde** con Chromium, incluyendo E2E-01/02/03, matriz de autorización y accesibilidad responsive. Use una base desechable: los flujos crean solicitudes y renuevan tokens de refresh. Para evitar el límite de intentos de login durante la matriz, configure `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` alto en el entorno de pruebas.
+
 También puede levantar PostgreSQL con Docker:
 
 ```bash
@@ -70,6 +72,7 @@ corepack pnpm --filter @servigest/api test
 corepack pnpm --filter @servigest/api test:integration
 corepack pnpm --filter @servigest/api test:performance
 corepack pnpm --filter @servigest/shared build
+corepack pnpm --filter @servigest/web test:e2e
 corepack pnpm --filter @servigest/api build
 corepack pnpm --filter @servigest/web build
 ```

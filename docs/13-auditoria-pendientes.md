@@ -143,9 +143,13 @@ Tras la refactorización a nombres en español y los cambios posteriores en `dev
 - Se activaron cabeceras de seguridad con `helmet` (CSP desactivada por Swagger UI).
 - Se corrigió el saneado de nombres de adjuntos para que no dependa del sistema operativo; las 100 pruebas unitarias de API pasan.
 
-Pendientes sin evidencia en el repositorio: integración real contra PostgreSQL,
-ejecución de la matriz E2E, pruebas de rendimiento, despliegue público y revisión
-manual de accesibilidad.
+Se ejecutaron también las suites de integración (4/4), rendimiento (p95 231 ms) y
+E2E (14/14) contra PostgreSQL 18. Durante E2E se detectó y corrigió un cambio
+accidental del contrato JSON `meta.unreadCount` en el frontend, restaurado a su
+nombre original.
+
+Pendientes sin evidencia en el repositorio: despliegue público y revisión manual
+con lector de pantalla/contraste percibido.
 
 ## Regla para futuras auditorías
 

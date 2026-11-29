@@ -68,6 +68,9 @@ Después de esta verificación se completaron, en la rama `dev/jeremy`:
 | Correo de recuperación | Servicio SMTP cableado; sin SMTP no se envía y se registra aviso. |
 | Cabeceras de seguridad | `helmet` activo en la API. |
 | Pruebas unitarias API | 100/100 en verde (incluye correo y cabeceras). |
+| Pruebas de integración | 4/4 en verde contra PostgreSQL 18. |
+| Pruebas de rendimiento | TC-PERF-01 en verde, p95 231 ms con 10 000 solicitudes. |
+| E2E Playwright | 14/14 en verde con Chromium (flujos, matriz, SSE y accesibilidad). |
 
-Sigue pendiente la ejecución real de E2E/integración, la evidencia de rendimiento y
-el despliegue público.
+Sigue pendiente únicamente el despliegue público y la evidencia manual con lector de
+pantalla. Los comandos y variables de entorno están en el README raíz.

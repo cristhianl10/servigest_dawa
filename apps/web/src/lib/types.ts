@@ -202,7 +202,7 @@ export interface MetaLista {
   pageSize: number;
   total: number;
   totalPages: number;
-  cantidadNoLeidas?: number;
+  unreadCount?: number;
 }
 
 export interface RespuestaLista<T> {
