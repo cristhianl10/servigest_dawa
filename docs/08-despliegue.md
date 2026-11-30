@@ -274,7 +274,11 @@ Arquitectura prevista: **API en Render** (`render.yaml`) + **frontend en Vercel*
 5. Crear el proyecto en Vercel apuntando a este repositorio. `vercel.json` instala con Corepack y compila solo `@servigest/web`. Definir `VITE_API_URL=https://<api-render>/api`.
 6. Verificar: `/api/health` con `db: UP`, login con una cuenta demo, SSE en vivo y dashboard con datos.
 
-**Estado real:** la configuración está preparada y validada con builds locales, pero **no existe una URL pública desplegada** porque requiere las credenciales de las cuentas de Render/Vercel del equipo. Cambiar las credenciales demo antes de publicar.
+**Verificación de producción local (2026-11-30):** se compilaron shared, API y web, se ejecutó la API compilada con `NODE_ENV=production` (`node dist/main.js`) y el frontend con `vite preview`. Resultado: `/api/health` con `db: UP`, frontend `200` y **14/14 E2E en verde**, incluido SSE.
+
+> `VITE_API_URL` se incorpora al bundle en tiempo de **build**: debe definirse antes de `pnpm build`, no solo al arrancar el servidor estático. Para la suite E2E conviene elevar `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` en el entorno de pruebas.
+
+**Estado real:** la configuración está preparada y validada en modo producción local, pero **no existe una URL pública desplegada** porque requiere las credenciales de las cuentas de Render/Vercel del equipo. Cambiar las credenciales demo antes de publicar.
 
 ## 11. Checklist de entrega reproducible
 
