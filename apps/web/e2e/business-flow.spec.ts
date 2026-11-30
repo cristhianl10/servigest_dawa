@@ -46,9 +46,9 @@ async function abrirFlujoNotificaciones(tokenAcceso: string) {
   const decodificador = new TextDecoder();
   let acumulado = '';
   let listo!: () => void;
-  let notificar!: (evento: { type: string; idSolicitud: string | null; title: string }) => void;
+  let notificar!: (evento: { type: string; requestId: string | null; title: string }) => void;
   const promesaLista = new Promise<void>((resolver) => { listo = resolver; });
-  const promesaNotificacion = new Promise<{ type: string; idSolicitud: string | null; title: string }>((resolver) => { notificar = resolver; });
+  const promesaNotificacion = new Promise<{ type: string; requestId: string | null; title: string }>((resolver) => { notificar = resolver; });
 
   void (async () => {
     try {
