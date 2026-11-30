@@ -9,7 +9,9 @@ coverage/
 .DS_Store
 playwright-report/
 test-results/
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 
 # Almacenamiento local de adjuntos
