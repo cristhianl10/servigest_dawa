@@ -16,6 +16,9 @@ import {
   formatearFechaHora,
 } from '../lib/utils';
 
+/**
+ * Describe la estructura de accion usada en RequestDetailPage.
+ */
 interface OpcionAccion {
   action: AccionTransicion | 'asignar' | 'reapertura';
   label: string;
@@ -24,6 +27,12 @@ interface OpcionAccion {
   tone?: 'primary' | 'danger' | 'ghost';
 }
 
+/**
+ * Constante ACTION_RULES de configuración de RequestDetailPage.
+ */
+/**
+ * Constante ACTION_RULES de configuración de RequestDetailPage.
+ */
 const ACTION_RULES: Record<string, OpcionAccion[]> = {
   REGISTRADA: [
     { action: 'aprobar', label: 'Aprobar', tone: 'primary' },
@@ -57,6 +66,12 @@ const ACTION_RULES: Record<string, OpcionAccion[]> = {
   ],
 };
 
+/**
+ * Constante ACTION_ROLES de configuración de RequestDetailPage.
+ */
+/**
+ * Constante ACTION_ROLES de configuración de RequestDetailPage.
+ */
 const ACTION_ROLES: Record<string, string[]> = {
   aprobar: ['ADMIN', 'COORDINADOR'],
   cancelar: ['ADMIN', 'COORDINADOR', 'CLIENTE'],
@@ -70,6 +85,9 @@ const ACTION_ROLES: Record<string, string[]> = {
   reabrir_trabajo: ['COORDINADOR'],
 };
 
+/**
+ * Realiza la operación detalle solicitud en RequestDetailPage.
+ */
 export function PaginaDetalleSolicitud() {
   const { id = '' } = useParams();
   const { user } = usarAutenticacion();

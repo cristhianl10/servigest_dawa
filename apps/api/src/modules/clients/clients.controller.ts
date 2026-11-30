@@ -12,6 +12,10 @@ import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 import type { RegistroEquipo, RegistroCliente, RegistroSedeCliente } from './clients.service.ts';
 import { ServicioClientes } from './clients.service.ts';
 
+/**
+ * Realiza la operación cliente en clients.controller.
+ * @param client - Valor de client.
+ */
 function aCliente(client: RegistroCliente) {
   return {
     id: client.id,
@@ -27,6 +31,10 @@ function aCliente(client: RegistroCliente) {
   };
 }
 
+/**
+ * Realiza la operación sede en clients.controller.
+ * @param site - Valor de site.
+ */
 function aSede(site: RegistroSedeCliente) {
   return {
     id: site.id,
@@ -42,6 +50,10 @@ function aSede(site: RegistroSedeCliente) {
   };
 }
 
+/**
+ * Realiza la operación equipo en clients.controller.
+ * @param asset - Valor de asset.
+ */
 function aEquipo(asset: RegistroEquipo) {
   return {
     id: asset.id,
@@ -56,6 +68,9 @@ function aEquipo(asset: RegistroEquipo) {
   };
 }
 
+/**
+ * Representa clientes del módulo clients.controller.
+ */
 export class ControladorClientes {
   constructor(private readonly service: ServicioClientes) {}
 
@@ -187,6 +202,11 @@ export class ControladorClientes {
     }
   };
 
+  /**
+   * Realiza la operación client access en clients.controller.
+   * @param res - Valor de res.
+   * @param clientId - Valor de clientId.
+   */
   private assertClientAccess(res: Response, clientId: string): void {
     const user = res.locals.user;
     if (user?.role === 'CLIENTE' && user.clientId !== clientId) {

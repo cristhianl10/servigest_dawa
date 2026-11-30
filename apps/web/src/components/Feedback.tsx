@@ -2,6 +2,9 @@ import type { ReactNode } from 'react';
 import { ErrorApi } from '../lib/api';
 import { Icono, type NombreIcono } from './Icon';
 
+/**
+ * Realiza la operación pantalla completa en Feedback.
+ */
 export function CargadorPantallaCompleta({ label = 'Cargando…' }: { label?: string }) {
   return (
     <div className="full-page-center" role="status" aria-live="polite">
@@ -11,6 +14,9 @@ export function CargadorPantallaCompleta({ label = 'Cargando…' }: { label?: st
   );
 }
 
+/**
+ * Realiza la operación carga en Feedback.
+ */
 export function BloqueCarga({ label = 'Cargando información…' }: { label?: string }) {
   return (
     <div className="loading-block" role="status" aria-live="polite">
@@ -20,6 +26,9 @@ export function BloqueCarga({ label = 'Cargando información…' }: { label?: st
   );
 }
 
+/**
+ * Realiza la operación error en Feedback.
+ */
 export function BloqueError({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const apiError = error instanceof ErrorApi ? error : null;
   return (
@@ -39,6 +48,9 @@ export function BloqueError({ error, onRetry }: { error: unknown; onRetry?: () =
   );
 }
 
+/**
+ * Realiza la operación vacio en Feedback.
+ */
 export function EstadoVacio({
   icon = 'ticket',
   title,
@@ -60,6 +72,9 @@ export function EstadoVacio({
   );
 }
 
+/**
+ * Realiza la operación vacio en Feedback.
+ */
 export function BloqueVacio({
   title,
   description,

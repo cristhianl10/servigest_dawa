@@ -4,6 +4,10 @@ import { ZodError } from 'zod';
 import { RespuestaErrorApi } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
+/**
+ * Traduce error conocido en error-handler.
+ * @param err - Valor de err.
+ */
 export function traducirErrorConocido(err: unknown): ErrorDominio | null {
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === 'P2002') {
@@ -36,6 +40,13 @@ export function traducirErrorConocido(err: unknown): ErrorDominio | null {
   return null;
 }
 
+/**
+ * Realiza la operación manejador errores en error-handler.
+ * @param err - Valor de err.
+ * @param req - Valor de req.
+ * @param res - Valor de res.
+ * @param _next - Valor de _next.
+ */
 export function middlewareManejadorErrores(
   err: unknown,
   req: Request,

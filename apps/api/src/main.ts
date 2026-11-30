@@ -3,7 +3,19 @@ dotenv.config();
 
 import { crearAplicacion } from './app';
 
+/**
+ * Valor port utilizado en main.
+ */
+/**
+ * Valor port utilizado en main.
+ */
 const port = process.env.PORT || 3000;
+/**
+ * Valor app utilizado en main.
+ */
+/**
+ * Valor app utilizado en main.
+ */
 const app = crearAplicacion();
 
 app.listen(port, () => {

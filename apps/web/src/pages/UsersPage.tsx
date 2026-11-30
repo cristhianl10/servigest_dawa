@@ -10,6 +10,9 @@ import { CampoContrasena } from '../components/PasswordField';
 import type { Cliente, Usuario } from '../lib/types';
 import { ETIQUETAS_ROL, mensajeError, formatearFechaHora } from '../lib/utils';
 
+/**
+ * Describe la estructura de formulario usuario usada en UsersPage.
+ */
 interface EstadoFormularioUsuario {
   fullName: string;
   email: string;
@@ -19,6 +22,12 @@ interface EstadoFormularioUsuario {
   temporaryPassword: string;
 }
 
+/**
+ * Constante EMPTY_FORM de configuración de UsersPage.
+ */
+/**
+ * Constante EMPTY_FORM de configuración de UsersPage.
+ */
 const EMPTY_FORM: EstadoFormularioUsuario = {
   fullName: '',
   email: '',
@@ -28,8 +37,17 @@ const EMPTY_FORM: EstadoFormularioUsuario = {
   temporaryPassword: '',
 };
 
+/**
+ * Constante ROLES de configuración de UsersPage.
+ */
+/**
+ * Constante ROLES de configuración de UsersPage.
+ */
 const ROLES: Rol[] = ['ADMIN', 'COORDINADOR', 'TECNICO', 'CLIENTE'];
 
+/**
+ * Realiza la operación usuarios en UsersPage.
+ */
 export function PaginaUsuarios() {
   const { user: currentUser } = usarAutenticacion();
   const aviso = usarAviso();

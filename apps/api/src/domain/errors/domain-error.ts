@@ -1,5 +1,8 @@
 import type { CodigoError, DetalleErrorApi } from '@servigest/shared';
 
+/**
+ * Representa dominio del módulo domain-error.
+ */
 export class ErrorDominio extends Error {
   public readonly code: CodigoError | string;
   public readonly httpStatus: number;

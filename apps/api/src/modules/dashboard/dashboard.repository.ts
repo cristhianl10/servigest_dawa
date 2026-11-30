@@ -1,6 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
 
+/**
+ * Describe la estructura de panel usada en dashboard.repository.
+ */
 export interface FiltrosPanel {
   from: Date;
   to: Date;
@@ -8,11 +11,17 @@ export interface FiltrosPanel {
   categoryId?: number;
 }
 
+/**
+ * Describe la estructura de panel usada en dashboard.repository.
+ */
 export interface AlcancePanel {
   clientId?: string;
   technicianId?: string;
 }
 
+/**
+ * Describe la estructura de solicitud panel usada en dashboard.repository.
+ */
 export interface RegistroSolicitudPanel {
   id: string;
   clientId: string;
@@ -26,6 +35,9 @@ export interface RegistroSolicitudPanel {
   slaPausedMinutes: number;
 }
 
+/**
+ * Describe la estructura de carga tecnico usada en dashboard.repository.
+ */
 export interface RegistroCargaTecnico {
   technicianId: string;
   fullName: string;
@@ -33,22 +45,47 @@ export interface RegistroCargaTecnico {
   capacity: number;
 }
 
+/**
+ * Describe la estructura de repositorio panel usada en dashboard.repository.
+ */
 export interface IRepositorioPanel {
+  /**
+   * Busca solicitudes en dashboard.repository.
+   * @param filters - Valor de filters.
+   * @param scope - Valor de scope.
+   */
   buscarSolicitudes(
     filters: FiltrosPanel,
     scope?: AlcancePanel
   ): Promise<RegistroSolicitudPanel[]>;
+  /**
+   * Cuenta vencidas en dashboard.repository.
+   * @param filters - Valor de filters.
+   * @param now - Valor de now.
+   * @param scope - Valor de scope.
+   */
   contarVencidas(
     filters: FiltrosPanel,
     now: Date,
     scope?: AlcancePanel
   ): Promise<number>;
+  /**
+   * Lista carga tecnicos en dashboard.repository.
+   */
   listarCargaTecnicos(): Promise<RegistroCargaTecnico[]>;
 }
 
+/**
+ * Representa panel prisma del módulo dashboard.repository.
+ */
 export class RepositorioPanelPrisma implements IRepositorioPanel {
   constructor(private readonly prisma: PrismaClient) {}
 
+  /**
+   * Busca solicitudes en dashboard.repository.
+   * @param filters - Valor de filters.
+   * @param scope - Valor de scope.
+   */
   public async buscarSolicitudes(
     filters: FiltrosPanel,
     scope: AlcancePanel = {}
@@ -92,6 +129,12 @@ export class RepositorioPanelPrisma implements IRepositorioPanel {
     }));
   }
 
+  /**
+   * Cuenta vencidas en dashboard.repository.
+   * @param filters - Valor de filters.
+   * @param now - Valor de now.
+   * @param scope - Valor de scope.
+   */
   public contarVencidas(
     filters: FiltrosPanel,
     now: Date,
@@ -110,6 +153,9 @@ export class RepositorioPanelPrisma implements IRepositorioPanel {
     });
   }
 
+  /**
+   * Lista carga tecnicos en dashboard.repository.
+   */
   public async listarCargaTecnicos(): Promise<RegistroCargaTecnico[]> {
     const rows = await this.prisma.technician.findMany({
       select: {
@@ -131,11 +177,17 @@ export class RepositorioPanelPrisma implements IRepositorioPanel {
   }
 }
 
+/**
+ * Describe la estructura de panel usada en dashboard.repository.
+ */
 export interface SemillaPanel {
   requests?: RegistroSolicitudPanel[];
   technicianLoad?: RegistroCargaTecnico[];
 }
 
+/**
+ * Representa panel memoria del módulo dashboard.repository.
+ */
 export class RepositorioPanelMemoria implements IRepositorioPanel {
   private readonly requests: RegistroSolicitudPanel[];
   private readonly technicianLoad: RegistroCargaTecnico[];
@@ -145,6 +197,11 @@ export class RepositorioPanelMemoria implements IRepositorioPanel {
     this.technicianLoad = seed.technicianLoad ?? [];
   }
 
+  /**
+   * Busca solicitudes en dashboard.repository.
+   * @param filters - Valor de filters.
+   * @param scope - Valor de scope.
+   */
   public async buscarSolicitudes(
     filters: FiltrosPanel,
     scope: AlcancePanel = {}
@@ -168,6 +225,12 @@ export class RepositorioPanelMemoria implements IRepositorioPanel {
     });
   }
 
+  /**
+   * Cuenta vencidas en dashboard.repository.
+   * @param filters - Valor de filters.
+   * @param now - Valor de now.
+   * @param scope - Valor de scope.
+   */
   public async contarVencidas(
     filters: FiltrosPanel,
     now: Date,
@@ -190,6 +253,9 @@ export class RepositorioPanelMemoria implements IRepositorioPanel {
     }).length;
   }
 
+  /**
+   * Lista carga tecnicos en dashboard.repository.
+   */
   public async listarCargaTecnicos(): Promise<RegistroCargaTecnico[]> {
     return this.technicianLoad.map((item) => ({ ...item }));
   }

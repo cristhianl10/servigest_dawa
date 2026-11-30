@@ -1,12 +1,24 @@
 import { z } from 'zod';
 
+/**
+ * Valor isoDateSchema utilizado en dashboard.
+ */
+/**
+ * Valor isoDateSchema utilizado en dashboard.
+ */
 const isoDateSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Formato de fecha esperado: YYYY-MM-DD')
   .transform((value) => new Date(`${value}T00:00:00.000Z`));
 
+/**
+ * Esquema de validación esquemaGranularidadPanel para datos de dashboard.
+ */
 export const esquemaGranularidadPanel = z.enum(['day', 'week']);
 
+/**
+ * Esquema de validación esquemaConsultaPanel para datos de dashboard.
+ */
 export const esquemaConsultaPanel = z
   .object({
     from: isoDateSchema,
@@ -16,7 +28,19 @@ export const esquemaConsultaPanel = z
     categoryId: z.coerce.number().int().positive().optional(),
   })
   .superRefine((value, ctx) => {
+    /**
+     * Valor from utilizado en dashboard.
+     */
+/**
+ * Valor from utilizado en dashboard.
+ */
     const from = value.from.getTime();
+    /**
+     * Valor to utilizado en dashboard.
+     */
+/**
+ * Valor to utilizado en dashboard.
+ */
     const to = value.to.getTime();
 
     if (from > to) {
@@ -28,6 +52,12 @@ export const esquemaConsultaPanel = z
       return;
     }
 
+    /**
+     * Valor days utilizado en dashboard.
+     */
+/**
+ * Valor days utilizado en dashboard.
+ */
     const days = Math.floor((to - from) / 86_400_000) + 1;
     if (days > 366) {
       ctx.addIssue({
@@ -38,9 +68,18 @@ export const esquemaConsultaPanel = z
     }
   });
 
+/**
+ * Define el tipo ConsultaPanel para dashboard.
+ */
 export type ConsultaPanel = z.infer<typeof esquemaConsultaPanel>;
+/**
+ * Define el tipo GranularidadPanel para dashboard.
+ */
 export type GranularidadPanel = z.infer<typeof esquemaGranularidadPanel>;
 
+/**
+ * Esquema de validación esquemaResumenPanel para datos de dashboard.
+ */
 export const esquemaResumenPanel = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
   byStatus: z.array(z.object({ status: z.string(), count: z.number() })),
@@ -65,8 +104,14 @@ export const esquemaResumenPanel = z.object({
   ),
 });
 
+/**
+ * Define el tipo ResumenPanel para dashboard.
+ */
 export type ResumenPanel = z.infer<typeof esquemaResumenPanel>;
 
+/**
+ * Esquema de validación esquemaEvolucionPanel para datos de dashboard.
+ */
 export const esquemaEvolucionPanel = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
   granularity: esquemaGranularidadPanel,
@@ -75,8 +120,14 @@ export const esquemaEvolucionPanel = z.object({
   ),
 });
 
+/**
+ * Define el tipo EvolucionPanel para dashboard.
+ */
 export type EvolucionPanel = z.infer<typeof esquemaEvolucionPanel>;
 
+/**
+ * Esquema de validación esquemaListaCargaTecnicos para datos de dashboard.
+ */
 export const esquemaListaCargaTecnicos = z.array(
   z.object({
     technicianId: z.string(),
@@ -87,8 +138,14 @@ export const esquemaListaCargaTecnicos = z.array(
   })
 );
 
+/**
+ * Define el tipo ElementoCargaTecnico para dashboard.
+ */
 export type ElementoCargaTecnico = z.infer<typeof esquemaListaCargaTecnicos>[number];
 
+/**
+ * Esquema de validación esquemaMiResumen para datos de dashboard.
+ */
 export const esquemaMiResumen = z.object({
   range: z.object({ from: z.string(), to: z.string() }),
   total: z.number(),
@@ -103,4 +160,7 @@ export const esquemaMiResumen = z.object({
   }),
 });
 
+/**
+ * Define el tipo MiResumen para dashboard.
+ */
 export type MiResumen = z.infer<typeof esquemaMiResumen>;

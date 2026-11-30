@@ -1,3 +1,6 @@
+/**
+ * Define el tipo NombreIcono para Icon.
+ */
 export type NombreIcono =
   | 'dashboard'
   | 'ticket'
@@ -28,6 +31,12 @@ export type NombreIcono =
   | 'eye'
   | 'eyeOff';
 
+/**
+ * Valor paths utilizado en Icon.
+ */
+/**
+ * Valor paths utilizado en Icon.
+ */
 const paths: Record<NombreIcono, JSX.Element> = {
   dashboard: (
     <>
@@ -145,6 +154,9 @@ const paths: Record<NombreIcono, JSX.Element> = {
   ),
 };
 
+/**
+ * Realiza la operación Icono en Icon.
+ */
 export function Icono({
   name,
   size = 18,

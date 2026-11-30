@@ -1,6 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 
+/**
+ * Realiza la operación id solicitud en request-id.
+ * @param req - Valor de req.
+ * @param res - Valor de res.
+ * @param next - Valor de next.
+ */
 export function middlewareIdSolicitud(req: Request, res: Response, next: NextFunction): void {
   const existingId = req.header('X-Request-Id');
   const requestId = existingId && existingId.trim().length > 0 ? existingId : uuidv4();

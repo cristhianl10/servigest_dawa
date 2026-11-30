@@ -1,6 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Icono } from '../components/Icon';
 
+/**
+ * Realiza la operación no encontrada en NotFoundPage.
+ */
 export function PaginaNoEncontrada() {
   return (
     <div className="page">

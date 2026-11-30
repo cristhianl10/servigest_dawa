@@ -9,6 +9,9 @@ import {
   esquemaFiltroListaSolicitudes,
 } from '@servigest/shared';
 
+/**
+ * Representa solicitudes del módulo requests.controller.
+ */
 export class ControladorSolicitudes {
   private readonly service: ServicioSolicitudes;
 

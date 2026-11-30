@@ -14,8 +14,17 @@ import type {
 } from '../lib/types';
 import { ETIQUETAS_PRIORIDAD, combinarClases, mensajeError, formatearFecha } from '../lib/utils';
 
+/**
+ * Define el tipo Pestana para CatalogsPage.
+ */
 type Pestana = 'especialidades' | 'categorias' | 'parametros' | 'feriados';
 
+/**
+ * Constante TABS de configuración de CatalogsPage.
+ */
+/**
+ * Constante TABS de configuración de CatalogsPage.
+ */
 const TABS: Array<{ id: Pestana; label: string }> = [
   { id: 'especialidades', label: 'Especialidades' },
   { id: 'categorias', label: 'Categorías de servicio' },
@@ -23,6 +32,9 @@ const TABS: Array<{ id: Pestana; label: string }> = [
   { id: 'feriados', label: 'Feriados' },
 ];
 
+/**
+ * Describe la estructura de formulario especialidad usada en CatalogsPage.
+ */
 interface EstadoFormularioEspecialidad {
   code: string;
   name: string;
@@ -30,6 +42,9 @@ interface EstadoFormularioEspecialidad {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de formulario categoria usada en CatalogsPage.
+ */
 interface EstadoFormularioCategoria {
   code: string;
   name: string;
@@ -38,6 +53,12 @@ interface EstadoFormularioCategoria {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Constante EMPTY_SPECIALTY de configuración de CatalogsPage.
+ */
+/**
+ * Constante EMPTY_SPECIALTY de configuración de CatalogsPage.
+ */
 const EMPTY_SPECIALTY: EstadoFormularioEspecialidad = {
   code: '',
   name: '',
@@ -45,6 +66,12 @@ const EMPTY_SPECIALTY: EstadoFormularioEspecialidad = {
   status: 'ACTIVA',
 };
 
+/**
+ * Constante EMPTY_CATEGORY de configuración de CatalogsPage.
+ */
+/**
+ * Constante EMPTY_CATEGORY de configuración de CatalogsPage.
+ */
 const EMPTY_CATEGORY: EstadoFormularioCategoria = {
   code: '',
   name: '',
@@ -53,6 +80,9 @@ const EMPTY_CATEGORY: EstadoFormularioCategoria = {
   status: 'ACTIVA',
 };
 
+/**
+ * Realiza la operación catalogos en CatalogsPage.
+ */
 export function PaginaCatalogos() {
   const { user } = usarAutenticacion();
   const canManage = user?.role === 'ADMIN';

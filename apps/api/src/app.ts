@@ -22,6 +22,9 @@ import {
   rutasEstados,
 } from './modules/catalogs/catalogs.routes.ts';
 
+/**
+ * Configura y devuelve la aplicación Express con middlewares y rutas.
+ */
 export function crearAplicacion(): Express {
   const app = express();
 

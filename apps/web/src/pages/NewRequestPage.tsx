@@ -10,6 +10,9 @@ import { api } from '../lib/api';
 import type { Equipo, Cliente, ResumenSolicitud, CategoriaServicio, Sede } from '../lib/types';
 import { ETIQUETAS_PRIORIDAD, mensajeError } from '../lib/utils';
 
+/**
+ * Realiza la operación nueva solicitud en NewRequestPage.
+ */
 export function PaginaNuevaSolicitud() {
   const { user } = usarAutenticacion();
   const navigate = useNavigate();

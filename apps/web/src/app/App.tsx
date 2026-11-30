@@ -5,20 +5,101 @@ import { CargadorPantallaCompleta } from '../components/Feedback';
 import { Estructura } from '../components/Layout';
 import { PaginaNoEncontrada } from '../pages/NotFoundPage';
 
+/**
+ * Valor PaginaInicioSesion utilizado en App.
+ */
+/**
+ * Valor PaginaInicioSesion utilizado en App.
+ */
 const PaginaInicioSesion = lazy(() => import('../pages/LoginPage').then((module) => ({ default: module.PaginaInicioSesion })));
+/**
+ * Valor PaginaOlvidarContrasena utilizado en App.
+ */
+/**
+ * Valor PaginaOlvidarContrasena utilizado en App.
+ */
 const PaginaOlvidarContrasena = lazy(() => import('../pages/ForgotPasswordPage').then((module) => ({ default: module.PaginaOlvidarContrasena })));
+/**
+ * Valor PaginaRestablecerContrasena utilizado en App.
+ */
+/**
+ * Valor PaginaRestablecerContrasena utilizado en App.
+ */
 const PaginaRestablecerContrasena = lazy(() => import('../pages/ResetPasswordPage').then((module) => ({ default: module.PaginaRestablecerContrasena })));
+/**
+ * Valor PaginaPanel utilizado en App.
+ */
+/**
+ * Valor PaginaPanel utilizado en App.
+ */
 const PaginaPanel = lazy(() => import('../pages/DashboardPage').then((module) => ({ default: module.PaginaPanel })));
+/**
+ * Valor PaginaSolicitudes utilizado en App.
+ */
+/**
+ * Valor PaginaSolicitudes utilizado en App.
+ */
 const PaginaSolicitudes = lazy(() => import('../pages/RequestsPage').then((module) => ({ default: module.PaginaSolicitudes })));
+/**
+ * Valor PaginaNuevaSolicitud utilizado en App.
+ */
+/**
+ * Valor PaginaNuevaSolicitud utilizado en App.
+ */
 const PaginaNuevaSolicitud = lazy(() => import('../pages/NewRequestPage').then((module) => ({ default: module.PaginaNuevaSolicitud })));
+/**
+ * Valor PaginaDetalleSolicitud utilizado en App.
+ */
+/**
+ * Valor PaginaDetalleSolicitud utilizado en App.
+ */
 const PaginaDetalleSolicitud = lazy(() => import('../pages/RequestDetailPage').then((module) => ({ default: module.PaginaDetalleSolicitud })));
+/**
+ * Valor PaginaNotificaciones utilizado en App.
+ */
+/**
+ * Valor PaginaNotificaciones utilizado en App.
+ */
 const PaginaNotificaciones = lazy(() => import('../pages/NotificationsPage').then((module) => ({ default: module.PaginaNotificaciones })));
+/**
+ * Valor PaginaPerfil utilizado en App.
+ */
+/**
+ * Valor PaginaPerfil utilizado en App.
+ */
 const PaginaPerfil = lazy(() => import('../pages/ProfilePage').then((module) => ({ default: module.PaginaPerfil })));
+/**
+ * Valor PaginaUsuarios utilizado en App.
+ */
+/**
+ * Valor PaginaUsuarios utilizado en App.
+ */
 const PaginaUsuarios = lazy(() => import('../pages/UsersPage').then((module) => ({ default: module.PaginaUsuarios })));
+/**
+ * Valor PaginaClientes utilizado en App.
+ */
+/**
+ * Valor PaginaClientes utilizado en App.
+ */
 const PaginaClientes = lazy(() => import('../pages/ClientsPage').then((module) => ({ default: module.PaginaClientes })));
+/**
+ * Valor PaginaTecnicos utilizado en App.
+ */
+/**
+ * Valor PaginaTecnicos utilizado en App.
+ */
 const PaginaTecnicos = lazy(() => import('../pages/TechniciansPage').then((module) => ({ default: module.PaginaTecnicos })));
+/**
+ * Valor PaginaCatalogos utilizado en App.
+ */
+/**
+ * Valor PaginaCatalogos utilizado en App.
+ */
 const PaginaCatalogos = lazy(() => import('../pages/CatalogsPage').then((module) => ({ default: module.PaginaCatalogos })));
 
+/**
+ * Realiza la operación Aplicacion en App.
+ */
 export function Aplicacion() {
   return (
     <Suspense fallback={<CargadorPantallaCompleta label="Cargando módulo…" />}>

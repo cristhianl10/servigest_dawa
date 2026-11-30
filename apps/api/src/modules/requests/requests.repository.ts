@@ -4,6 +4,9 @@ import type { EstadoSolicitud } from '@servigest/shared';
 import type { TipoNotificacion } from '@servigest/shared';
 import type { Rol } from '@servigest/shared';
 
+/**
+ * Describe la estructura de solicitud servicio usada en requests.repository.
+ */
 export interface RegistroSolicitudServicio {
   id: string;
   code: string;
@@ -32,6 +35,9 @@ export interface RegistroSolicitudServicio {
   updatedAt: Date;
 }
 
+/**
+ * Describe la estructura de asignacion solicitud usada en requests.repository.
+ */
 export interface RegistroAsignacionSolicitud {
   id: string;
   requestId: string;
@@ -43,6 +49,9 @@ export interface RegistroAsignacionSolicitud {
   endedAt?: Date | null;
 }
 
+/**
+ * Describe la estructura de historial solicitud usada en requests.repository.
+ */
 export interface RegistroHistorialSolicitud {
   id: number;
   requestId: string;
@@ -55,6 +64,9 @@ export interface RegistroHistorialSolicitud {
   createdAt: Date;
 }
 
+/**
+ * Describe la estructura de detalle historial solicitud usada en requests.repository.
+ */
 export interface RegistroDetalleHistorialSolicitud extends RegistroHistorialSolicitud {
   actor?: {
     id: string;
@@ -63,6 +75,9 @@ export interface RegistroDetalleHistorialSolicitud extends RegistroHistorialSoli
   } | null;
 }
 
+/**
+ * Describe la estructura de sede cliente usada en requests.repository.
+ */
 export interface RegistroSedeCliente {
   id: string;
   clientId: string;
@@ -70,6 +85,9 @@ export interface RegistroSedeCliente {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de equipo usada en requests.repository.
+ */
 export interface RegistroEquipo {
   id: string;
   siteId: string;
@@ -78,6 +96,9 @@ export interface RegistroEquipo {
   status: 'OPERATIVO' | 'FUERA_SERVICIO';
 }
 
+/**
+ * Describe la estructura de categoria servicio usada en requests.repository.
+ */
 export interface RegistroCategoriaServicio {
   id: number;
   code: string;
@@ -87,6 +108,9 @@ export interface RegistroCategoriaServicio {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de tecnico usada en requests.repository.
+ */
 export interface RegistroTecnico {
   id: string;
   userId: string;
@@ -98,6 +122,9 @@ export interface RegistroTecnico {
   specialtyIds: number[];
 }
 
+/**
+ * Describe la estructura de adjunto solicitud usada en requests.repository.
+ */
 export interface RegistroAdjuntoSolicitud {
   id: string;
   requestId: string;
@@ -108,6 +135,9 @@ export interface RegistroAdjuntoSolicitud {
   createdAt: Date;
 }
 
+/**
+ * Describe la estructura de notificacion solicitud usada en requests.repository.
+ */
 export interface EntradaNotificacionSolicitud {
   userId: string;
   requestId?: string | null;
@@ -116,12 +146,18 @@ export interface EntradaNotificacionSolicitud {
   body: string;
 }
 
+/**
+ * Describe la estructura de notificacion solicitud usada en requests.repository.
+ */
 export interface RegistroNotificacionSolicitud extends EntradaNotificacionSolicitud {
   id: string;
   readAt?: Date | null;
   createdAt: Date;
 }
 
+/**
+ * Define el tipo OrdenSolicitud para requests.repository.
+ */
 export type OrdenSolicitud =
   | 'createdAt'
   | '-createdAt'
@@ -132,6 +168,9 @@ export type OrdenSolicitud =
   | 'status'
   | '-status';
 
+/**
+ * Describe la estructura de lista solicitudes usada en requests.repository.
+ */
 export interface ConsultaListaSolicitudes {
   page: number;
   pageSize: number;
@@ -147,6 +186,9 @@ export interface ConsultaListaSolicitudes {
   sort?: OrdenSolicitud;
 }
 
+/**
+ * Describe la estructura de lista solicitudes usada en requests.repository.
+ */
 export interface ElementoListaSolicitudes extends RegistroSolicitudServicio {
   client: { id: string; businessName: string };
   site: { id: string; name: string };
@@ -155,6 +197,9 @@ export interface ElementoListaSolicitudes extends RegistroSolicitudServicio {
   isOverdue: boolean;
 }
 
+/**
+ * Describe la estructura de detalle solicitud usada en requests.repository.
+ */
 export interface RegistroDetalleSolicitud extends RegistroSolicitudServicio {
   client: { id: string; businessName: string };
   site: { id: string; name: string; address: string };
@@ -167,47 +212,152 @@ export interface RegistroDetalleSolicitud extends RegistroSolicitudServicio {
   isOverdue: boolean;
 }
 
+/**
+ * Describe la estructura de repositorio solicitudes usada en requests.repository.
+ */
 export interface IRepositorioSolicitudes {
+  /**
+   * Realiza la operación transaction en requests.repository.
+   * @param work - Valor de work.
+   */
   transaction<T>(work: (repo: IRepositorioSolicitudes) => Promise<T>): Promise<T>;
 
   // Solicitudes
+  /**
+   * Registra solicitud en requests.repository.
+   * @param request - Valor de request.
+   */
   registrarSolicitud(request: Omit<RegistroSolicitudServicio, 'id'>): Promise<RegistroSolicitudServicio>;
+  /**
+   * Busca solicitud por id en requests.repository.
+   * @param id - Valor de id.
+   */
   buscarSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null>;
+  /**
+   * Realiza la operación solicitud por id en requests.repository.
+   * @param id - Valor de id.
+   */
   bloquearSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null>;
+  /**
+   * Actualiza solicitud en requests.repository.
+   * @param id - Valor de id.
+   * @param updates - Valor de updates.
+   */
   actualizarSolicitud(id: string, updates: Partial<RegistroSolicitudServicio>): Promise<RegistroSolicitudServicio>;
+  /**
+   * Lista solicitudes en requests.repository.
+   * @param query - Valor de query.
+   */
   listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }>;
+  /**
+   * Obtiene detalle solicitud en requests.repository.
+   * @param id - Valor de id.
+   */
   obtenerDetalleSolicitud(id: string): Promise<RegistroDetalleSolicitud | null>;
 
   // Correlativo mensual
+  /**
+   * Obtiene siguiente codigo en requests.repository.
+   * @param period - Valor de period.
+   */
   obtenerSiguienteCodigo(period: string): Promise<string>;
 
   // Asignaciones
+  /**
+   * Crea asignacion en requests.repository.
+   * @param assignment - Valor de assignment.
+   */
   crearAsignacion(assignment: Omit<RegistroAsignacionSolicitud, 'id'>): Promise<RegistroAsignacionSolicitud>;
+  /**
+   * Busca asignacion activa en requests.repository.
+   * @param requestId - Valor de requestId.
+   */
   buscarAsignacionActiva(requestId: string): Promise<RegistroAsignacionSolicitud | null>;
+  /**
+   * Cierra asignacion en requests.repository.
+   * @param assignmentId - Valor de assignmentId.
+   * @param endedAt - Valor de endedAt.
+   */
   cerrarAsignacion(assignmentId: string, endedAt: Date): Promise<void>;
+  /**
+   * Cuenta asignaciones activas tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   contarAsignacionesActivasTecnico(technicianId: string): Promise<number>;
 
   // Historial inmutable
+  /**
+   * Crea historial en requests.repository.
+   * @param event - Valor de event.
+   */
   crearHistorial(event: Omit<RegistroHistorialSolicitud, 'id'>): Promise<RegistroHistorialSolicitud>;
+  /**
+   * Lista historial en requests.repository.
+   * @param requestId - Valor de requestId.
+   */
   listarHistorial(requestId: string): Promise<RegistroDetalleHistorialSolicitud[]>;
 
   // Catálogos auxiliares de validación
+  /**
+   * Busca sede en requests.repository.
+   * @param siteId - Valor de siteId.
+   */
   buscarSede(siteId: string): Promise<RegistroSedeCliente | null>;
+  /**
+   * Busca equipo en requests.repository.
+   * @param assetId - Valor de assetId.
+   */
   buscarEquipo(assetId: string): Promise<RegistroEquipo | null>;
+  /**
+   * Busca categoria en requests.repository.
+   * @param categoryId - Valor de categoryId.
+   */
   buscarCategoria(categoryId: number): Promise<RegistroCategoriaServicio | null>;
+  /**
+   * Busca tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   buscarTecnico(technicianId: string): Promise<RegistroTecnico | null>;
+  /**
+   * Obtiene id estado en requests.repository.
+   * @param code - Valor de code.
+   */
   obtenerIdEstado(code: EstadoSolicitud): Promise<number>;
 
   // Configuración de SLA
+  /**
+   * Obtiene feriados en requests.repository.
+   */
   obtenerFeriados(): Promise<Set<string>>;
+  /**
+   * Obtiene horas sla en requests.repository.
+   */
   obtenerHorasSla(): Promise<Partial<Record<Prioridad, number>>>;
 
   // Notificaciones transaccionales
+  /**
+   * Busca ids usuarios por roles en requests.repository.
+   * @param roles - Valor de roles.
+   */
   buscarIdsUsuariosPorRoles(roles: Rol[]): Promise<string[]>;
+  /**
+   * Obtiene usuario id tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   obtenerUsuarioIdTecnico(technicianId: string): Promise<string | null>;
+  /**
+   * Crea notificaciones en requests.repository.
+   * @param inputs - Valor de inputs.
+   */
   crearNotificaciones(inputs: EntradaNotificacionSolicitud[]): Promise<RegistroNotificacionSolicitud[]>;
 }
 
+/**
+ * Constante STATUS_IDS de configuración de requests.repository.
+ */
+/**
+ * Constante STATUS_IDS de configuración de requests.repository.
+ */
 const STATUS_IDS: Record<EstadoSolicitud, number> = {
   REGISTRADA: 1,
   APROBADA: 2,
@@ -219,7 +369,19 @@ const STATUS_IDS: Record<EstadoSolicitud, number> = {
   CANCELADA: 8,
 };
 
+/**
+ * Constante ESTADOS_CERRADOS de configuración de requests.repository.
+ */
+/**
+ * Constante ESTADOS_CERRADOS de configuración de requests.repository.
+ */
 const ESTADOS_CERRADOS: readonly EstadoSolicitud[] = ['RESUELTA', 'CERRADA', 'CANCELADA'];
+/**
+ * Constante PRIORITY_ORDER de configuración de requests.repository.
+ */
+/**
+ * Constante PRIORITY_ORDER de configuración de requests.repository.
+ */
 const PRIORITY_ORDER: Record<Prioridad, number> = {
   CRITICA: 0,
   ALTA: 1,
@@ -227,10 +389,20 @@ const PRIORITY_ORDER: Record<Prioridad, number> = {
   BAJA: 3,
 };
 
+/**
+ * Define el tipo BaseDatosPrisma para requests.repository.
+ */
 type BaseDatosPrisma = PrismaClient | Prisma.TransactionClient;
 
+/**
+ * Define el tipo FilaSolicitud para requests.repository.
+ */
 type FilaSolicitud = Prisma.ServiceRequestGetPayload<{ include: { status: true } }>;
 
+/**
+ * Convierte una fila de base de datos en un registro del dominio.
+ * @param row - Valor de row.
+ */
 function mapearSolicitud(row: FilaSolicitud): RegistroSolicitudServicio {
   return {
     id: row.id,
@@ -261,6 +433,10 @@ function mapearSolicitud(row: FilaSolicitud): RegistroSolicitudServicio {
   };
 }
 
+/**
+ * Convierte asignacion en requests.repository.
+ * @param row - Valor de row.
+ */
 function mapearAsignacion(row: {
   id: string;
   requestId: string;
@@ -283,6 +459,9 @@ function mapearAsignacion(row: {
   };
 }
 
+/**
+ * Representa solicitudes prisma del módulo requests.repository.
+ */
 export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
   constructor(
     private readonly db: PrismaClient,
@@ -293,6 +472,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return this.tx ?? this.db;
   }
 
+  /**
+   * Realiza la operación transaction en requests.repository.
+   * @param work - Valor de work.
+   */
   public async transaction<T>(work: (repo: IRepositorioSolicitudes) => Promise<T>): Promise<T> {
     if (this.tx) {
       return work(new RepositorioSolicitudesPrisma(this.db, this.tx));
@@ -300,6 +483,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return this.db.$transaction((tx) => work(new RepositorioSolicitudesPrisma(this.db, tx)));
   }
 
+  /**
+   * Realiza la operación request row en requests.repository.
+   * @param id - Valor de id.
+   */
   private async findRequestRow(id: string): Promise<FilaSolicitud | null> {
     return this.client.serviceRequest.findUnique({
       where: { id },
@@ -307,6 +494,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     });
   }
 
+  /**
+   * Registra solicitud en requests.repository.
+   * @param data - Valor de data.
+   */
   public async registrarSolicitud(data: Omit<RegistroSolicitudServicio, 'id'>): Promise<RegistroSolicitudServicio> {
     const created = await this.client.serviceRequest.create({
       data: {
@@ -339,16 +530,29 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return mapearSolicitud(created);
   }
 
+  /**
+   * Busca solicitud por id en requests.repository.
+   * @param id - Valor de id.
+   */
   public async buscarSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
     const row = await this.findRequestRow(id);
     return row ? mapearSolicitud(row) : null;
   }
 
+  /**
+   * Realiza la operación solicitud por id en requests.repository.
+   * @param id - Valor de id.
+   */
   public async bloquearSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
     await this.client.$queryRaw`SELECT id FROM service_requests WHERE id = ${id}::uuid FOR UPDATE`;
     return this.buscarSolicitudPorId(id);
   }
 
+  /**
+   * Actualiza solicitud en requests.repository.
+   * @param id - Valor de id.
+   * @param updates - Valor de updates.
+   */
   public async actualizarSolicitud(
     id: string,
     updates: Partial<RegistroSolicitudServicio>
@@ -397,6 +601,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return mapearSolicitud(updated);
   }
 
+  /**
+   * Lista solicitudes en requests.repository.
+   * @param query - Valor de query.
+   */
   public async listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }> {
     const where: Prisma.ServiceRequestWhereInput = {};
 
@@ -472,6 +680,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Obtiene detalle solicitud en requests.repository.
+   * @param id - Valor de id.
+   */
   public async obtenerDetalleSolicitud(id: string): Promise<RegistroDetalleSolicitud | null> {
     const row = await this.client.serviceRequest.findUnique({
       where: { id },
@@ -552,6 +764,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Obtiene siguiente codigo en requests.repository.
+   * @param period - Valor de period.
+   */
   public async obtenerSiguienteCodigo(period: string): Promise<string> {
     const sequence = await this.client.requestCodeSequence.upsert({
       where: { period },
@@ -561,6 +777,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return `SOL-${period}-${String(sequence.lastValue).padStart(5, '0')}`;
   }
 
+  /**
+   * Crea asignacion en requests.repository.
+   * @param assignment - Valor de assignment.
+   */
   public async crearAsignacion(
     assignment: Omit<RegistroAsignacionSolicitud, 'id'>
   ): Promise<RegistroAsignacionSolicitud> {
@@ -578,6 +798,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return mapearAsignacion(created);
   }
 
+  /**
+   * Busca asignacion activa en requests.repository.
+   * @param requestId - Valor de requestId.
+   */
   public async buscarAsignacionActiva(requestId: string): Promise<RegistroAsignacionSolicitud | null> {
     const assignment = await this.client.requestAssignment.findFirst({
       where: { requestId, status: 'VIGENTE' },
@@ -585,6 +809,11 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return assignment ? mapearAsignacion(assignment) : null;
   }
 
+  /**
+   * Cierra asignacion en requests.repository.
+   * @param assignmentId - Valor de assignmentId.
+   * @param endedAt - Valor de endedAt.
+   */
   public async cerrarAsignacion(assignmentId: string, endedAt: Date): Promise<void> {
     await this.client.requestAssignment.update({
       where: { id: assignmentId },
@@ -592,6 +821,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     });
   }
 
+  /**
+   * Cuenta asignaciones activas tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   public async contarAsignacionesActivasTecnico(technicianId: string): Promise<number> {
     return this.client.requestAssignment.count({
       where: {
@@ -604,6 +837,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     });
   }
 
+  /**
+   * Crea historial en requests.repository.
+   * @param event - Valor de event.
+   */
   public async crearHistorial(
     event: Omit<RegistroHistorialSolicitud, 'id'>
   ): Promise<RegistroHistorialSolicitud> {
@@ -632,6 +869,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Lista historial en requests.repository.
+   * @param requestId - Valor de requestId.
+   */
   public async listarHistorial(requestId: string): Promise<RegistroDetalleHistorialSolicitud[]> {
     const rows = await this.client.requestHistory.findMany({
       where: { requestId },
@@ -661,6 +902,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     }));
   }
 
+  /**
+   * Busca sede en requests.repository.
+   * @param siteId - Valor de siteId.
+   */
   public async buscarSede(siteId: string): Promise<RegistroSedeCliente | null> {
     const site = await this.client.clientSite.findUnique({ where: { id: siteId } });
     if (!site) return null;
@@ -672,6 +917,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Busca equipo en requests.repository.
+   * @param assetId - Valor de assetId.
+   */
   public async buscarEquipo(assetId: string): Promise<RegistroEquipo | null> {
     const asset = await this.client.asset.findUnique({ where: { id: assetId } });
     if (!asset) return null;
@@ -684,6 +933,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Busca categoria en requests.repository.
+   * @param categoryId - Valor de categoryId.
+   */
   public async buscarCategoria(categoryId: number): Promise<RegistroCategoriaServicio | null> {
     const category = await this.client.serviceCategory.findUnique({ where: { id: categoryId } });
     if (!category) return null;
@@ -697,6 +950,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Busca tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   public async buscarTecnico(technicianId: string): Promise<RegistroTecnico | null> {
     const technician = await this.client.technician.findUnique({
       where: { id: technicianId },
@@ -718,17 +975,27 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Obtiene id estado en requests.repository.
+   * @param code - Valor de code.
+   */
   public async obtenerIdEstado(code: EstadoSolicitud): Promise<number> {
     const status = await this.client.requestStatus.findUnique({ where: { code } });
     if (!status) throw new Error(`Estado desconocido: ${code}`);
     return status.id;
   }
 
+  /**
+   * Obtiene feriados en requests.repository.
+   */
   public async obtenerFeriados(): Promise<Set<string>> {
     const rows = await this.client.holiday.findMany({ select: { date: true } });
     return new Set(rows.map((row) => row.date.toISOString().slice(0, 10)));
   }
 
+  /**
+   * Obtiene horas sla en requests.repository.
+   */
   public async obtenerHorasSla(): Promise<Partial<Record<Prioridad, number>>> {
     const rows = await this.client.systemParameter.findMany({
       where: { key: { in: ['sla.critica.hours', 'sla.alta.hours', 'sla.media.hours', 'sla.baja.hours'] } },
@@ -752,6 +1019,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return map;
   }
 
+  /**
+   * Busca ids usuarios por roles en requests.repository.
+   * @param roles - Valor de roles.
+   */
   public async buscarIdsUsuariosPorRoles(roles: Rol[]): Promise<string[]> {
     const users = await this.client.user.findMany({
       where: {
@@ -763,6 +1034,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return users.map((user) => user.id);
   }
 
+  /**
+   * Obtiene usuario id tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   public async obtenerUsuarioIdTecnico(technicianId: string): Promise<string | null> {
     const technician = await this.client.technician.findUnique({
       where: { id: technicianId },
@@ -771,6 +1046,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     return technician?.userId ?? null;
   }
 
+  /**
+   * Crea notificaciones en requests.repository.
+   * @param inputs - Valor de inputs.
+   */
   public async crearNotificaciones(
     inputs: EntradaNotificacionSolicitud[]
   ): Promise<RegistroNotificacionSolicitud[]> {
@@ -798,6 +1077,10 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     }));
   }
 
+  /**
+   * Construye orden en requests.repository.
+   * @param sort - Valor de sort.
+   */
   private construirOrden(sort?: OrdenSolicitud): Prisma.ServiceRequestOrderByWithRelationInput {
     switch (sort) {
       case 'dueAt':
@@ -820,12 +1103,20 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     }
   }
 
+  /**
+   * Indica si una solicitud superó su SLA teniendo en cuenta su estado.
+   * @param request - Valor de request.
+   * @param now - Valor de now.
+   */
   private estaVencida(request: RegistroSolicitudServicio, now: Date): boolean {
     if (ESTADOS_CERRADOS.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();
   }
 }
 
+/**
+ * Describe la estructura de memoria usada en requests.repository.
+ */
 interface UsuarioMemoria {
   id: string;
   fullName: string;
@@ -833,6 +1124,9 @@ interface UsuarioMemoria {
   status: 'ACTIVO' | 'INACTIVO';
 }
 
+/**
+ * Representa solicitudes memoria del módulo requests.repository.
+ */
 export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
   private requests: Map<string, RegistroSolicitudServicio> = new Map();
   private assignments: Map<string, RegistroAsignacionSolicitud> = new Map();
@@ -853,6 +1147,9 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     this.initDefaultCatalogs();
   }
 
+  /**
+   * Realiza la operación default catalogs en requests.repository.
+   */
   private initDefaultCatalogs() {
     this.sites.set('site-001', {
       id: 'site-001',
@@ -913,10 +1210,18 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     });
   }
 
+  /**
+   * Realiza la operación transaction en requests.repository.
+   * @param work - Valor de work.
+   */
   public async transaction<T>(work: (repo: IRepositorioSolicitudes) => Promise<T>): Promise<T> {
     return work(this);
   }
 
+  /**
+   * Registra solicitud en requests.repository.
+   * @param data - Valor de data.
+   */
   public async registrarSolicitud(data: Omit<RegistroSolicitudServicio, 'id'>): Promise<RegistroSolicitudServicio> {
     const id = `req-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const record: RegistroSolicitudServicio = { ...data, id };
@@ -924,15 +1229,28 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return { ...record };
   }
 
+  /**
+   * Busca solicitud por id en requests.repository.
+   * @param id - Valor de id.
+   */
   public async buscarSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
     const request = this.requests.get(id);
     return request ? { ...request } : null;
   }
 
+  /**
+   * Realiza la operación solicitud por id en requests.repository.
+   * @param id - Valor de id.
+   */
   public async bloquearSolicitudPorId(id: string): Promise<RegistroSolicitudServicio | null> {
     return this.buscarSolicitudPorId(id);
   }
 
+  /**
+   * Actualiza solicitud en requests.repository.
+   * @param id - Valor de id.
+   * @param updates - Valor de updates.
+   */
   public async actualizarSolicitud(
     id: string,
     updates: Partial<RegistroSolicitudServicio>
@@ -944,6 +1262,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return { ...updated };
   }
 
+  /**
+   * Lista solicitudes en requests.repository.
+   * @param query - Valor de query.
+   */
   public async listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }> {
     let list = Array.from(this.requests.values());
 
@@ -988,6 +1310,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Obtiene detalle solicitud en requests.repository.
+   * @param id - Valor de id.
+   */
   public async obtenerDetalleSolicitud(id: string): Promise<RegistroDetalleSolicitud | null> {
     const request = this.requests.get(id);
     if (!request) return null;
@@ -1028,6 +1354,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Obtiene siguiente codigo en requests.repository.
+   * @param period - Valor de period.
+   */
   public async obtenerSiguienteCodigo(period: string): Promise<string> {
     const current = this.sequences.get(period) ?? 0;
     const nextVal = current + 1;
@@ -1035,6 +1365,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return `SOL-${period}-${String(nextVal).padStart(5, '0')}`;
   }
 
+  /**
+   * Crea asignacion en requests.repository.
+   * @param assignment - Valor de assignment.
+   */
   public async crearAsignacion(
     assignment: Omit<RegistroAsignacionSolicitud, 'id'>
   ): Promise<RegistroAsignacionSolicitud> {
@@ -1044,6 +1378,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return { ...record };
   }
 
+  /**
+   * Busca asignacion activa en requests.repository.
+   * @param requestId - Valor de requestId.
+   */
   public async buscarAsignacionActiva(requestId: string): Promise<RegistroAsignacionSolicitud | null> {
     for (const assignment of this.assignments.values()) {
       if (assignment.requestId === requestId && assignment.status === 'VIGENTE') {
@@ -1053,6 +1391,11 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return null;
   }
 
+  /**
+   * Cierra asignacion en requests.repository.
+   * @param assignmentId - Valor de assignmentId.
+   * @param endedAt - Valor de endedAt.
+   */
   public async cerrarAsignacion(assignmentId: string, endedAt: Date): Promise<void> {
     const assignment = this.assignments.get(assignmentId);
     if (assignment) {
@@ -1061,6 +1404,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     }
   }
 
+  /**
+   * Cuenta asignaciones activas tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   public async contarAsignacionesActivasTecnico(technicianId: string): Promise<number> {
     let count = 0;
     for (const assignment of this.assignments.values()) {
@@ -1071,6 +1418,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return count;
   }
 
+  /**
+   * Crea historial en requests.repository.
+   * @param event - Valor de event.
+   */
   public async crearHistorial(
     event: Omit<RegistroHistorialSolicitud, 'id'>
   ): Promise<RegistroHistorialSolicitud> {
@@ -1080,6 +1431,10 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return { ...record };
   }
 
+  /**
+   * Lista historial en requests.repository.
+   * @param requestId - Valor de requestId.
+   */
   public async listarHistorial(requestId: string): Promise<RegistroDetalleHistorialSolicitud[]> {
     return this.history
       .filter((event) => event.requestId === requestId)
@@ -1095,44 +1450,82 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
       });
   }
 
+  /**
+   * Busca sede en requests.repository.
+   * @param siteId - Valor de siteId.
+   */
   public async buscarSede(siteId: string): Promise<RegistroSedeCliente | null> {
     return this.sites.get(siteId) ?? null;
   }
 
+  /**
+   * Busca equipo en requests.repository.
+   * @param assetId - Valor de assetId.
+   */
   public async buscarEquipo(assetId: string): Promise<RegistroEquipo | null> {
     return this.assets.get(assetId) ?? null;
   }
 
+  /**
+   * Busca categoria en requests.repository.
+   * @param categoryId - Valor de categoryId.
+   */
   public async buscarCategoria(categoryId: number): Promise<RegistroCategoriaServicio | null> {
     return this.categories.get(categoryId) ?? null;
   }
 
+  /**
+   * Busca tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   public async buscarTecnico(technicianId: string): Promise<RegistroTecnico | null> {
     return this.technicians.get(technicianId) ?? null;
   }
 
+  /**
+   * Obtiene id estado en requests.repository.
+   * @param code - Valor de code.
+   */
   public async obtenerIdEstado(code: EstadoSolicitud): Promise<number> {
     return STATUS_IDS[code];
   }
 
+  /**
+   * Obtiene feriados en requests.repository.
+   */
   public async obtenerFeriados(): Promise<Set<string>> {
     return new Set(this.holidays);
   }
 
+  /**
+   * Obtiene horas sla en requests.repository.
+   */
   public async obtenerHorasSla(): Promise<Partial<Record<Prioridad, number>>> {
     return { ...this.slaHours };
   }
 
+  /**
+   * Busca ids usuarios por roles en requests.repository.
+   * @param roles - Valor de roles.
+   */
   public async buscarIdsUsuariosPorRoles(roles: Rol[]): Promise<string[]> {
     return Array.from(this.users.values())
       .filter((user) => user.status === 'ACTIVO' && roles.includes(user.role))
       .map((user) => user.id);
   }
 
+  /**
+   * Obtiene usuario id tecnico en requests.repository.
+   * @param technicianId - Valor de technicianId.
+   */
   public async obtenerUsuarioIdTecnico(technicianId: string): Promise<string | null> {
     return this.technicians.get(technicianId)?.userId ?? null;
   }
 
+  /**
+   * Crea notificaciones en requests.repository.
+   * @param inputs - Valor de inputs.
+   */
   public async crearNotificaciones(
     inputs: EntradaNotificacionSolicitud[]
   ): Promise<RegistroNotificacionSolicitud[]> {
@@ -1148,6 +1541,11 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     });
   }
 
+  /**
+   * Realiza la operación elemento lista en requests.repository.
+   * @param request - Valor de request.
+   * @param now - Valor de now.
+   */
   private aElementoLista(request: RegistroSolicitudServicio, now: Date): ElementoListaSolicitudes {
     const site = this.sites.get(request.siteId);
     const category = this.categories.get(request.categoryId);
@@ -1170,6 +1568,12 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     };
   }
 
+  /**
+   * Realiza la operación compare en requests.repository.
+   * @param a - Valor de a.
+   * @param b - Valor de b.
+   * @param sort - Valor de sort.
+   */
   private compare(a: RegistroSolicitudServicio, b: RegistroSolicitudServicio, sort?: OrdenSolicitud): number {
     const direction = sort?.startsWith('-') ? -1 : 1;
     const field = (sort ?? '-createdAt').replace(/^-/, '');
@@ -1186,6 +1590,11 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return (a.createdAt.getTime() - b.createdAt.getTime()) * direction;
   }
 
+  /**
+   * Indica si una solicitud superó su SLA teniendo en cuenta su estado.
+   * @param request - Valor de request.
+   * @param now - Valor de now.
+   */
   private estaVencida(request: RegistroSolicitudServicio, now: Date): boolean {
     if (ESTADOS_CERRADOS.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();

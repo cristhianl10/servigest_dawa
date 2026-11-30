@@ -9,6 +9,9 @@ import {
   tonoEstado,
 } from '../lib/utils';
 
+/**
+ * Realiza la operación Etiqueta en Ui.
+ */
 export function Etiqueta({
   children,
   tone = 'neutral',
@@ -19,6 +22,9 @@ export function Etiqueta({
   return <span className={combinarClases('badge', tone)}>{children}</span>;
 }
 
+/**
+ * Realiza la operación estado en Ui.
+ */
 export function EtiquetaEstado({ status }: { status: EstadoSolicitud }) {
   return (
     <span className={combinarClases('badge', 'stamp', tonoEstado(status))}>
@@ -27,6 +33,9 @@ export function EtiquetaEstado({ status }: { status: EstadoSolicitud }) {
   );
 }
 
+/**
+ * Realiza la operación prioridad en Ui.
+ */
 export function EtiquetaPrioridad({ priority }: { priority: Prioridad }) {
   return (
     <span className={combinarClases('badge', 'stamp', tonoPrioridad(priority))}>
@@ -35,6 +44,9 @@ export function EtiquetaPrioridad({ priority }: { priority: Prioridad }) {
   );
 }
 
+/**
+ * Realiza la operación pagina en Ui.
+ */
 export function EncabezadoPagina({
   eyebrow,
   title,
@@ -58,6 +70,9 @@ export function EncabezadoPagina({
   );
 }
 
+/**
+ * Realiza la operación Tarjeta en Ui.
+ */
 export function Tarjeta({
   children,
   className,
@@ -68,6 +83,9 @@ export function Tarjeta({
   return <section className={combinarClases('card', className)}>{children}</section>;
 }
 
+/**
+ * Realiza la operación estadistica en Ui.
+ */
 export function TarjetaEstadistica({
   label,
   value,
@@ -88,6 +106,9 @@ export function TarjetaEstadistica({
   );
 }
 
+/**
+ * Realiza la operación Modal en Ui.
+ */
 export function Modal({
   open,
   title,
@@ -177,6 +198,9 @@ export function Modal({
   );
 }
 
+/**
+ * Realiza la operación Paginacion en Ui.
+ */
 export function Paginacion({
   page,
   totalPages,

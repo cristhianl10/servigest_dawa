@@ -14,6 +14,12 @@ import type {
   RegistroUsuarioTecnico,
 } from './technicians.service.ts';
 
+/**
+ * Constante TECHNICIAN_INCLUDE de configuración de technicians.repository.
+ */
+/**
+ * Constante TECHNICIAN_INCLUDE de configuración de technicians.repository.
+ */
 const TECHNICIAN_INCLUDE = {
   user: {
     select: {
@@ -35,6 +41,9 @@ const TECHNICIAN_INCLUDE = {
   },
 } as const;
 
+/**
+ * Define el tipo FilaTecnico para technicians.repository.
+ */
 type FilaTecnico = {
   id: string;
   userId: string;
@@ -58,6 +67,10 @@ type FilaTecnico = {
   assignments: Array<{ id: string }>;
 };
 
+/**
+ * Convierte tecnico en technicians.repository.
+ * @param row - Valor de row.
+ */
 function mapearTecnico(row: FilaTecnico): RegistroTecnico {
   return {
     id: row.id,
@@ -84,9 +97,17 @@ function mapearTecnico(row: FilaTecnico): RegistroTecnico {
   };
 }
 
+/**
+ * Representa tecnicos prisma del módulo technicians.repository.
+ */
 export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
   constructor(private readonly client: PrismaClient) {}
 
+  /**
+   * Lista listar en technicians.repository.
+   * @param filter - Valor de filter.
+   * @param scopeTechnicianId - Valor de scopeTechnicianId.
+   */
   public async listar(
     filter: FiltroListaTecnicos,
     scopeTechnicianId?: string
@@ -122,6 +143,10 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return { items: rows.map(mapearTecnico), total };
   }
 
+  /**
+   * Busca por id en technicians.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroTecnico | null> {
     const row = await this.client.technician.findUnique({
       where: { id },
@@ -130,6 +155,10 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return row ? mapearTecnico(row) : null;
   }
 
+  /**
+   * Busca por usuario id en technicians.repository.
+   * @param userId - Valor de userId.
+   */
   public async buscarPorUsuarioId(userId: string): Promise<RegistroTecnico | null> {
     const row = await this.client.technician.findUnique({
       where: { userId },
@@ -138,6 +167,10 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return row ? mapearTecnico(row) : null;
   }
 
+  /**
+   * Busca por codigo empleado en technicians.repository.
+   * @param code - Valor de code.
+   */
   public async buscarPorCodigoEmpleado(code: string): Promise<RegistroTecnico | null> {
     const row = await this.client.technician.findUnique({
       where: { employeeCode: code },
@@ -146,6 +179,10 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return row ? mapearTecnico(row) : null;
   }
 
+  /**
+   * Busca usuario en technicians.repository.
+   * @param userId - Valor de userId.
+   */
   public async buscarUsuario(userId: string): Promise<RegistroUsuarioTecnico | null> {
     const user = await this.client.user.findUnique({
       where: { id: userId },
@@ -161,6 +198,10 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     };
   }
 
+  /**
+   * Busca ids especialidades existentes en technicians.repository.
+   * @param ids - Valor de ids.
+   */
   public async buscarIdsEspecialidadesExistentes(ids: number[]): Promise<number[]> {
     const rows = await this.client.specialty.findMany({
       where: { id: { in: ids } },
@@ -169,6 +210,10 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return rows.map((row) => row.id);
   }
 
+  /**
+   * Crea crear en technicians.repository.
+   * @param input - Valor de input.
+   */
   public async crear(input: EntradaCrearTecnico): Promise<RegistroTecnico> {
     const row = await this.client.technician.create({
       data: {
@@ -188,6 +233,11 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return mapearTecnico(row);
   }
 
+  /**
+   * Actualiza actualizar en technicians.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
     const row = await this.client.technician.update({
       where: { id },
@@ -203,6 +253,11 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return mapearTecnico(row);
   }
 
+  /**
+   * Reemplaza especialidades en technicians.repository.
+   * @param id - Valor de id.
+   * @param specialties - Valor de specialties.
+   */
   public async reemplazarEspecialidades(
     id: string,
     specialties: EspecialidadTecnicoDto[]
@@ -225,12 +280,20 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     return row;
   }
 
+  /**
+   * Cuenta asignaciones activas en technicians.repository.
+   * @param id - Valor de id.
+   */
   public async contarAsignacionesActivas(id: string): Promise<number> {
     return this.client.requestAssignment.count({
       where: { technicianId: id, status: 'VIGENTE' },
     });
   }
 
+  /**
+   * Desactiva desactivar en technicians.repository.
+   * @param id - Valor de id.
+   */
   public async desactivar(id: string): Promise<void> {
     await this.client.$transaction(async (tx) => {
       const technician = await tx.technician.update({
@@ -246,6 +309,9 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
   }
 }
 
+/**
+ * Describe la estructura de semilla usada en technicians.repository.
+ */
 interface TecnicoSemilla {
   id: string;
   userId: string;
@@ -257,6 +323,9 @@ interface TecnicoSemilla {
   specialties: RegistroEspecialidadTecnico[];
 }
 
+/**
+ * Representa tecnicos memoria del módulo technicians.repository.
+ */
 export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
   private technicians = new Map<string, TecnicoSemilla>();
   private users = new Map<string, RegistroUsuarioTecnico>();
@@ -286,6 +355,11 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     }
   }
 
+  /**
+   * Lista listar en technicians.repository.
+   * @param filter - Valor de filter.
+   * @param scopeTechnicianId - Valor de scopeTechnicianId.
+   */
   public async listar(
     filter: FiltroListaTecnicos,
     scopeTechnicianId?: string
@@ -320,11 +394,19 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     };
   }
 
+  /**
+   * Busca por id en technicians.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroTecnico | null> {
     const technician = this.technicians.get(id);
     return technician ? this.aRegistro(technician) : null;
   }
 
+  /**
+   * Busca por usuario id en technicians.repository.
+   * @param userId - Valor de userId.
+   */
   public async buscarPorUsuarioId(userId: string): Promise<RegistroTecnico | null> {
     for (const technician of this.technicians.values()) {
       if (technician.userId === userId) return this.aRegistro(technician);
@@ -332,6 +414,10 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     return null;
   }
 
+  /**
+   * Busca por codigo empleado en technicians.repository.
+   * @param code - Valor de code.
+   */
   public async buscarPorCodigoEmpleado(code: string): Promise<RegistroTecnico | null> {
     for (const technician of this.technicians.values()) {
       if (technician.employeeCode.toLowerCase() === code.toLowerCase()) {
@@ -341,15 +427,27 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     return null;
   }
 
+  /**
+   * Busca usuario en technicians.repository.
+   * @param userId - Valor de userId.
+   */
   public async buscarUsuario(userId: string): Promise<RegistroUsuarioTecnico | null> {
     const user = this.users.get(userId);
     return user ? { ...user } : null;
   }
 
+  /**
+   * Busca ids especialidades existentes en technicians.repository.
+   * @param ids - Valor de ids.
+   */
   public async buscarIdsEspecialidadesExistentes(ids: number[]): Promise<number[]> {
     return ids.filter((id) => this.specialties.has(id));
   }
 
+  /**
+   * Crea crear en technicians.repository.
+   * @param input - Valor de input.
+   */
   public async crear(input: EntradaCrearTecnico): Promise<RegistroTecnico> {
     const now = new Date();
     const technician: TecnicoSemilla = {
@@ -371,6 +469,11 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     return this.aRegistro(technician);
   }
 
+  /**
+   * Actualiza actualizar en technicians.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
     const technician = this.technicians.get(id);
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
@@ -383,6 +486,11 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     return this.aRegistro(technician);
   }
 
+  /**
+   * Reemplaza especialidades en technicians.repository.
+   * @param id - Valor de id.
+   * @param specialties - Valor de specialties.
+   */
   public async reemplazarEspecialidades(
     id: string,
     specialties: EspecialidadTecnicoDto[]
@@ -399,10 +507,18 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     return this.aRegistro(technician);
   }
 
+  /**
+   * Cuenta asignaciones activas en technicians.repository.
+   * @param id - Valor de id.
+   */
   public async contarAsignacionesActivas(id: string): Promise<number> {
     return this.activeLoads.get(id) ?? 0;
   }
 
+  /**
+   * Desactiva desactivar en technicians.repository.
+   * @param id - Valor de id.
+   */
   public async desactivar(id: string): Promise<void> {
     const technician = this.technicians.get(id);
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
@@ -411,6 +527,10 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     if (user) user.status = 'INACTIVO';
   }
 
+  /**
+   * Realiza la operación registro en technicians.repository.
+   * @param technician - Valor de technician.
+   */
   private aRegistro(technician: TecnicoSemilla): RegistroTecnico {
     const user = this.users.get(technician.userId);
     return {

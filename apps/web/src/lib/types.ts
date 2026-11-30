@@ -5,6 +5,9 @@ import type {
   ElementoCargaTecnico,
 } from '@servigest/shared';
 
+/**
+ * Describe la estructura de Usuario usada en types.
+ */
 export interface Usuario {
   id: string;
   email: string;
@@ -18,6 +21,9 @@ export interface Usuario {
   createdAt?: string;
 }
 
+/**
+ * Describe la estructura de Cliente usada en types.
+ */
 export interface Cliente {
   id: string;
   ruc: string;
@@ -32,6 +38,9 @@ export interface Cliente {
   sites?: Sede[];
 }
 
+/**
+ * Describe la estructura de Sede usada en types.
+ */
 export interface Sede {
   id: string;
   clientId: string;
@@ -45,6 +54,9 @@ export interface Sede {
   updatedAt: string;
 }
 
+/**
+ * Describe la estructura de Equipo usada en types.
+ */
 export interface Equipo {
   id: string;
   siteId: string;
@@ -57,6 +69,9 @@ export interface Equipo {
   updatedAt: string;
 }
 
+/**
+ * Describe la estructura de Tecnico usada en types.
+ */
 export interface Tecnico {
   id: string;
   userId: string;
@@ -81,6 +96,9 @@ export interface Tecnico {
   updatedAt: string;
 }
 
+/**
+ * Describe la estructura de Especialidad usada en types.
+ */
 export interface Especialidad {
   id: number;
   code: string;
@@ -89,6 +107,9 @@ export interface Especialidad {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de servicio usada en types.
+ */
 export interface CategoriaServicio {
   id: number;
   code: string;
@@ -99,6 +120,9 @@ export interface CategoriaServicio {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de sistema usada en types.
+ */
 export interface ParametroSistema {
   key: string;
   value: unknown;
@@ -107,11 +131,17 @@ export interface ParametroSistema {
   updatedAt: string;
 }
 
+/**
+ * Describe la estructura de Feriado usada en types.
+ */
 export interface Feriado {
   date: string;
   name: string;
 }
 
+/**
+ * Describe la estructura de estado usada en types.
+ */
 export interface CatalogoEstado {
   id: number;
   code: EstadoSolicitud;
@@ -120,6 +150,9 @@ export interface CatalogoEstado {
   sortOrder: number;
 }
 
+/**
+ * Describe la estructura de solicitud usada en types.
+ */
 export interface ResumenSolicitud {
   id: string;
   code: string;
@@ -153,6 +186,9 @@ export interface ResumenSolicitud {
   isOverdue: boolean;
 }
 
+/**
+ * Describe la estructura de historial usada en types.
+ */
 export interface EventoHistorial {
   id: number;
   requestId: string;
@@ -166,6 +202,9 @@ export interface EventoHistorial {
   actor: { id: string; fullName: string; role: Rol } | null;
 }
 
+/**
+ * Describe la estructura de Adjunto usada en types.
+ */
 export interface Adjunto {
   id: string;
   requestId: string;
@@ -176,6 +215,9 @@ export interface Adjunto {
   createdAt: string;
 }
 
+/**
+ * Describe la estructura de solicitud usada en types.
+ */
 export interface DetalleSolicitud extends ResumenSolicitud {
   asset?: { id: string; code: string; name: string } | null;
   assignedTechnician?: {
@@ -197,6 +239,9 @@ export interface DetalleSolicitud extends ResumenSolicitud {
   attachments: Adjunto[];
 }
 
+/**
+ * Describe la estructura de lista usada en types.
+ */
 export interface MetaLista {
   page: number;
   pageSize: number;
@@ -205,11 +250,17 @@ export interface MetaLista {
   unreadCount?: number;
 }
 
+/**
+ * Describe la estructura de lista usada en types.
+ */
 export interface RespuestaLista<T> {
   data: T[];
   meta: MetaLista;
 }
 
+/**
+ * Describe la estructura de notificacion usada en types.
+ */
 export interface ElementoNotificacion {
   id: string;
   type: string;

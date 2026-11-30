@@ -5,6 +5,10 @@ import { ControladorNotificaciones } from './notifications.controller.ts';
 import { RepositorioNotificacionesPrisma } from './notifications.repository.ts';
 import { ServicioNotificaciones } from './notifications.service.ts';
 
+/**
+ * Crea rutas notificaciones en notifications.routes.
+ * @param service - Valor de service.
+ */
 export function crearRutasNotificaciones(service?: ServicioNotificaciones): Router {
   const router = Router();
   const controller = new ControladorNotificaciones(
@@ -20,4 +24,7 @@ export function crearRutasNotificaciones(service?: ServicioNotificaciones): Rout
   return router;
 }
 
+/**
+ * Valor rutasNotificaciones utilizado en notifications.routes.
+ */
 export const rutasNotificaciones = crearRutasNotificaciones();

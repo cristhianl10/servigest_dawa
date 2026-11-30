@@ -8,6 +8,9 @@ import {
   esquemaActualizarPerfil,
 } from '@servigest/shared';
 
+/**
+ * Representa autenticacion del módulo auth.controller.
+ */
 export class ControladorAutenticacion {
   constructor(private readonly authService: ServicioAutenticacion) {}
 
@@ -137,6 +140,10 @@ export class ControladorAutenticacion {
     }
   };
 
+  /**
+   * Realiza la operación profile en auth.controller.
+   * @param user - Valor de user.
+   */
   private toProfile(user: {
     id: string;
     email: string;

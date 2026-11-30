@@ -4,6 +4,10 @@ import { hubSse } from '../../infrastructure/sse/sse-hub.ts';
 import type { RegistroNotificacion } from './notifications.repository.ts';
 import { ServicioNotificaciones } from './notifications.service.ts';
 
+/**
+ * Realiza la operación salida en notifications.controller.
+ * @param notification - Valor de notification.
+ */
 function aSalida(notification: RegistroNotificacion) {
   return {
     id: notification.id,
@@ -17,6 +21,9 @@ function aSalida(notification: RegistroNotificacion) {
   };
 }
 
+/**
+ * Representa notificaciones del módulo notifications.controller.
+ */
 export class ControladorNotificaciones {
   constructor(private readonly service: ServicioNotificaciones) {}
 

@@ -10,9 +10,24 @@ import {
 import { z } from 'zod';
 import { ServicioCatalogos } from './catalogs.service.ts';
 
+/**
+ * Valor idSchema utilizado en catalogs.controller.
+ */
+/**
+ * Valor idSchema utilizado en catalogs.controller.
+ */
 const idSchema = z.coerce.number().int().positive();
+/**
+ * Valor dateSchema utilizado en catalogs.controller.
+ */
+/**
+ * Valor dateSchema utilizado en catalogs.controller.
+ */
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
+/**
+ * Representa catalogos del módulo catalogs.controller.
+ */
 export class ControladorCatalogos {
   constructor(private readonly service: ServicioCatalogos) {}
 

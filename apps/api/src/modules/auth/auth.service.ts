@@ -2,6 +2,9 @@ import type { Rol, ActualizarPerfilDto } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 import { UtilCriptografia } from './crypto.util.ts';
 
+/**
+ * Describe la estructura de usuario autenticado usada en auth.service.
+ */
 export interface RegistroUsuarioAutenticado {
   id: string;
   email: string;
@@ -18,6 +21,9 @@ export interface RegistroUsuarioAutenticado {
   technicianId?: string | null;
 }
 
+/**
+ * Describe la estructura de token refresco usada en auth.service.
+ */
 export interface RegistroTokenRefresco {
   id: string;
   userId: string;
@@ -26,6 +32,9 @@ export interface RegistroTokenRefresco {
   revokedAt?: Date | null;
 }
 
+/**
+ * Describe la estructura de token restablecimiento usada en auth.service.
+ */
 export interface RegistroTokenRestablecimiento {
   id: string;
   userId: string;
@@ -34,26 +43,95 @@ export interface RegistroTokenRestablecimiento {
   usedAt?: Date | null;
 }
 
+/**
+ * Describe la estructura de repositorio autenticacion usada en auth.service.
+ */
 export interface IRepositorioAutenticacion {
+  /**
+   * Busca usuario por correo en auth.service.
+   * @param email - Valor de email.
+   */
   buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null>;
+  /**
+   * Busca usuario por id en auth.service.
+   * @param id - Valor de id.
+   */
   buscarUsuarioPorId(id: string): Promise<RegistroUsuarioAutenticado | null>;
+  /**
+   * Realiza la operación intentos fallidos en auth.service.
+   * @param userId - Valor de userId.
+   * @param attempts - Valor de attempts.
+   * @param lockedUntil - Valor de lockedUntil.
+   */
   incrementarIntentosFallidos(userId: string, attempts: number, lockedUntil: Date | null): Promise<void>;
+  /**
+   * Registra inicio sesion exitoso en auth.service.
+   * @param userId - Valor de userId.
+   */
   registrarInicioSesionExitoso(userId: string): Promise<void>;
+  /**
+   * Crea token refresco en auth.service.
+   * @param userId - Valor de userId.
+   * @param tokenHash - Valor de tokenHash.
+   * @param expiresAt - Valor de expiresAt.
+   */
   crearTokenRefresco(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
+  /**
+   * Busca token refresco en auth.service.
+   * @param tokenHash - Valor de tokenHash.
+   */
   buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null>;
+  /**
+   * Realiza la operación token refresco en auth.service.
+   * @param tokenHash - Valor de tokenHash.
+   */
   revocarTokenRefresco(tokenHash: string): Promise<void>;
+  /**
+   * Realiza la operación todos tokens refresco en auth.service.
+   * @param userId - Valor de userId.
+   */
   revocarTodosTokensRefresco(userId: string): Promise<void>;
+  /**
+   * Actualiza perfil en auth.service.
+   * @param userId - Valor de userId.
+   * @param input - Valor de input.
+   */
   actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado>;
+  /**
+   * Actualiza contraseña en auth.service.
+   * @param userId - Valor de userId.
+   * @param passwordHash - Valor de passwordHash.
+   */
   actualizarContrasena(userId: string, passwordHash: string): Promise<void>;
+  /**
+   * Crea token restablecimiento en auth.service.
+   * @param userId - Valor de userId.
+   * @param tokenHash - Valor de tokenHash.
+   * @param expiresAt - Valor de expiresAt.
+   */
   crearTokenRestablecimiento(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
+  /**
+   * Busca token restablecimiento en auth.service.
+   * @param tokenHash - Valor de tokenHash.
+   */
   buscarTokenRestablecimiento(tokenHash: string): Promise<RegistroTokenRestablecimiento | null>;
+  /**
+   * Marca token restablecimiento usado en auth.service.
+   * @param id - Valor de id.
+   */
   marcarTokenRestablecimientoUsado(id: string): Promise<void>;
 }
 
+/**
+ * Describe la estructura de servicio autenticacion usada en auth.service.
+ */
 export interface OpcionesServicioAutenticacion {
   alSolicitarRestablecimiento?: (email: string, rawToken: string) => Promise<void> | void;
 }
 
+/**
+ * Describe la estructura de inicio sesion usada en auth.service.
+ */
 export interface ResultadoInicioSesion {
   accessToken: string;
   refreshToken: string;
@@ -68,12 +146,18 @@ export interface ResultadoInicioSesion {
   };
 }
 
+/**
+ * Describe la estructura de refresco usada en auth.service.
+ */
 export interface ResultadoRefresco {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
 }
 
+/**
+ * Representa autenticacion del módulo auth.service.
+ */
 export class ServicioAutenticacion {
   private readonly repository: IRepositorioAutenticacion;
   private readonly alSolicitarRestablecimiento?: OpcionesServicioAutenticacion['alSolicitarRestablecimiento'];
@@ -83,6 +167,11 @@ export class ServicioAutenticacion {
     this.alSolicitarRestablecimiento = options.alSolicitarRestablecimiento;
   }
 
+  /**
+   * Inicia sesion en auth.service.
+   * @param email - Valor de email.
+   * @param password - Valor de password.
+   */
   public async iniciarSesion(email: string, password: string): Promise<ResultadoInicioSesion> {
     const normalizedEmail = email.trim().toLowerCase();
     const user = await this.repository.buscarUsuarioPorCorreo(normalizedEmail);
@@ -145,6 +234,10 @@ export class ServicioAutenticacion {
     };
   }
 
+  /**
+   * Renueva refrescar en auth.service.
+   * @param rawRefreshToken - Valor de rawRefreshToken.
+   */
   public async refrescar(rawRefreshToken: string): Promise<ResultadoRefresco> {
     if (!rawRefreshToken || rawRefreshToken.trim().length === 0) {
       throw new ErrorDominio('REFRESH_INVALIDO', 401, 'Token de actualización no proporcionado.');
@@ -198,6 +291,10 @@ export class ServicioAutenticacion {
     };
   }
 
+  /**
+   * Cierra sesion en auth.service.
+   * @param rawRefreshToken - Valor de rawRefreshToken.
+   */
   public async cerrarSesion(rawRefreshToken?: string): Promise<void> {
     if (rawRefreshToken && rawRefreshToken.trim().length > 0) {
       const hash = UtilCriptografia.sha256(rawRefreshToken);
@@ -205,6 +302,10 @@ export class ServicioAutenticacion {
     }
   }
 
+  /**
+   * Obtiene perfil en auth.service.
+   * @param userId - Valor de userId.
+   */
   public async obtenerPerfil(userId: string): Promise<RegistroUsuarioAutenticado> {
     const user = await this.repository.buscarUsuarioPorId(userId);
     if (!user) {
@@ -213,6 +314,11 @@ export class ServicioAutenticacion {
     return user;
   }
 
+  /**
+   * Actualiza perfil en auth.service.
+   * @param userId - Valor de userId.
+   * @param input - Valor de input.
+   */
   public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
     const user = await this.repository.buscarUsuarioPorId(userId);
     if (!user) {
@@ -224,6 +330,12 @@ export class ServicioAutenticacion {
     return this.repository.actualizarPerfil(userId, input);
   }
 
+  /**
+   * Realiza la operación contraseña en auth.service.
+   * @param userId - Valor de userId.
+   * @param currentPassword - Valor de currentPassword.
+   * @param newPassword - Valor de newPassword.
+   */
   public async cambiarContrasena(
     userId: string,
     currentPassword: string,
@@ -247,6 +359,10 @@ export class ServicioAutenticacion {
     await this.repository.revocarTodosTokensRefresco(userId);
   }
 
+  /**
+   * Realiza la operación contraseña en auth.service.
+   * @param email - Valor de email.
+   */
   public async olvidarContrasena(email: string): Promise<void> {
     const user = await this.repository.buscarUsuarioPorCorreo(email.trim().toLowerCase());
     if (!user || user.status !== 'ACTIVO') {
@@ -266,6 +382,11 @@ export class ServicioAutenticacion {
     }
   }
 
+  /**
+   * Realiza la operación contraseña en auth.service.
+   * @param rawToken - Valor de rawToken.
+   * @param newPassword - Valor de newPassword.
+   */
   public async restablecerContrasena(rawToken: string, newPassword: string): Promise<void> {
     const hash = UtilCriptografia.sha256(rawToken);
     const record = await this.repository.buscarTokenRestablecimiento(hash);

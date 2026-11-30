@@ -8,15 +8,33 @@ import { api } from '../lib/api';
 import type { Especialidad, Tecnico, Usuario } from '../lib/types';
 import { combinarClases, mensajeError, formatearFechaHora } from '../lib/utils';
 
+/**
+ * Constante LEVELS de configuración de TechniciansPage.
+ */
+/**
+ * Constante LEVELS de configuración de TechniciansPage.
+ */
 const LEVELS = ['BASICO', 'INTERMEDIO', 'AVANZADO'] as const;
+/**
+ * Define el tipo NivelEspecialidad para TechniciansPage.
+ */
 type NivelEspecialidad = (typeof LEVELS)[number];
 
+/**
+ * Constante LEVEL_LABELS de configuración de TechniciansPage.
+ */
+/**
+ * Constante LEVEL_LABELS de configuración de TechniciansPage.
+ */
 const LEVEL_LABELS: Record<NivelEspecialidad, string> = {
   BASICO: 'Básico',
   INTERMEDIO: 'Intermedio',
   AVANZADO: 'Avanzado',
 };
 
+/**
+ * Describe la estructura de formulario tecnico usada en TechniciansPage.
+ */
 interface EstadoFormularioTecnico {
   userId: string;
   employeeCode: string;
@@ -24,6 +42,12 @@ interface EstadoFormularioTecnico {
   availability: 'DISPONIBLE' | 'NO_DISPONIBLE';
 }
 
+/**
+ * Constante EMPTY_FORM de configuración de TechniciansPage.
+ */
+/**
+ * Constante EMPTY_FORM de configuración de TechniciansPage.
+ */
 const EMPTY_FORM: EstadoFormularioTecnico = {
   userId: '',
   employeeCode: '',
@@ -31,6 +55,9 @@ const EMPTY_FORM: EstadoFormularioTecnico = {
   availability: 'DISPONIBLE',
 };
 
+/**
+ * Realiza la operación tecnicos en TechniciansPage.
+ */
 export function PaginaTecnicos() {
   const { user } = usarAutenticacion();
   const canManage = user?.role === 'ADMIN';

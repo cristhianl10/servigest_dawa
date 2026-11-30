@@ -3,6 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProveedorAutenticacion } from '../auth/AuthContext';
 import { ProveedorAviso } from '../components/Toast';
 
+/**
+ * Realiza la operación aplicacion en providers.
+ */
 export function ProveedoresAplicacion({ children }: { children: ReactNode }) {
   const [queryClient] = useState(
     () =>

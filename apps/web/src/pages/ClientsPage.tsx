@@ -8,6 +8,9 @@ import { api } from '../lib/api';
 import type { Equipo, Cliente, Sede } from '../lib/types';
 import { combinarClases, mensajeError, formatearFechaHora } from '../lib/utils';
 
+/**
+ * Describe la estructura de formulario cliente usada en ClientsPage.
+ */
 interface EstadoFormularioCliente {
   ruc: string;
   businessName: string;
@@ -18,6 +21,9 @@ interface EstadoFormularioCliente {
   status: 'ACTIVO' | 'INACTIVO';
 }
 
+/**
+ * Describe la estructura de formulario sede usada en ClientsPage.
+ */
 interface EstadoFormularioSede {
   name: string;
   address: string;
@@ -27,6 +33,9 @@ interface EstadoFormularioSede {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de formulario equipo usada en ClientsPage.
+ */
 interface EstadoFormularioEquipo {
   code: string;
   name: string;
@@ -35,6 +44,12 @@ interface EstadoFormularioEquipo {
   status: 'OPERATIVO' | 'FUERA_SERVICIO';
 }
 
+/**
+ * Constante EMPTY_CLIENT de configuración de ClientsPage.
+ */
+/**
+ * Constante EMPTY_CLIENT de configuración de ClientsPage.
+ */
 const EMPTY_CLIENT: EstadoFormularioCliente = {
   ruc: '',
   businessName: '',
@@ -45,6 +60,12 @@ const EMPTY_CLIENT: EstadoFormularioCliente = {
   status: 'ACTIVO',
 };
 
+/**
+ * Constante EMPTY_SITE de configuración de ClientsPage.
+ */
+/**
+ * Constante EMPTY_SITE de configuración de ClientsPage.
+ */
 const EMPTY_SITE: EstadoFormularioSede = {
   name: '',
   address: '',
@@ -54,6 +75,12 @@ const EMPTY_SITE: EstadoFormularioSede = {
   status: 'ACTIVA',
 };
 
+/**
+ * Constante EMPTY_ASSET de configuración de ClientsPage.
+ */
+/**
+ * Constante EMPTY_ASSET de configuración de ClientsPage.
+ */
 const EMPTY_ASSET: EstadoFormularioEquipo = {
   code: '',
   name: '',
@@ -62,6 +89,9 @@ const EMPTY_ASSET: EstadoFormularioEquipo = {
   status: 'OPERATIVO',
 };
 
+/**
+ * Realiza la operación clientes en ClientsPage.
+ */
 export function PaginaClientes() {
   const { user } = usarAutenticacion();
   const canManage = user?.role === 'ADMIN';

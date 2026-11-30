@@ -1,3 +1,9 @@
+/**
+ * Valor errorResponse utilizado en openapi.
+ */
+/**
+ * Valor errorResponse utilizado en openapi.
+ */
 const errorResponse = {
   description: 'Error de la API',
   content: {
@@ -21,6 +27,12 @@ const errorResponse = {
   },
 };
 
+/**
+ * Realiza la operación envelope en openapi.
+ */
+/**
+ * Realiza la operación envelope en openapi.
+ */
 const envelope = (description: string) => ({
   description,
   content: {
@@ -36,6 +48,9 @@ const envelope = (description: string) => ({
   },
 });
 
+/**
+ * Describe la estructura de operacion usada en openapi.
+ */
 interface OpcionesOperacion {
   tag: string;
   summary: string;
@@ -47,6 +62,9 @@ interface OpcionesOperacion {
   responses?: Record<string, unknown>;
 }
 
+/**
+ * Realiza la operación operation en openapi.
+ */
 function operation({
   tag,
   summary,
@@ -100,8 +118,17 @@ function operation({
   };
 }
 
+/**
+ * Valor noContent utilizado en openapi.
+ */
+/**
+ * Valor noContent utilizado en openapi.
+ */
 const noContent = { '204': { description: 'Operación exitosa sin contenido' } };
 
+/**
+ * Valor documentoOpenApi utilizado en openapi.
+ */
 export const documentoOpenApi = {
   openapi: '3.1.0',
   info: {

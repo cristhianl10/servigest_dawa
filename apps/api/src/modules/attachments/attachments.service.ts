@@ -13,6 +13,9 @@ import type {
 } from './attachments.repository.ts';
 import type { IAlmacenamientoAdjuntos } from './attachments.storage.ts';
 
+/**
+ * Describe la estructura de acceso solicitud usada en attachments.service.
+ */
 export interface RegistroAccesoSolicitud {
   id: string;
   clientId: string;
@@ -20,10 +23,21 @@ export interface RegistroAccesoSolicitud {
   assignedTechnicianId?: string | null;
 }
 
+/**
+ * Describe la estructura de servicio acceso solicitudes usada en attachments.service.
+ */
 export interface IServicioAccesoSolicitudes {
+  /**
+   * Obtiene solicitud por id en attachments.service.
+   * @param requestId - Valor de requestId.
+   * @param actor - Valor de actor.
+   */
   obtenerSolicitudPorId(requestId: string, actor: ContextoActor): Promise<RegistroAccesoSolicitud>;
 }
 
+/**
+ * Describe la estructura de subido usada en attachments.service.
+ */
 export interface ArchivoSubido {
   originalname: string;
   mimetype: string;
@@ -31,6 +45,12 @@ export interface ArchivoSubido {
   buffer: Buffer;
 }
 
+/**
+ * Constante EXTENSIONS de configuración de attachments.service.
+ */
+/**
+ * Constante EXTENSIONS de configuración de attachments.service.
+ */
 const EXTENSIONS: Record<string, string> = {
   'application/pdf': 'pdf',
   'image/png': 'png',
@@ -38,6 +58,10 @@ const EXTENSIONS: Record<string, string> = {
   'image/webp': 'webp',
 };
 
+/**
+ * Detecta tipo mime en attachments.service.
+ * @param buffer - Valor de buffer.
+ */
 function detectarTipoMime(buffer: Buffer): string | null {
   if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
     return 'application/pdf';
@@ -72,6 +96,11 @@ function detectarTipoMime(buffer: Buffer): string | null {
   return null;
 }
 
+/**
+ * Realiza la operación nombre archivo en attachments.service.
+ * @param fileName - Valor de fileName.
+ * @param extension - Valor de extension.
+ */
 function sanitizarNombreArchivo(fileName: string, extension: string): string {
   // Usar siempre separadores POSIX: path.basename depende del sistema operativo y en Windows
   // descarta también la parte del nombre que contiene '\\'.
@@ -84,6 +113,9 @@ function sanitizarNombreArchivo(fileName: string, extension: string): string {
   return base || `adjunto.${extension}`;
 }
 
+/**
+ * Representa adjuntos del módulo attachments.service.
+ */
 export class ServicioAdjuntos {
   constructor(
     private readonly repository: IRepositorioAdjuntos,
@@ -91,6 +123,12 @@ export class ServicioAdjuntos {
     private readonly storage: IAlmacenamientoAdjuntos
   ) {}
 
+  /**
+   * Sube subir en attachments.service.
+   * @param requestId - Valor de requestId.
+   * @param file - Valor de file.
+   * @param actor - Valor de actor.
+   */
   public async subir(
     requestId: string,
     file: ArchivoSubido | undefined,
@@ -159,11 +197,22 @@ export class ServicioAdjuntos {
     }
   }
 
+  /**
+   * Lista listar en attachments.service.
+   * @param requestId - Valor de requestId.
+   * @param actor - Valor de actor.
+   */
   public async listar(requestId: string, actor: ContextoActor): Promise<RegistroAdjunto[]> {
     await this.requests.obtenerSolicitudPorId(requestId, actor);
     return this.repository.listar(requestId);
   }
 
+  /**
+   * Descarga descargar en attachments.service.
+   * @param requestId - Valor de requestId.
+   * @param attachmentId - Valor de attachmentId.
+   * @param actor - Valor de actor.
+   */
   public async descargar(
     requestId: string,
     attachmentId: string,
@@ -175,6 +224,12 @@ export class ServicioAdjuntos {
     return { attachment, content };
   }
 
+  /**
+   * Elimina eliminar en attachments.service.
+   * @param requestId - Valor de requestId.
+   * @param attachmentId - Valor de attachmentId.
+   * @param actor - Valor de actor.
+   */
   public async eliminar(
     requestId: string,
     attachmentId: string,
@@ -197,6 +252,11 @@ export class ServicioAdjuntos {
     await this.storage.eliminar(attachment.storageKey);
   }
 
+  /**
+   * Busca adjunto en attachments.service.
+   * @param requestId - Valor de requestId.
+   * @param attachmentId - Valor de attachmentId.
+   */
   private async buscarAdjunto(
     requestId: string,
     attachmentId: string
@@ -208,6 +268,10 @@ export class ServicioAdjuntos {
     return attachment;
   }
 
+  /**
+   * Realiza la operación mutable en attachments.service.
+   * @param status - Valor de status.
+   */
   private assertMutable(status: EstadoSolicitud): void {
     if (status === 'CERRADA' || status === 'CANCELADA') {
       throw new ErrorDominio(

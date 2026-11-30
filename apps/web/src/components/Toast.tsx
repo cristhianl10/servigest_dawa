@@ -7,8 +7,14 @@ import {
   type ReactNode,
 } from 'react';
 
+/**
+ * Define el tipo TonoAviso para Toast.
+ */
 type TonoAviso = 'info' | 'success' | 'error';
 
+/**
+ * Describe la estructura de Aviso usada en Toast.
+ */
 interface Aviso {
   id: number;
   titulo: string;
@@ -16,15 +22,33 @@ interface Aviso {
   tono: TonoAviso;
 }
 
+/**
+ * Describe la estructura de contexto aviso usada en Toast.
+ */
 interface ValorContextoAviso {
   notificar: (aviso: Omit<Aviso, 'id'>) => void;
   exito: (titulo: string, mensaje?: string) => void;
   fallo: (titulo: string, mensaje?: string) => void;
 }
 
+/**
+ * Valor ContextoAviso utilizado en Toast.
+ */
+/**
+ * Valor ContextoAviso utilizado en Toast.
+ */
 const ContextoAviso = createContext<ValorContextoAviso | null>(null);
+/**
+ * Valor contador utilizado en Toast.
+ */
+/**
+ * Valor contador utilizado en Toast.
+ */
 let contador = 0;
 
+/**
+ * Realiza la operación aviso en Toast.
+ */
 export function ProveedorAviso({ children }: { children: ReactNode }) {
   const [avisos, establecerAvisos] = useState<Aviso[]>([]);
 
@@ -75,6 +99,9 @@ export function ProveedorAviso({ children }: { children: ReactNode }) {
   );
 }
 
+/**
+ * Usa aviso en Toast.
+ */
 export function usarAviso(): ValorContextoAviso {
   const context = useContext(ContextoAviso);
   if (!context) throw new Error('usarAviso debe usarse dentro de ProveedorAviso');

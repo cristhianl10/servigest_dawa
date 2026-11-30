@@ -9,6 +9,9 @@ import type { Usuario } from '../lib/types';
 import { ETIQUETAS_ROL, mensajeError, formatearFechaHora } from '../lib/utils';
 import { CampoContrasena } from '../components/PasswordField';
 
+/**
+ * Realiza la operación perfil en ProfilePage.
+ */
 export function PaginaPerfil() {
   const { user, actualizarUsuario, cerrarSesion } = usarAutenticacion();
   const aviso = usarAviso();

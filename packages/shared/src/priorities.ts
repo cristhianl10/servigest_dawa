@@ -1,6 +1,15 @@
+/**
+ * Constante PRIORIDADES de configuración de priorities.
+ */
 export const PRIORIDADES = ['CRITICA', 'ALTA', 'MEDIA', 'BAJA'] as const;
+/**
+ * Define el tipo Prioridad para priorities.
+ */
 export type Prioridad = (typeof PRIORIDADES)[number];
 
+/**
+ * Constante HORAS_SLA de configuración de priorities.
+ */
 export const HORAS_SLA: Record<Prioridad, number> = {
   CRITICA: 4,
   ALTA: 8,

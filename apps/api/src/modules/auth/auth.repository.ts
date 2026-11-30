@@ -7,11 +7,20 @@ import type {
   RegistroTokenRestablecimiento,
 } from './auth.service.ts';
 
+/**
+ * Define el tipo ClientePrismaSimilar para auth.repository.
+ */
 type ClientePrismaSimilar = Pick<
   PrismaClient,
   'user' | 'refreshToken' | 'passwordResetToken'
 >;
 
+/**
+ * Constante ROLE_IDS de configuración de auth.repository.
+ */
+/**
+ * Constante ROLE_IDS de configuración de auth.repository.
+ */
 const ROLE_IDS: Record<Rol, number> = {
   ADMIN: 1,
   COORDINADOR: 2,
@@ -19,6 +28,10 @@ const ROLE_IDS: Record<Rol, number> = {
   CLIENTE: 4,
 };
 
+/**
+ * Convierte usuario en auth.repository.
+ * @param user - Valor de user.
+ */
 function mapearUsuario(user: {
   id: string;
   email: string;
@@ -51,6 +64,9 @@ function mapearUsuario(user: {
   };
 }
 
+/**
+ * Representa autenticacion prisma del módulo auth.repository.
+ */
 export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion {
   private readonly client: ClientePrismaSimilar;
 
@@ -58,6 +74,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     this.client = client;
   }
 
+  /**
+   * Busca usuario por correo en auth.repository.
+   * @param email - Valor de email.
+   */
   public async buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null> {
     const user = await this.client.user.findUnique({
       where: { email },
@@ -66,6 +86,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     return user ? mapearUsuario(user) : null;
   }
 
+  /**
+   * Busca usuario por id en auth.repository.
+   * @param id - Valor de id.
+   */
   public async buscarUsuarioPorId(id: string): Promise<RegistroUsuarioAutenticado | null> {
     const user = await this.client.user.findUnique({
       where: { id },
@@ -74,6 +98,12 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     return user ? mapearUsuario(user) : null;
   }
 
+  /**
+   * Realiza la operación intentos fallidos en auth.repository.
+   * @param userId - Valor de userId.
+   * @param attempts - Valor de attempts.
+   * @param lockedUntil - Valor de lockedUntil.
+   */
   public async incrementarIntentosFallidos(
     userId: string,
     attempts: number,
@@ -85,6 +115,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
+  /**
+   * Registra inicio sesion exitoso en auth.repository.
+   * @param userId - Valor de userId.
+   */
   public async registrarInicioSesionExitoso(userId: string): Promise<void> {
     await this.client.user.update({
       where: { id: userId },
@@ -92,6 +126,12 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
+  /**
+   * Crea token refresco en auth.repository.
+   * @param userId - Valor de userId.
+   * @param tokenHash - Valor de tokenHash.
+   * @param expiresAt - Valor de expiresAt.
+   */
   public async crearTokenRefresco(
     userId: string,
     tokenHash: string,
@@ -102,6 +142,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
+  /**
+   * Busca token refresco en auth.repository.
+   * @param tokenHash - Valor de tokenHash.
+   */
   public async buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null> {
     const token = await this.client.refreshToken.findUnique({ where: { tokenHash } });
     if (!token) return null;
@@ -114,6 +158,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     };
   }
 
+  /**
+   * Realiza la operación token refresco en auth.repository.
+   * @param tokenHash - Valor de tokenHash.
+   */
   public async revocarTokenRefresco(tokenHash: string): Promise<void> {
     await this.client.refreshToken.updateMany({
       where: { tokenHash, revokedAt: null },
@@ -121,6 +169,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
+  /**
+   * Realiza la operación todos tokens refresco en auth.repository.
+   * @param userId - Valor de userId.
+   */
   public async revocarTodosTokensRefresco(userId: string): Promise<void> {
     await this.client.refreshToken.updateMany({
       where: { userId, revokedAt: null },
@@ -128,6 +180,11 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
+  /**
+   * Actualiza perfil en auth.repository.
+   * @param userId - Valor de userId.
+   * @param input - Valor de input.
+   */
   public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
     const user = await this.client.user.update({
       where: { id: userId },
@@ -140,6 +197,11 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     return mapearUsuario(user);
   }
 
+  /**
+   * Actualiza contraseña en auth.repository.
+   * @param userId - Valor de userId.
+   * @param passwordHash - Valor de passwordHash.
+   */
   public async actualizarContrasena(userId: string, passwordHash: string): Promise<void> {
     await this.client.user.update({
       where: { id: userId },
@@ -147,6 +209,12 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
+  /**
+   * Crea token restablecimiento en auth.repository.
+   * @param userId - Valor de userId.
+   * @param tokenHash - Valor de tokenHash.
+   * @param expiresAt - Valor de expiresAt.
+   */
   public async crearTokenRestablecimiento(
     userId: string,
     tokenHash: string,
@@ -157,6 +225,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
+  /**
+   * Busca token restablecimiento en auth.repository.
+   * @param tokenHash - Valor de tokenHash.
+   */
   public async buscarTokenRestablecimiento(
     tokenHash: string
   ): Promise<RegistroTokenRestablecimiento | null> {
@@ -171,6 +243,10 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     };
   }
 
+  /**
+   * Marca token restablecimiento usado en auth.repository.
+   * @param id - Valor de id.
+   */
   public async marcarTokenRestablecimientoUsado(id: string): Promise<void> {
     await this.client.passwordResetToken.update({
       where: { id },
@@ -181,6 +257,9 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
 
 export { ROLE_IDS };
 
+/**
+ * Representa autenticacion memoria del módulo auth.repository.
+ */
 export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacion {
   private users: Map<string, RegistroUsuarioAutenticado> = new Map();
   private refreshTokens: Map<string, RegistroTokenRefresco> = new Map(); // tokenHash -> Record
@@ -192,6 +271,10 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     }
   }
 
+  /**
+   * Busca usuario por correo en auth.repository.
+   * @param email - Valor de email.
+   */
   public async buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null> {
     for (const u of this.users.values()) {
       if (u.email.toLowerCase() === email.toLowerCase()) {
@@ -201,11 +284,21 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     return null;
   }
 
+  /**
+   * Busca usuario por id en auth.repository.
+   * @param id - Valor de id.
+   */
   public async buscarUsuarioPorId(id: string): Promise<RegistroUsuarioAutenticado | null> {
     const user = this.users.get(id);
     return user ? { ...user } : null;
   }
 
+  /**
+   * Realiza la operación intentos fallidos en auth.repository.
+   * @param userId - Valor de userId.
+   * @param attempts - Valor de attempts.
+   * @param lockedUntil - Valor de lockedUntil.
+   */
   public async incrementarIntentosFallidos(
     userId: string,
     attempts: number,
@@ -218,6 +311,10 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     }
   }
 
+  /**
+   * Registra inicio sesion exitoso en auth.repository.
+   * @param userId - Valor de userId.
+   */
   public async registrarInicioSesionExitoso(userId: string): Promise<void> {
     const user = this.users.get(userId);
     if (user) {
@@ -227,6 +324,12 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     }
   }
 
+  /**
+   * Crea token refresco en auth.repository.
+   * @param userId - Valor de userId.
+   * @param tokenHash - Valor de tokenHash.
+   * @param expiresAt - Valor de expiresAt.
+   */
   public async crearTokenRefresco(
     userId: string,
     tokenHash: string,
@@ -241,11 +344,19 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     });
   }
 
+  /**
+   * Busca token refresco en auth.repository.
+   * @param tokenHash - Valor de tokenHash.
+   */
   public async buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null> {
     const token = this.refreshTokens.get(tokenHash);
     return token ? { ...token } : null;
   }
 
+  /**
+   * Realiza la operación token refresco en auth.repository.
+   * @param tokenHash - Valor de tokenHash.
+   */
   public async revocarTokenRefresco(tokenHash: string): Promise<void> {
     const token = this.refreshTokens.get(tokenHash);
     if (token && !token.revokedAt) {
@@ -253,6 +364,10 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     }
   }
 
+  /**
+   * Realiza la operación todos tokens refresco en auth.repository.
+   * @param userId - Valor de userId.
+   */
   public async revocarTodosTokensRefresco(userId: string): Promise<void> {
     const now = new Date();
     for (const token of this.refreshTokens.values()) {
@@ -262,6 +377,11 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     }
   }
 
+  /**
+   * Actualiza perfil en auth.repository.
+   * @param userId - Valor de userId.
+   * @param input - Valor de input.
+   */
   public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
     const user = this.users.get(userId);
     if (!user) {
@@ -272,6 +392,11 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     return { ...user };
   }
 
+  /**
+   * Actualiza contraseña en auth.repository.
+   * @param userId - Valor de userId.
+   * @param passwordHash - Valor de passwordHash.
+   */
   public async actualizarContrasena(userId: string, passwordHash: string): Promise<void> {
     const user = this.users.get(userId);
     if (!user) {
@@ -281,6 +406,12 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     user.mustChangePassword = false;
   }
 
+  /**
+   * Crea token restablecimiento en auth.repository.
+   * @param userId - Valor de userId.
+   * @param tokenHash - Valor de tokenHash.
+   * @param expiresAt - Valor de expiresAt.
+   */
   public async crearTokenRestablecimiento(
     userId: string,
     tokenHash: string,
@@ -295,6 +426,10 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     });
   }
 
+  /**
+   * Busca token restablecimiento en auth.repository.
+   * @param tokenHash - Valor de tokenHash.
+   */
   public async buscarTokenRestablecimiento(
     tokenHash: string
   ): Promise<RegistroTokenRestablecimiento | null> {
@@ -302,6 +437,10 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     return token ? { ...token } : null;
   }
 
+  /**
+   * Marca token restablecimiento usado en auth.repository.
+   * @param id - Valor de id.
+   */
   public async marcarTokenRestablecimientoUsado(id: string): Promise<void> {
     for (const token of this.resetTokens.values()) {
       if (token.id === id) {

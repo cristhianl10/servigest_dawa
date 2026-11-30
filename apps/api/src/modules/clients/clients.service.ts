@@ -9,6 +9,9 @@ import type {
 } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
+/**
+ * Describe la estructura de cliente usada en clients.service.
+ */
 export interface RegistroCliente {
   id: string;
   ruc: string;
@@ -22,6 +25,9 @@ export interface RegistroCliente {
   updatedAt: Date;
 }
 
+/**
+ * Describe la estructura de sede cliente usada en clients.service.
+ */
 export interface RegistroSedeCliente {
   id: string;
   clientId: string;
@@ -35,6 +41,9 @@ export interface RegistroSedeCliente {
   updatedAt: Date;
 }
 
+/**
+ * Describe la estructura de equipo usada en clients.service.
+ */
 export interface RegistroEquipo {
   id: string;
   siteId: string;
@@ -47,40 +56,132 @@ export interface RegistroEquipo {
   updatedAt: Date;
 }
 
+/**
+ * Describe la estructura de lista clientes usada en clients.service.
+ */
 export interface ResultadoListaClientes {
   items: RegistroCliente[];
   total: number;
 }
 
+/**
+ * Describe la estructura de repositorio clientes usada en clients.service.
+ */
 export interface IRepositorioClientes {
+  /**
+   * Lista clientes en clients.service.
+   * @param filter - Valor de filter.
+   */
   listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes>;
+  /**
+   * Busca cliente por id en clients.service.
+   * @param id - Valor de id.
+   */
   buscarClientePorId(id: string): Promise<RegistroCliente | null>;
+  /**
+   * Busca cliente por ruc en clients.service.
+   * @param ruc - Valor de ruc.
+   */
   buscarClientePorRuc(ruc: string): Promise<RegistroCliente | null>;
+  /**
+   * Crea cliente en clients.service.
+   * @param input - Valor de input.
+   */
   crearCliente(input: CrearClienteDto): Promise<RegistroCliente>;
+  /**
+   * Actualiza cliente en clients.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente>;
+  /**
+   * Indica si solicitudes activas cliente en clients.service.
+   * @param clientId - Valor de clientId.
+   */
   tieneSolicitudesActivasCliente(clientId: string): Promise<boolean>;
+  /**
+   * Indica si solicitudes activas sede en clients.service.
+   * @param siteId - Valor de siteId.
+   */
   tieneSolicitudesActivasSede(siteId: string): Promise<boolean>;
 
+  /**
+   * Lista sedes en clients.service.
+   * @param clientId - Valor de clientId.
+   */
   listarSedes(clientId: string): Promise<RegistroSedeCliente[]>;
+  /**
+   * Busca sede por id en clients.service.
+   * @param id - Valor de id.
+   */
   buscarSedePorId(id: string): Promise<RegistroSedeCliente | null>;
+  /**
+   * Busca sede por nombre en clients.service.
+   * @param clientId - Valor de clientId.
+   * @param name - Valor de name.
+   */
   buscarSedePorNombre(clientId: string, name: string): Promise<RegistroSedeCliente | null>;
+  /**
+   * Crea sede en clients.service.
+   * @param clientId - Valor de clientId.
+   * @param input - Valor de input.
+   */
   crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente>;
+  /**
+   * Actualiza sede en clients.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente>;
 
+  /**
+   * Lista equipos en clients.service.
+   * @param siteId - Valor de siteId.
+   */
   listarEquipos(siteId: string): Promise<RegistroEquipo[]>;
+  /**
+   * Busca equipo por id en clients.service.
+   * @param id - Valor de id.
+   */
   buscarEquipoPorId(id: string): Promise<RegistroEquipo | null>;
+  /**
+   * Busca equipo por codigo en clients.service.
+   * @param siteId - Valor de siteId.
+   * @param code - Valor de code.
+   */
   buscarEquipoPorCodigo(siteId: string, code: string): Promise<RegistroEquipo | null>;
+  /**
+   * Crea equipo en clients.service.
+   * @param siteId - Valor de siteId.
+   * @param input - Valor de input.
+   */
   crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo>;
+  /**
+   * Actualiza equipo en clients.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo>;
 }
 
+/**
+ * Representa clientes del módulo clients.service.
+ */
 export class ServicioClientes {
   constructor(private readonly repository: IRepositorioClientes) {}
 
+  /**
+   * Lista clientes en clients.service.
+   * @param filter - Valor de filter.
+   */
   public async listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes> {
     return this.repository.listarClientes(filter);
   }
 
+  /**
+   * Obtiene cliente en clients.service.
+   * @param id - Valor de id.
+   */
   public async obtenerCliente(id: string): Promise<RegistroCliente> {
     const client = await this.repository.buscarClientePorId(id);
     if (!client) {
@@ -89,6 +190,10 @@ export class ServicioClientes {
     return client;
   }
 
+  /**
+   * Crea cliente en clients.service.
+   * @param input - Valor de input.
+   */
   public async crearCliente(input: CrearClienteDto): Promise<RegistroCliente> {
     const existing = await this.repository.buscarClientePorRuc(input.ruc);
     if (existing) {
@@ -101,6 +206,11 @@ export class ServicioClientes {
     });
   }
 
+  /**
+   * Actualiza cliente en clients.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
     await this.obtenerCliente(id);
 
@@ -118,6 +228,10 @@ export class ServicioClientes {
     });
   }
 
+  /**
+   * Desactiva cliente en clients.service.
+   * @param id - Valor de id.
+   */
   public async desactivarCliente(id: string): Promise<void> {
     const client = await this.obtenerCliente(id);
     if (client.status === 'INACTIVO') return;
@@ -133,12 +247,21 @@ export class ServicioClientes {
     await this.repository.actualizarCliente(id, { status: 'INACTIVO' });
   }
 
+  /**
+   * Lista sedes en clients.service.
+   * @param clientId - Valor de clientId.
+   */
   public async listarSedes(clientId: string): Promise<RegistroSedeCliente[]> {
     await this.obtenerCliente(clientId);
     return this.repository.listarSedes(clientId);
   }
 
 
+  /**
+   * Crea sede en clients.service.
+   * @param clientId - Valor de clientId.
+   * @param input - Valor de input.
+   */
   public async crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente> {
     await this.obtenerCliente(clientId);
 
@@ -154,6 +277,11 @@ export class ServicioClientes {
     return this.repository.crearSede(clientId, { ...input, name: input.name.trim() });
   }
 
+  /**
+   * Actualiza sede en clients.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
     const site = await this.repository.buscarSedePorId(id);
     if (!site) {
@@ -177,6 +305,10 @@ export class ServicioClientes {
     });
   }
 
+  /**
+   * Desactiva sede en clients.service.
+   * @param id - Valor de id.
+   */
   public async desactivarSede(id: string): Promise<void> {
     const site = await this.repository.buscarSedePorId(id);
     if (!site) {
@@ -195,11 +327,20 @@ export class ServicioClientes {
     await this.repository.actualizarSede(id, { status: 'INACTIVA' });
   }
 
+  /**
+   * Lista equipos en clients.service.
+   * @param siteId - Valor de siteId.
+   */
   public async listarEquipos(siteId: string): Promise<RegistroEquipo[]> {
     await this.obtenerSede(siteId);
     return this.repository.listarEquipos(siteId);
   }
 
+  /**
+   * Crea equipo en clients.service.
+   * @param siteId - Valor de siteId.
+   * @param input - Valor de input.
+   */
   public async crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo> {
     await this.obtenerSede(siteId);
 
@@ -219,6 +360,11 @@ export class ServicioClientes {
     });
   }
 
+  /**
+   * Actualiza equipo en clients.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
     const asset = await this.repository.buscarEquipoPorId(id);
     if (!asset) {
@@ -243,6 +389,10 @@ export class ServicioClientes {
     });
   }
 
+  /**
+   * Obtiene sede en clients.service.
+   * @param id - Valor de id.
+   */
   public async obtenerSede(id: string): Promise<RegistroSedeCliente> {
     const site = await this.repository.buscarSedePorId(id);
     if (!site) {

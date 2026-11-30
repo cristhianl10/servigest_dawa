@@ -2,9 +2,18 @@ import { PrismaClient } from '@prisma/client';
 
 declare global {
   // eslint-disable-next-line no-var
+  /**
+   * Valor __servigestPrisma utilizado en client.
+   */
+/**
+ * Valor __servigestPrisma utilizado en client.
+ */
   var __servigestPrisma: PrismaClient | undefined;
 }
 
+/**
+ * Valor prisma utilizado en client.
+ */
 export const prisma =
   global.__servigestPrisma ??
   new PrismaClient({

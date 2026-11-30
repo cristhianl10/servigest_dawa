@@ -1,15 +1,40 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
+/**
+ * Constante URL_API de configuración de business-flow.spec.
+ */
+/**
+ * Constante URL_API de configuración de business-flow.spec.
+ */
 const URL_API = process.env.E2E_API_URL ?? 'http://127.0.0.1:3001/api';
+/**
+ * Valor contrasena utilizado en business-flow.spec.
+ */
+/**
+ * Valor contrasena utilizado en business-flow.spec.
+ */
 const contrasena = 'ServiGest2026*';
+/**
+ * Valor usuarios utilizado en business-flow.spec.
+ */
+/**
+ * Valor usuarios utilizado en business-flow.spec.
+ */
 const usuarios = {
   cliente: 'cliente@servigest.ec',
   coordinador: 'coordinador@servigest.ec',
   tecnico: 'tecnico@servigest.ec',
 };
 
+/**
+ * Define el tipo Sesion para business-flow.spec.
+ */
 type Sesion = { accessToken: string; user: { id: string; role: string } };
 
+/**
+ * Abre flujo notificaciones en business-flow.spec.
+ * @param tokenAcceso - Valor de tokenAcceso.
+ */
 async function abrirFlujoNotificaciones(tokenAcceso: string) {
   const controlador = new AbortController();
   const respuesta = await fetch(`${URL_API}/notificaciones/stream`, {
@@ -51,6 +76,11 @@ async function abrirFlujoNotificaciones(tokenAcceso: string) {
   return { notification: promesaNotificacion, close: () => controlador.abort() };
 }
 
+/**
+ * Inicia sesion en business-flow.spec.
+ * @param api - Valor de api.
+ * @param email - Valor de email.
+ */
 async function iniciarSesion(api: APIRequestContext, email: string): Promise<Sesion> {
   const respuesta = await api.post(`${URL_API}/auth/login`, { data: { email, password: contrasena } });
   expect(respuesta.ok()).toBeTruthy();
@@ -58,6 +88,13 @@ async function iniciarSesion(api: APIRequestContext, email: string): Promise<Ses
   return body.data;
 }
 
+/**
+ * Realiza una petición HTTP a la API y devuelve el cuerpo procesado.
+ * @param api - Valor de api.
+ * @param tokenAcceso - Valor de tokenAcceso.
+ * @param path - Valor de path.
+ * @param options - Valor de options.
+ */
 async function solicitarApi(
   api: APIRequestContext,
   tokenAcceso: string,
@@ -73,6 +110,11 @@ async function solicitarApi(
   return respuesta.json();
 }
 
+/**
+ * Inicia sesion en navegador en business-flow.spec.
+ * @param page - Valor de page.
+ * @param email - Valor de email.
+ */
 async function iniciarSesionEnNavegador(page: Page, email: string) {
   await page.goto('/login');
   await page.getByLabel('Correo electrónico').fill(email);
@@ -82,10 +124,34 @@ async function iniciarSesionEnNavegador(page: Page, email: string) {
 }
 
 test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, request }) => {
+  /**
+   * Valor cliente utilizado en business-flow.spec.
+   */
+/**
+ * Valor cliente utilizado en business-flow.spec.
+ */
   const cliente = await iniciarSesion(request, usuarios.cliente);
+  /**
+   * Valor coordinador utilizado en business-flow.spec.
+   */
+/**
+ * Valor coordinador utilizado en business-flow.spec.
+ */
   const coordinador = await iniciarSesion(request, usuarios.coordinador);
+  /**
+   * Valor tecnico utilizado en business-flow.spec.
+   */
+/**
+ * Valor tecnico utilizado en business-flow.spec.
+ */
   const tecnico = await iniciarSesion(request, usuarios.tecnico);
 
+  /**
+   * Valor creada utilizado en business-flow.spec.
+   */
+/**
+ * Valor creada utilizado en business-flow.spec.
+ */
   const creada = await solicitarApi(request, cliente.accessToken, '/solicitudes', {
     method: 'POST',
     data: {
@@ -96,7 +162,19 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
       description: `E2E ${Date.now()} — interrupción de conectividad en la sede principal.`,
     },
   });
+  /**
+   * Valor idSolicitud utilizado en business-flow.spec.
+   */
+/**
+ * Valor idSolicitud utilizado en business-flow.spec.
+ */
   const idSolicitud = creada.data.id as string;
+  /**
+   * Valor codigoSolicitud utilizado en business-flow.spec.
+   */
+/**
+ * Valor codigoSolicitud utilizado en business-flow.spec.
+ */
   const codigoSolicitud = creada.data.code as string;
   expect(creada.data.status).toBe('REGISTRADA');
 
@@ -104,12 +182,24 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
   await page.goto('/solicitudes');
   await expect(page.getByText(codigoSolicitud)).toBeVisible();
 
+  /**
+   * Valor aprobada utilizado en business-flow.spec.
+   */
+/**
+ * Valor aprobada utilizado en business-flow.spec.
+ */
   const aprobada = await solicitarApi(request, coordinador.accessToken, `/solicitudes/${idSolicitud}/estado`, {
     method: 'PATCH',
     data: { action: 'aprobar', version: creada.data.version },
   });
   expect(aprobada.data.status).toBe('APROBADA');
 
+  /**
+   * Valor asignada utilizado en business-flow.spec.
+   */
+/**
+ * Valor asignada utilizado en business-flow.spec.
+ */
   const asignada = await solicitarApi(request, coordinador.accessToken, `/solicitudes/${idSolicitud}/asignaciones`, {
     method: 'POST',
     data: {
@@ -119,12 +209,24 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
   });
   expect(asignada.data.status).toBe('VIGENTE');
 
+  /**
+   * Valor iniciada utilizado en business-flow.spec.
+   */
+/**
+ * Valor iniciada utilizado en business-flow.spec.
+ */
   const iniciada = await solicitarApi(request, tecnico.accessToken, `/solicitudes/${idSolicitud}/estado`, {
     method: 'PATCH',
     data: { action: 'iniciar', version: aprobada.data.version + 1 },
   });
   expect(iniciada.data.status).toBe('EN_PROCESO');
 
+  /**
+   * Valor resuelta utilizado en business-flow.spec.
+   */
+/**
+ * Valor resuelta utilizado en business-flow.spec.
+ */
   const resuelta = await solicitarApi(request, tecnico.accessToken, `/solicitudes/${idSolicitud}/estado`, {
     method: 'PATCH',
     data: {
@@ -137,6 +239,12 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
 
   await expect(page.locator('.nav-badge')).toBeVisible({ timeout: 10_000 });
 
+  /**
+   * Valor historial utilizado en business-flow.spec.
+   */
+/**
+ * Valor historial utilizado en business-flow.spec.
+ */
   const historial = await solicitarApi(request, cliente.accessToken, `/solicitudes/${idSolicitud}/historial`);
   expect(historial.data.length).toBeGreaterThanOrEqual(5);
   expect(historial.data.map((item: { toStatus: string }) => item.toStatus)).toEqual(
@@ -145,10 +253,34 @@ test('E2E-01: registro, asignación, atención y trazabilidad', async ({ page, r
 });
 
 test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, request }) => {
+  /**
+   * Valor cliente utilizado en business-flow.spec.
+   */
+/**
+ * Valor cliente utilizado en business-flow.spec.
+ */
   const cliente = await iniciarSesion(request, usuarios.cliente);
+  /**
+   * Valor coordinador utilizado en business-flow.spec.
+   */
+/**
+ * Valor coordinador utilizado en business-flow.spec.
+ */
   const coordinador = await iniciarSesion(request, usuarios.coordinador);
+  /**
+   * Valor tecnico utilizado en business-flow.spec.
+   */
+/**
+ * Valor tecnico utilizado en business-flow.spec.
+ */
   const tecnico = await iniciarSesion(request, usuarios.tecnico);
 
+  /**
+   * Valor creada utilizado en business-flow.spec.
+   */
+/**
+ * Valor creada utilizado en business-flow.spec.
+ */
   const creada = await solicitarApi(request, cliente.accessToken, '/solicitudes', {
     method: 'POST',
     data: {
@@ -158,8 +290,20 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
       description: `E2E ${Date.now()} — revisión de punto de red para cierre y reapertura.`,
     },
   });
+  /**
+   * Valor idSolicitud utilizado en business-flow.spec.
+   */
+/**
+ * Valor idSolicitud utilizado en business-flow.spec.
+ */
   const idSolicitud = creada.data.id as string;
 
+  /**
+   * Valor aprobada utilizado en business-flow.spec.
+   */
+/**
+ * Valor aprobada utilizado en business-flow.spec.
+ */
   const aprobada = await solicitarApi(request, coordinador.accessToken, `/solicitudes/${idSolicitud}/estado`, {
     method: 'PATCH',
     data: { action: 'aprobar', version: creada.data.version },
@@ -168,10 +312,22 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
     method: 'POST',
     data: { technicianId: '11111111-aaaa-aaaa-aaaa-111111111111', version: aprobada.data.version },
   });
+  /**
+   * Valor iniciada utilizado en business-flow.spec.
+   */
+/**
+ * Valor iniciada utilizado en business-flow.spec.
+ */
   const iniciada = await solicitarApi(request, tecnico.accessToken, `/solicitudes/${idSolicitud}/estado`, {
     method: 'PATCH',
     data: { action: 'iniciar', version: aprobada.data.version + 1 },
   });
+  /**
+   * Valor resuelta utilizado en business-flow.spec.
+   */
+/**
+ * Valor resuelta utilizado en business-flow.spec.
+ */
   const resuelta = await solicitarApi(request, tecnico.accessToken, `/solicitudes/${idSolicitud}/estado`, {
     method: 'PATCH',
     data: {
@@ -185,18 +341,36 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
   await page.goto(`/solicitudes/${idSolicitud}`);
   await expect(page.locator('.status-resuelta').first()).toBeVisible();
 
+  /**
+   * Valor cerrada utilizado en business-flow.spec.
+   */
+/**
+ * Valor cerrada utilizado en business-flow.spec.
+ */
   const cerrada = await solicitarApi(request, cliente.accessToken, `/solicitudes/${idSolicitud}/estado`, {
     method: 'PATCH',
     data: { action: 'cerrar', version: resuelta.data.version },
   });
   expect(cerrada.data.status).toBe('CERRADA');
 
+  /**
+   * Valor respuestaProhibida utilizado en business-flow.spec.
+   */
+/**
+ * Valor respuestaProhibida utilizado en business-flow.spec.
+ */
   const respuestaProhibida = await request.patch(`${URL_API}/solicitudes/${idSolicitud}/estado`, {
     data: { action: 'iniciar', version: cerrada.data.version },
     headers: { Authorization: `Bearer ${cliente.accessToken}` },
   });
   expect(respuestaProhibida.status()).toBe(409);
 
+  /**
+   * Valor reabierta utilizado en business-flow.spec.
+   */
+/**
+ * Valor reabierta utilizado en business-flow.spec.
+ */
   const reabierta = await solicitarApi(request, coordinador.accessToken, `/solicitudes/${idSolicitud}/reabrir`, {
     method: 'POST',
     data: {
@@ -206,13 +380,37 @@ test('E2E-02: consulta, cierre, bloqueo y reapertura auditada', async ({ page, r
   });
   expect(reabierta.data.status).toBe('APROBADA');
 
+  /**
+   * Valor historial utilizado en business-flow.spec.
+   */
+/**
+ * Valor historial utilizado en business-flow.spec.
+ */
   const historial = await solicitarApi(request, cliente.accessToken, `/solicitudes/${idSolicitud}/historial`);
   expect(historial.data.map((item: { action: string }) => item.action)).toContain('REAPERTURA');
 });
 
 test('E2E-03: SSE entrega la notificación del cambio de estado', async ({ request }) => {
+  /**
+   * Valor cliente utilizado en business-flow.spec.
+   */
+/**
+ * Valor cliente utilizado en business-flow.spec.
+ */
   const cliente = await iniciarSesion(request, usuarios.cliente);
+  /**
+   * Valor coordinador utilizado en business-flow.spec.
+   */
+/**
+ * Valor coordinador utilizado en business-flow.spec.
+ */
   const coordinador = await iniciarSesion(request, usuarios.coordinador);
+  /**
+   * Valor creada utilizado en business-flow.spec.
+   */
+/**
+ * Valor creada utilizado en business-flow.spec.
+ */
   const creada = await solicitarApi(request, cliente.accessToken, '/solicitudes', {
     method: 'POST',
     data: {
@@ -222,11 +420,23 @@ test('E2E-03: SSE entrega la notificación del cambio de estado', async ({ reque
       description: `E2E SSE ${Date.now()} — validación de evento de aprobación.`,
     },
   });
+  /**
+   * Valor stream utilizado en business-flow.spec.
+   */
+/**
+ * Valor stream utilizado en business-flow.spec.
+ */
   const stream = await abrirFlujoNotificaciones(cliente.accessToken);
   await solicitarApi(request, coordinador.accessToken, `/solicitudes/${creada.data.id}/estado`, {
     method: 'PATCH',
     data: { action: 'aprobar', version: creada.data.version },
   });
+  /**
+   * Valor evento utilizado en business-flow.spec.
+   */
+/**
+ * Valor evento utilizado en business-flow.spec.
+ */
   const evento = await Promise.race([
     stream.notification,
     new Promise<never>((_, reject) => setTimeout(() => reject(new Error('SSE no entregó la notificación')), 5_000)),

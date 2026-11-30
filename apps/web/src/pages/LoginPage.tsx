@@ -5,6 +5,9 @@ import { ErrorApi } from '../lib/api';
 import { mensajeError } from '../lib/utils';
 import { CampoContrasena } from '../components/PasswordField';
 
+/**
+ * Realiza la operación inicio sesion en LoginPage.
+ */
 export function PaginaInicioSesion() {
   const { user, loading, iniciarSesion } = usarAutenticacion();
   const navigate = useNavigate();

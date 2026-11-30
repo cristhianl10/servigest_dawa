@@ -8,8 +8,17 @@ import type {
   RegistroUsuario,
 } from './users.service.ts';
 
+/**
+ * Define el tipo ClientePrismaSimilar para users.repository.
+ */
 type ClientePrismaSimilar = Pick<PrismaClient, 'user'>;
 
+/**
+ * Constante ROLE_IDS de configuración de users.repository.
+ */
+/**
+ * Constante ROLE_IDS de configuración de users.repository.
+ */
 const ROLE_IDS: Record<Rol, number> = {
   ADMIN: 1,
   COORDINADOR: 2,
@@ -17,6 +26,10 @@ const ROLE_IDS: Record<Rol, number> = {
   CLIENTE: 4,
 };
 
+/**
+ * Convierte usuario en users.repository.
+ * @param user - Valor de user.
+ */
 function mapearUsuario(user: {
   id: string;
   email: string;
@@ -51,14 +64,27 @@ function mapearUsuario(user: {
   };
 }
 
+/**
+ * Constante USER_INCLUDE de configuración de users.repository.
+ */
+/**
+ * Constante USER_INCLUDE de configuración de users.repository.
+ */
 const USER_INCLUDE = {
   role: { select: { code: true } },
   technician: { select: { id: true } },
 } as const;
 
+/**
+ * Representa usuarios prisma del módulo users.repository.
+ */
 export class RepositorioUsuariosPrisma implements IRepositorioUsuarios {
   constructor(private readonly client: ClientePrismaSimilar) {}
 
+  /**
+   * Lista listar en users.repository.
+   * @param filter - Valor de filter.
+   */
   public async listar(filter: FiltroListaUsuarios): Promise<ResultadoListaUsuarios> {
     const where: Prisma.UserWhereInput = {
       ...(filter.role ? { role: { code: filter.role } } : {}),
@@ -87,16 +113,28 @@ export class RepositorioUsuariosPrisma implements IRepositorioUsuarios {
     return { items: rows.map(mapearUsuario), total };
   }
 
+  /**
+   * Busca por id en users.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroUsuario | null> {
     const user = await this.client.user.findUnique({ where: { id }, include: USER_INCLUDE });
     return user ? mapearUsuario(user) : null;
   }
 
+  /**
+   * Busca por correo en users.repository.
+   * @param email - Valor de email.
+   */
   public async buscarPorCorreo(email: string): Promise<RegistroUsuario | null> {
     const user = await this.client.user.findUnique({ where: { email }, include: USER_INCLUDE });
     return user ? mapearUsuario(user) : null;
   }
 
+  /**
+   * Crea crear en users.repository.
+   * @param input - Valor de input.
+   */
   public async crear(input: EntradaCrearUsuario): Promise<RegistroUsuario> {
     const user = await this.client.user.create({
       data: {
@@ -114,6 +152,11 @@ export class RepositorioUsuariosPrisma implements IRepositorioUsuarios {
     return mapearUsuario(user);
   }
 
+  /**
+   * Actualiza actualizar en users.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizar(id: string, input: EntradaActualizarUsuario): Promise<RegistroUsuario> {
     const user = await this.client.user.update({
       where: { id },
@@ -133,6 +176,9 @@ export class RepositorioUsuariosPrisma implements IRepositorioUsuarios {
     return mapearUsuario(user);
   }
 
+  /**
+   * Cuenta administradores activos en users.repository.
+   */
   public async contarAdministradoresActivos(): Promise<number> {
     return this.client.user.count({
       where: { status: 'ACTIVO', role: { code: 'ADMIN' } },
@@ -140,6 +186,9 @@ export class RepositorioUsuariosPrisma implements IRepositorioUsuarios {
   }
 }
 
+/**
+ * Representa usuarios memoria del módulo users.repository.
+ */
 export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
   private users = new Map<string, RegistroUsuario>();
 
@@ -149,6 +198,10 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
     }
   }
 
+  /**
+   * Lista listar en users.repository.
+   * @param filter - Valor de filter.
+   */
   public async listar(filter: FiltroListaUsuarios): Promise<ResultadoListaUsuarios> {
     const search = filter.search?.toLowerCase();
     const rows = Array.from(this.users.values())
@@ -169,11 +222,19 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
     };
   }
 
+  /**
+   * Busca por id en users.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroUsuario | null> {
     const user = this.users.get(id);
     return user ? { ...user } : null;
   }
 
+  /**
+   * Busca por correo en users.repository.
+   * @param email - Valor de email.
+   */
   public async buscarPorCorreo(email: string): Promise<RegistroUsuario | null> {
     for (const user of this.users.values()) {
       if (user.email.toLowerCase() === email.toLowerCase()) return { ...user };
@@ -181,6 +242,10 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
     return null;
   }
 
+  /**
+   * Crea crear en users.repository.
+   * @param input - Valor de input.
+   */
   public async crear(input: EntradaCrearUsuario): Promise<RegistroUsuario> {
     const user: RegistroUsuario = {
       id: `usr-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
@@ -202,6 +267,11 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
     return { ...user };
   }
 
+  /**
+   * Actualiza actualizar en users.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizar(id: string, input: EntradaActualizarUsuario): Promise<RegistroUsuario> {
     const user = this.users.get(id);
     if (!user) throw new Error('USUARIO_NO_ENCONTRADO');
@@ -218,6 +288,9 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
     return { ...user };
   }
 
+  /**
+   * Cuenta administradores activos en users.repository.
+   */
   public async contarAdministradoresActivos(): Promise<number> {
     return Array.from(this.users.values()).filter(
       (user) => user.status === 'ACTIVO' && user.role === 'ADMIN'

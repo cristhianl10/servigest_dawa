@@ -1,10 +1,21 @@
 import nodemailer, { type Transporter } from 'nodemailer';
 import { registrador } from '../logging/logger.ts';
 
+/**
+ * Describe la estructura de correo usada en mailer.
+ */
 export interface ServicioCorreo {
+  /**
+   * Enviar restablecimiento en mailer.
+   * @param correo - Valor de correo.
+   * @param token - Valor de token.
+   */
   enviarRestablecimiento(correo: string, token: string): Promise<void>;
 }
 
+/**
+ * Construye transportador en mailer.
+ */
 function construirTransportador(): Transporter | null {
   const host = process.env.SMTP_HOST;
   if (!host) return null;
@@ -20,16 +31,28 @@ function construirTransportador(): Transporter | null {
   });
 }
 
+/**
+ * Construye enlace en mailer.
+ * @param token - Valor de token.
+ */
 function construirEnlace(token: string): string {
   const base = (process.env.WEB_URL || 'http://localhost:5173').replace(/\/$/, '');
   return `${base}/reset-password?token=${encodeURIComponent(token)}`;
 }
 
+/**
+ * Crea el servicio de correo SMTP para recuperación de contraseña.
+ */
 export function crearServicioCorreo(): ServicioCorreo {
   const transportador = construirTransportador();
   const remitente = process.env.SMTP_FROM || 'ServiGest Ecuador <no-reply@servigest.ec>';
 
   return {
+    /**
+     * Enviar restablecimiento en mailer.
+     * @param correo - Valor de correo.
+     * @param token - Valor de token.
+     */
     async enviarRestablecimiento(correo: string, token: string): Promise<void> {
       const enlace = construirEnlace(token);
 

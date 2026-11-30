@@ -1,18 +1,43 @@
 import type { RespuestaLista } from './types';
 
+/**
+ * Constante API_URL de configuración de api.
+ */
 export const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
+/**
+ * Valor accessToken utilizado en api.
+ */
+/**
+ * Valor accessToken utilizado en api.
+ */
 let accessToken: string | null = null;
+/**
+ * Valor refreshPromise utilizado en api.
+ */
+/**
+ * Valor refreshPromise utilizado en api.
+ */
 let refreshPromise: Promise<string | null> | null = null;
 
+/**
+ * Establece token acceso en api.
+ * @param token - Valor de token.
+ */
 export function establecerTokenAcceso(token: string | null): void {
   accessToken = token;
 }
 
+/**
+ * Obtiene token acceso en api.
+ */
 export function obtenerTokenAcceso(): string | null {
   return accessToken;
 }
 
+/**
+ * Representa api del módulo api.
+ */
 export class ErrorApi extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -35,6 +60,9 @@ export class ErrorApi extends Error {
   }
 }
 
+/**
+ * Describe la estructura de solicitud usada en api.
+ */
 interface OpcionesSolicitud {
   method?: string;
   body?: unknown;
@@ -44,6 +72,10 @@ interface OpcionesSolicitud {
   headers?: Record<string, string>;
 }
 
+/**
+ * Procesa respuesta en api.
+ * @param response - Valor de response.
+ */
 async function procesarRespuesta(response: Response): Promise<unknown> {
   if (response.status === 204) return null;
   const contentType = response.headers.get('content-type') ?? '';
@@ -53,6 +85,9 @@ async function procesarRespuesta(response: Response): Promise<unknown> {
   return response.text();
 }
 
+/**
+ * Renueva token acceso en api.
+ */
 export async function refrescarTokenAcceso(): Promise<string | null> {
   if (refreshPromise) return refreshPromise;
 
@@ -81,6 +116,11 @@ export async function refrescarTokenAcceso(): Promise<string | null> {
   return refreshPromise;
 }
 
+/**
+ * Realiza una petición HTTP a la API y devuelve el cuerpo procesado.
+ * @param path - Valor de path.
+ * @param options - Valor de options.
+ */
 export async function solicitarApi<T>(path: string, options: OpcionesSolicitud = {}): Promise<T> {
   const {
     method = 'GET',
@@ -139,35 +179,75 @@ export async function solicitarApi<T>(path: string, options: OpcionesSolicitud =
   return data as T;
 }
 
+/**
+ * Extrae el contenido de la propiedad data de una respuesta de la API.
+ * @param response - Valor de response.
+ */
 function desenvolver<T>(response: unknown): T {
   return (response as { data?: T } | null)?.data as T;
 }
 
+/**
+ * Valor api utilizado en api.
+ */
 export const api = {
+  /**
+   * Obtiene obtener en api.
+   * @param path - Valor de path.
+   */
   obtener<T>(path: string): Promise<T> {
     return solicitarApi<{ data: T }>(path).then((response) => desenvolver<T>(response));
   },
+  /**
+   * Lista listar en api.
+   * @param path - Valor de path.
+   */
   listar<T>(path: string): Promise<RespuestaLista<T>> {
     return solicitarApi<RespuestaLista<T>>(path);
   },
+  /**
+   * Enviar enviar en api.
+   * @param path - Valor de path.
+   * @param body - Valor de body.
+   * @param options - Valor de options.
+   */
   enviar<T>(path: string, body?: unknown, options: Partial<OpcionesSolicitud> = {}): Promise<T> {
     return solicitarApi<{ data: T }>(path, { ...options, method: 'POST', body }).then(
       (response) => desenvolver<T>(response)
     );
   },
+  /**
+   * Actualiza actualizar en api.
+   * @param path - Valor de path.
+   * @param body - Valor de body.
+   */
   actualizar<T>(path: string, body?: unknown): Promise<T> {
     return solicitarApi<{ data: T }>(path, { method: 'PATCH', body }).then(
       (response) => desenvolver<T>(response)
     );
   },
+  /**
+   * Reemplaza reemplazar en api.
+   * @param path - Valor de path.
+   * @param body - Valor de body.
+   */
   reemplazar<T>(path: string, body?: unknown): Promise<T> {
     return solicitarApi<{ data: T }>(path, { method: 'PUT', body }).then(
       (response) => desenvolver<T>(response)
     );
   },
+  /**
+   * Elimina eliminar en api.
+   * @param path - Valor de path.
+   */
   eliminar(path: string): Promise<void> {
     return solicitarApi<null>(path, { method: 'DELETE' }).then(() => undefined);
   },
+  /**
+   * Sube subir en api.
+   * @param path - Valor de path.
+   * @param file - Valor de file.
+   */
   subir<T>(path: string, file: File): Promise<T> {
     const formData = new FormData();
     formData.append('file', file);
@@ -177,6 +257,11 @@ export const api = {
   },
 };
 
+/**
+ * Descarga api en api.
+ * @param path - Valor de path.
+ * @param retry - Valor de retry.
+ */
 export async function descargarApi(path: string, retry = true): Promise<Blob> {
   const headers: Record<string, string> = { Accept: '*/*' };
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;

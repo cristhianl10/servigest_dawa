@@ -1,6 +1,9 @@
 import { Request, Response, Router } from 'express';
 import { documentoOpenApi } from '../../docs/openapi.ts';
 
+/**
+ * Valor rutasOpenapi utilizado en docs.routes.
+ */
 export const rutasOpenapi = Router();
 
 rutasOpenapi.get('/openapi.json', (_req: Request, res: Response) => {

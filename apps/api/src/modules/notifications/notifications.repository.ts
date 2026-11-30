@@ -1,6 +1,9 @@
 import { PrismaClient } from '@prisma/client';
 import type { FiltroListaNotificaciones, TipoNotificacion } from '@servigest/shared';
 
+/**
+ * Describe la estructura de notificacion usada en notifications.repository.
+ */
 export interface RegistroNotificacion {
   id: string;
   userId: string;
@@ -12,19 +15,48 @@ export interface RegistroNotificacion {
   createdAt: Date;
 }
 
+/**
+ * Describe la estructura de lista notificaciones usada en notifications.repository.
+ */
 export interface ResultadoListaNotificaciones {
   items: RegistroNotificacion[];
   total: number;
   unreadCount: number;
 }
 
+/**
+ * Describe la estructura de repositorio notificaciones usada en notifications.repository.
+ */
 export interface IRepositorioNotificaciones {
+  /**
+   * Lista listar en notifications.repository.
+   * @param userId - Valor de userId.
+   * @param filter - Valor de filter.
+   */
   listar(userId: string, filter: FiltroListaNotificaciones): Promise<ResultadoListaNotificaciones>;
+  /**
+   * Busca por id en notifications.repository.
+   * @param id - Valor de id.
+   */
   buscarPorId(id: string): Promise<RegistroNotificacion | null>;
+  /**
+   * Marca leida en notifications.repository.
+   * @param id - Valor de id.
+   * @param readAt - Valor de readAt.
+   */
   marcarLeida(id: string, readAt: Date): Promise<RegistroNotificacion>;
+  /**
+   * Marca todas leidas en notifications.repository.
+   * @param userId - Valor de userId.
+   * @param readAt - Valor de readAt.
+   */
   marcarTodasLeidas(userId: string, readAt: Date): Promise<number>;
 }
 
+/**
+ * Realiza la operación registro en notifications.repository.
+ * @param row - Valor de row.
+ */
 function aRegistro(row: {
   id: string;
   userId: string;
@@ -47,9 +79,17 @@ function aRegistro(row: {
   };
 }
 
+/**
+ * Representa notificaciones prisma del módulo notifications.repository.
+ */
 export class RepositorioNotificacionesPrisma implements IRepositorioNotificaciones {
   constructor(private readonly prisma: PrismaClient) {}
 
+  /**
+   * Lista listar en notifications.repository.
+   * @param userId - Valor de userId.
+   * @param filter - Valor de filter.
+   */
   public async listar(
     userId: string,
     filter: FiltroListaNotificaciones
@@ -73,11 +113,20 @@ export class RepositorioNotificacionesPrisma implements IRepositorioNotificacion
     return { items: rows.map(aRegistro), total, unreadCount };
   }
 
+  /**
+   * Busca por id en notifications.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroNotificacion | null> {
     const row = await this.prisma.notification.findUnique({ where: { id } });
     return row ? aRegistro(row) : null;
   }
 
+  /**
+   * Marca leida en notifications.repository.
+   * @param id - Valor de id.
+   * @param readAt - Valor de readAt.
+   */
   public async marcarLeida(id: string, readAt: Date): Promise<RegistroNotificacion> {
     const row = await this.prisma.notification.update({
       where: { id },
@@ -86,6 +135,11 @@ export class RepositorioNotificacionesPrisma implements IRepositorioNotificacion
     return aRegistro(row);
   }
 
+  /**
+   * Marca todas leidas en notifications.repository.
+   * @param userId - Valor de userId.
+   * @param readAt - Valor de readAt.
+   */
   public async marcarTodasLeidas(userId: string, readAt: Date): Promise<number> {
     const result = await this.prisma.notification.updateMany({
       where: { userId, readAt: null },
@@ -95,6 +149,9 @@ export class RepositorioNotificacionesPrisma implements IRepositorioNotificacion
   }
 }
 
+/**
+ * Describe la estructura de semilla usada en notifications.repository.
+ */
 export interface NotificacionSemilla {
   id: string;
   userId: string;
@@ -106,6 +163,9 @@ export interface NotificacionSemilla {
   createdAt: Date;
 }
 
+/**
+ * Representa notificaciones memoria del módulo notifications.repository.
+ */
 export class RepositorioNotificacionesMemoria implements IRepositorioNotificaciones {
   private notifications: RegistroNotificacion[];
 
@@ -122,6 +182,11 @@ export class RepositorioNotificacionesMemoria implements IRepositorioNotificacio
     }));
   }
 
+  /**
+   * Lista listar en notifications.repository.
+   * @param userId - Valor de userId.
+   * @param filter - Valor de filter.
+   */
   public async listar(
     userId: string,
     filter: FiltroListaNotificaciones
@@ -140,10 +205,19 @@ export class RepositorioNotificacionesMemoria implements IRepositorioNotificacio
     };
   }
 
+  /**
+   * Busca por id en notifications.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroNotificacion | null> {
     return this.notifications.find((item) => item.id === id) ?? null;
   }
 
+  /**
+   * Marca leida en notifications.repository.
+   * @param id - Valor de id.
+   * @param readAt - Valor de readAt.
+   */
   public async marcarLeida(id: string, readAt: Date): Promise<RegistroNotificacion> {
     const notification = this.notifications.find((item) => item.id === id);
     if (!notification) {
@@ -153,6 +227,11 @@ export class RepositorioNotificacionesMemoria implements IRepositorioNotificacio
     return notification;
   }
 
+  /**
+   * Marca todas leidas en notifications.repository.
+   * @param userId - Valor de userId.
+   * @param readAt - Valor de readAt.
+   */
   public async marcarTodasLeidas(userId: string, readAt: Date): Promise<number> {
     let count = 0;
     for (const item of this.notifications) {

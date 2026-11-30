@@ -5,6 +5,9 @@ import { usarAutenticacion } from './AuthContext';
 import { Icono } from '../components/Icon';
 import { CargadorPantallaCompleta } from '../components/Feedback';
 
+/**
+ * Realiza la operación autenticacion en RequireAuth.
+ */
 export function RequiereAutenticacion({
   roles,
   children,

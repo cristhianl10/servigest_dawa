@@ -28,6 +28,12 @@ import {
 } from './requests.repository.ts';
 import { hubSse } from '../../infrastructure/sse/sse-hub.ts';
 
+/**
+ * Constante ESTADOS_ABIERTOS de configuración de requests.service.
+ */
+/**
+ * Constante ESTADOS_ABIERTOS de configuración de requests.service.
+ */
 const ESTADOS_ABIERTOS: readonly EstadoSolicitud[] = [
   'REGISTRADA',
   'APROBADA',
@@ -36,11 +42,17 @@ const ESTADOS_ABIERTOS: readonly EstadoSolicitud[] = [
   'PENDIENTE_INFO',
 ];
 
+/**
+ * Describe la estructura de sla usada en requests.service.
+ */
 interface ContextoSla {
   engine: MotorSla;
   hours: Partial<Record<Prioridad, number>>;
 }
 
+/**
+ * Representa solicitudes del módulo requests.service.
+ */
 export class ServicioSolicitudes {
   private readonly repository: IRepositorioSolicitudes;
 
@@ -48,6 +60,11 @@ export class ServicioSolicitudes {
     this.repository = repository;
   }
 
+  /**
+   * Registra solicitud en requests.service.
+   * @param input - Valor de input.
+   * @param actor - Valor de actor.
+   */
   public async registrarSolicitud(
     input: RegistrarSolicitudDto,
     actor: ContextoActor
@@ -153,6 +170,12 @@ export class ServicioSolicitudes {
     });
   }
 
+  /**
+   * Realiza la operación estado solicitud en requests.service.
+   * @param requestId - Valor de requestId.
+   * @param input - Valor de input.
+   * @param actor - Valor de actor.
+   */
   public async cambiarEstadoSolicitud(
     requestId: string,
     input: TransicionDto,
@@ -303,6 +326,12 @@ export class ServicioSolicitudes {
     });
   }
 
+  /**
+   * Asigna tecnico en requests.service.
+   * @param requestId - Valor de requestId.
+   * @param input - Valor de input.
+   * @param actor - Valor de actor.
+   */
   public async asignarTecnico(
     requestId: string,
     input: AsignarTecnicoDto,
@@ -438,6 +467,12 @@ export class ServicioSolicitudes {
     });
   }
 
+  /**
+   * Realiza la operación solicitud en requests.service.
+   * @param requestId - Valor de requestId.
+   * @param input - Valor de input.
+   * @param actor - Valor de actor.
+   */
   public async editarSolicitud(
     requestId: string,
     input: EditarSolicitudDto,
@@ -557,6 +592,12 @@ export class ServicioSolicitudes {
     });
   }
 
+  /**
+   * Reabre solicitud en requests.service.
+   * @param requestId - Valor de requestId.
+   * @param input - Valor de input.
+   * @param actor - Valor de actor.
+   */
   public async reabrirSolicitud(
     requestId: string,
     input: ReabrirSolicitudDto,
@@ -573,6 +614,11 @@ export class ServicioSolicitudes {
     );
   }
 
+  /**
+   * Lista solicitudes en requests.service.
+   * @param actor - Valor de actor.
+   * @param filter - Valor de filter.
+   */
   public async listarSolicitudes(
     actor: ContextoActor,
     filter: FiltroListaSolicitudes
@@ -610,6 +656,11 @@ export class ServicioSolicitudes {
     return this.repository.listarSolicitudes(query);
   }
 
+  /**
+   * Obtiene solicitud por id en requests.service.
+   * @param requestId - Valor de requestId.
+   * @param actor - Valor de actor.
+   */
   public async obtenerSolicitudPorId(
     requestId: string,
     actor: ContextoActor
@@ -623,6 +674,11 @@ export class ServicioSolicitudes {
     return request;
   }
 
+  /**
+   * Obtiene historial en requests.service.
+   * @param requestId - Valor de requestId.
+   * @param actor - Valor de actor.
+   */
   public async obtenerHistorial(
     requestId: string,
     actor: ContextoActor
@@ -636,6 +692,11 @@ export class ServicioSolicitudes {
     return this.repository.listarHistorial(requestId);
   }
 
+  /**
+   * Realiza la operación can view en requests.service.
+   * @param request - Valor de request.
+   * @param actor - Valor de actor.
+   */
   private assertCanView(request: RegistroSolicitudServicio, actor: ContextoActor): void {
     if (actor.role === 'CLIENTE' && request.clientId !== actor.clientId) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
@@ -649,6 +710,10 @@ export class ServicioSolicitudes {
     }
   }
 
+  /**
+   * Realiza la operación sla en requests.service.
+   * @param repo - Valor de repo.
+   */
   private async loadSla(repo: IRepositorioSolicitudes): Promise<ContextoSla> {
     const [holidays, hours] = await Promise.all([repo.obtenerFeriados(), repo.obtenerHorasSla()]);
     return {
@@ -657,6 +722,10 @@ export class ServicioSolicitudes {
     };
   }
 
+  /**
+   * Realiza la operación period en requests.service.
+   * @param date - Valor de date.
+   */
   private currentPeriod(date: Date): string {
     const parts = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'America/Guayaquil',
@@ -669,14 +738,28 @@ export class ServicioSolicitudes {
     return `${year}${month}`;
   }
 
+  /**
+   * Realiza la operación date filter en requests.service.
+   * @param value - Valor de value.
+   * @param endOfDay - Valor de endOfDay.
+   */
   private parseDateFilter(value: string, endOfDay: boolean): Date {
     return new Date(`${value}T${endOfDay ? '23:59:59.999' : '00:00:00.000'}-05:00`);
   }
 
+  /**
+   * Realiza la operación recipients en requests.service.
+   * @param userIds - Valor de userIds.
+   */
   private dedupeRecipients(userIds: Array<string | null | undefined>): string[] {
     return Array.from(new Set(userIds.filter((id): id is string => Boolean(id))));
   }
 
+  /**
+   * Realiza la operación type for transition en requests.service.
+   * @param action - Valor de action.
+   * @param to - Valor de to.
+   */
   private notificationTypeForTransition(
     action: TransicionDto['action'],
     to: EstadoSolicitud
@@ -687,6 +770,10 @@ export class ServicioSolicitudes {
     return 'CAMBIO_ESTADO';
   }
 
+  /**
+   * Realiza la operación title en requests.service.
+   * @param to - Valor de to.
+   */
   private notificationTitle(to: EstadoSolicitud): string {
     switch (to) {
       case 'APROBADA':
@@ -708,6 +795,10 @@ export class ServicioSolicitudes {
     }
   }
 
+  /**
+   * Realiza la operación notifications en requests.service.
+   * @param notifications - Valor de notifications.
+   */
   private publishNotifications(notifications: RegistroNotificacionSolicitud[]): void {
     for (const notification of notifications) {
       hubSse.publishToUsers([notification.userId], {
@@ -721,6 +812,10 @@ export class ServicioSolicitudes {
     }
   }
 
+  /**
+   * Realiza la operación detail en requests.service.
+   * @param request - Valor de request.
+   */
   private fallbackDetail(request: RegistroSolicitudServicio): RegistroDetalleSolicitud {
     return {
       ...request,

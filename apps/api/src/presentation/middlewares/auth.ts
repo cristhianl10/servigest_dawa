@@ -3,6 +3,9 @@ import jwt from 'jsonwebtoken';
 import { Rol } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error';
 
+/**
+ * Describe la estructura de util jwt usada en auth.
+ */
 export interface CargaUtilJwt {
   sub: string;
   role: Rol;
@@ -13,6 +16,12 @@ export interface CargaUtilJwt {
   aud?: string;
 }
 
+/**
+ * Autentica autenticar en auth.
+ * @param req - Valor de req.
+ * @param res - Valor de res.
+ * @param next - Valor de next.
+ */
 export function autenticar(req: Request, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
   if (!authHeader) {
@@ -47,8 +56,17 @@ export function autenticar(req: Request, res: Response, next: NextFunction): voi
   }
 }
 
+/**
+ * Autoriza autorizar en auth.
+ */
 export const autorizar = (...roles: Rol[]) => {
   return (_req: Request, res: Response, next: NextFunction): void => {
+    /**
+     * Valor user utilizado en auth.
+     */
+/**
+ * Valor user utilizado en auth.
+ */
     const user = res.locals.user;
     if (!user || !roles.includes(user.role)) {
       return next(new ErrorDominio('SIN_PERMISO', 403, 'No tiene permisos para acceder a este recurso.'));

@@ -7,6 +7,9 @@ import type {
 } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
+/**
+ * Describe la estructura de especialidad tecnico usada en technicians.service.
+ */
 export interface RegistroEspecialidadTecnico {
   specialtyId: number;
   code: string;
@@ -14,6 +17,9 @@ export interface RegistroEspecialidadTecnico {
   level: 'BASICO' | 'INTERMEDIO' | 'AVANZADO';
 }
 
+/**
+ * Describe la estructura de usuario tecnico usada en technicians.service.
+ */
 export interface RegistroUsuarioTecnico {
   id: string;
   fullName: string;
@@ -22,6 +28,9 @@ export interface RegistroUsuarioTecnico {
   status: 'ACTIVO' | 'INACTIVO';
 }
 
+/**
+ * Describe la estructura de tecnico usada en technicians.service.
+ */
 export interface RegistroTecnico {
   id: string;
   userId: string;
@@ -35,11 +44,17 @@ export interface RegistroTecnico {
   updatedAt: Date;
 }
 
+/**
+ * Describe la estructura de lista tecnicos usada en technicians.service.
+ */
 export interface ResultadoListaTecnicos {
   items: RegistroTecnico[];
   total: number;
 }
 
+/**
+ * Describe la estructura de tecnico usada en technicians.service.
+ */
 export interface CargaTecnico {
   vigentes: number;
   maximo: number;
@@ -47,6 +62,9 @@ export interface CargaTecnico {
   cuposDisponibles: number;
 }
 
+/**
+ * Describe la estructura de crear tecnico usada en technicians.service.
+ */
 export interface EntradaCrearTecnico {
   userId: string;
   employeeCode: string;
@@ -55,29 +73,90 @@ export interface EntradaCrearTecnico {
   specialties: EspecialidadTecnicoDto[];
 }
 
+/**
+ * Describe la estructura de repositorio tecnicos usada en technicians.service.
+ */
 export interface IRepositorioTecnicos {
+  /**
+   * Lista listar en technicians.service.
+   * @param filter - Valor de filter.
+   * @param scopeTechnicianId - Valor de scopeTechnicianId.
+   */
   listar(filter: FiltroListaTecnicos, scopeTechnicianId?: string): Promise<ResultadoListaTecnicos>;
+  /**
+   * Busca por id en technicians.service.
+   * @param id - Valor de id.
+   */
   buscarPorId(id: string): Promise<RegistroTecnico | null>;
+  /**
+   * Busca por usuario id en technicians.service.
+   * @param userId - Valor de userId.
+   */
   buscarPorUsuarioId(userId: string): Promise<RegistroTecnico | null>;
+  /**
+   * Busca por codigo empleado en technicians.service.
+   * @param code - Valor de code.
+   */
   buscarPorCodigoEmpleado(code: string): Promise<RegistroTecnico | null>;
+  /**
+   * Busca usuario en technicians.service.
+   * @param userId - Valor de userId.
+   */
   buscarUsuario(userId: string): Promise<RegistroUsuarioTecnico | null>;
+  /**
+   * Busca ids especialidades existentes en technicians.service.
+   * @param ids - Valor de ids.
+   */
   buscarIdsEspecialidadesExistentes(ids: number[]): Promise<number[]>;
+  /**
+   * Crea crear en technicians.service.
+   * @param input - Valor de input.
+   */
   crear(input: EntradaCrearTecnico): Promise<RegistroTecnico>;
+  /**
+   * Actualiza actualizar en technicians.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico>;
+  /**
+   * Reemplaza especialidades en technicians.service.
+   * @param id - Valor de id.
+   * @param specialties - Valor de specialties.
+   */
   reemplazarEspecialidades(id: string, specialties: EspecialidadTecnicoDto[]): Promise<RegistroTecnico>;
+  /**
+   * Cuenta asignaciones activas en technicians.service.
+   * @param id - Valor de id.
+   */
   contarAsignacionesActivas(id: string): Promise<number>;
+  /**
+   * Desactiva desactivar en technicians.service.
+   * @param id - Valor de id.
+   */
   desactivar(id: string): Promise<void>;
 }
 
+/**
+ * Describe la estructura de actor usada en technicians.service.
+ */
 export interface SimilarActor {
   id: string;
   role: Rol;
   technicianId?: string | null;
 }
 
+/**
+ * Representa tecnicos del módulo technicians.service.
+ */
 export class ServicioTecnicos {
   constructor(private readonly repository: IRepositorioTecnicos) {}
 
+  /**
+   * Lista listar en technicians.service.
+   * @param filter - Valor de filter.
+   * @param actor - Valor de actor.
+   */
   public async listar(
     filter: FiltroListaTecnicos,
     actor: SimilarActor
@@ -92,6 +171,11 @@ export class ServicioTecnicos {
     return this.repository.listar(filter, scope);
   }
 
+  /**
+   * Obtiene por id en technicians.service.
+   * @param id - Valor de id.
+   * @param actor - Valor de actor.
+   */
   public async obtenerPorId(id: string, actor?: SimilarActor): Promise<RegistroTecnico> {
     if (actor?.role === 'TECNICO' && actor.technicianId !== id) {
       throw new ErrorDominio('SIN_PERMISO', 403, 'Solo puede consultar su propio perfil técnico.');
@@ -103,6 +187,10 @@ export class ServicioTecnicos {
     return technician;
   }
 
+  /**
+   * Crea crear en technicians.service.
+   * @param input - Valor de input.
+   */
   public async crear(input: CrearTecnicoDto): Promise<RegistroTecnico> {
     const user = await this.repository.buscarUsuario(input.userId);
     if (!user) {
@@ -138,6 +226,11 @@ export class ServicioTecnicos {
     });
   }
 
+  /**
+   * Actualiza actualizar en technicians.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
     await this.obtenerPorId(id);
 
@@ -154,6 +247,11 @@ export class ServicioTecnicos {
     });
   }
 
+  /**
+   * Reemplaza especialidades en technicians.service.
+   * @param id - Valor de id.
+   * @param specialties - Valor de specialties.
+   */
   public async reemplazarEspecialidades(
     id: string,
     specialties: EspecialidadTecnicoDto[]
@@ -163,11 +261,20 @@ export class ServicioTecnicos {
     return this.repository.reemplazarEspecialidades(id, specialties);
   }
 
+  /**
+   * Desactiva desactivar en technicians.service.
+   * @param id - Valor de id.
+   */
   public async desactivar(id: string): Promise<void> {
     await this.obtenerPorId(id);
     await this.repository.desactivar(id);
   }
 
+  /**
+   * Obtiene carga en technicians.service.
+   * @param id - Valor de id.
+   * @param actor - Valor de actor.
+   */
   public async obtenerCarga(id: string, actor?: SimilarActor): Promise<CargaTecnico> {
     const technician = await this.obtenerPorId(id, actor);
     const vigentes = await this.repository.contarAsignacionesActivas(id);
@@ -179,6 +286,10 @@ export class ServicioTecnicos {
     };
   }
 
+  /**
+   * Valida especialidades en technicians.service.
+   * @param specialties - Valor de specialties.
+   */
   private async validarEspecialidades(specialties: EspecialidadTecnicoDto[]): Promise<void> {
     if (specialties.length === 0) {
       throw new ErrorDominio(

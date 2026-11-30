@@ -1,6 +1,12 @@
 import { NextFunction, Request, Response } from 'express';
 import { registrador } from './logger.ts';
 
+/**
+ * Realiza la operación http en http-logger.
+ * @param req - Valor de req.
+ * @param res - Valor de res.
+ * @param next - Valor de next.
+ */
 export function registradorHttp(req: Request, res: Response, next: NextFunction): void {
   const startedAt = process.hrtime.bigint();
 

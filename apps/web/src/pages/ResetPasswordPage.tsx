@@ -6,6 +6,9 @@ import { api } from '../lib/api';
 import { mensajeError } from '../lib/utils';
 import { CampoContrasena } from '../components/PasswordField';
 
+/**
+ * Realiza la operación restablecer contraseña en ResetPasswordPage.
+ */
 export function PaginaRestablecerContrasena() {
   const [params] = useSearchParams();
   const navigate = useNavigate();

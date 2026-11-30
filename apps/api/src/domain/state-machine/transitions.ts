@@ -4,6 +4,9 @@ import type { AccionTransicion } from '@servigest/shared';
 import type { TransicionDto } from '@servigest/shared';
 import { ErrorDominio } from '../errors/domain-error.ts';
 
+/**
+ * Describe la estructura de transicion usada en transitions.
+ */
 export interface ReglaTransicion {
   from: readonly EstadoSolicitud[];
   to: EstadoSolicitud;
@@ -13,6 +16,9 @@ export interface ReglaTransicion {
   minLength?: Record<string, number>;
 }
 
+/**
+ * Constante TRANSICIONES de configuración de transitions.
+ */
 export const TRANSICIONES: Record<AccionTransicion, ReglaTransicion> = {
   aprobar: {
     from: ['REGISTRADA'],
@@ -80,6 +86,9 @@ export const TRANSICIONES: Record<AccionTransicion, ReglaTransicion> = {
   },
 };
 
+/**
+ * Describe la estructura de actor usada en transitions.
+ */
 export interface ContextoActor {
   id: string;
   role: Rol;
@@ -87,6 +96,9 @@ export interface ContextoActor {
   technicianId?: string | null;
 }
 
+/**
+ * Describe la estructura de solicitud servicio usada en transitions.
+ */
 export interface InstantaneaSolicitudServicio {
   id: string;
   status: EstadoSolicitud;
@@ -96,6 +108,12 @@ export interface InstantaneaSolicitudServicio {
   version: number;
 }
 
+/**
+ * Valida transicion en transitions.
+ * @param request - Valor de request.
+ * @param input - Valor de input.
+ * @param actor - Valor de actor.
+ */
 export function validarTransicion(
   request: InstantaneaSolicitudServicio,
   input: TransicionDto,

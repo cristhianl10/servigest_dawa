@@ -12,12 +12,18 @@ import type { ElementoNotificacion } from '../lib/types';
 import { usarAviso } from '../components/Toast';
 import { usarAutenticacion } from '../auth/AuthContext';
 
+/**
+ * Describe la estructura de notificaciones usada en useNotifications.
+ */
 interface EstadoNotificaciones {
   cantidadNoLeidas: number;
   conectado: boolean;
   refrescarNoLeidas: () => Promise<void>;
 }
 
+/**
+ * Usa notificaciones en useNotifications.
+ */
 export function usarNotificaciones(): EstadoNotificaciones {
   const { user } = usarAutenticacion();
   const queryClient = useQueryClient();

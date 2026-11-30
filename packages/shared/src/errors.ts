@@ -1,3 +1,6 @@
+/**
+ * Constante CODIGOS_ERROR de configuración de errors.
+ */
 export const CODIGOS_ERROR = {
   // Autenticación y Autorización
   CREDENCIALES_INVALIDAS: 'CREDENCIALES_INVALIDAS',
@@ -38,13 +41,22 @@ export const CODIGOS_ERROR = {
   ERROR_INTERNO: 'ERROR_INTERNO',
 } as const;
 
+/**
+ * Define el tipo CodigoError para errors.
+ */
 export type CodigoError = (typeof CODIGOS_ERROR)[keyof typeof CODIGOS_ERROR];
 
+/**
+ * Describe la estructura de error api usada en errors.
+ */
 export interface DetalleErrorApi {
   field?: string;
   issue: string;
 }
 
+/**
+ * Describe la estructura de error api usada en errors.
+ */
 export interface RespuestaErrorApi {
   error: {
     code: CodigoError | string;
@@ -54,6 +66,9 @@ export interface RespuestaErrorApi {
   };
 }
 
+/**
+ * Describe la estructura de exitosa api usada en errors.
+ */
 export interface RespuestaExitosaApi<T> {
   data: T;
   meta?: {

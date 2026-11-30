@@ -15,12 +15,22 @@ import {
   tonoEstado,
 } from '../lib/utils';
 
+/**
+ * Define el tipo DatosPanel para DashboardPage.
+ */
 type DatosPanel = ResumenPanel | MiResumen;
 
+/**
+ * Comprueba si resumen en DashboardPage.
+ * @param data - Valor de data.
+ */
 function esResumen(data: DatosPanel): data is ResumenPanel {
   return 'technicianLoad' in data;
 }
 
+/**
+ * Realiza la operación panel en DashboardPage.
+ */
 export function PaginaPanel() {
   const { user } = usarAutenticacion();
   const defaults = useMemo(rangoMes, []);

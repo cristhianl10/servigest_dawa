@@ -5,10 +5,18 @@ import { ControladorClientes } from './clients.controller.ts';
 import { RepositorioClientesPrisma } from './clients.repository.ts';
 import { ServicioClientes } from './clients.service.ts';
 
+/**
+ * Construye controlador en clients.routes.
+ * @param service - Valor de service.
+ */
 function construirControlador(service?: ServicioClientes): ControladorClientes {
   return new ControladorClientes(service ?? new ServicioClientes(new RepositorioClientesPrisma(prisma)));
 }
 
+/**
+ * Crea rutas clientes en clients.routes.
+ * @param service - Valor de service.
+ */
 export function crearRutasClientes(service?: ServicioClientes): Router {
   const router = Router();
   const controller = construirControlador(service);
@@ -26,6 +34,10 @@ export function crearRutasClientes(service?: ServicioClientes): Router {
   return router;
 }
 
+/**
+ * Crea rutas sedes en clients.routes.
+ * @param service - Valor de service.
+ */
 export function crearRutasSedes(service?: ServicioClientes): Router {
   const router = Router();
   const controller = construirControlador(service);
@@ -40,6 +52,10 @@ export function crearRutasSedes(service?: ServicioClientes): Router {
   return router;
 }
 
+/**
+ * Crea rutas equipos en clients.routes.
+ * @param service - Valor de service.
+ */
 export function crearRutasEquipos(service?: ServicioClientes): Router {
   const router = Router();
   const controller = construirControlador(service);
@@ -50,6 +66,15 @@ export function crearRutasEquipos(service?: ServicioClientes): Router {
   return router;
 }
 
+/**
+ * Valor rutasClientes utilizado en clients.routes.
+ */
 export const rutasClientes = crearRutasClientes();
+/**
+ * Valor rutasSedes utilizado en clients.routes.
+ */
 export const rutasSedes = crearRutasSedes();
+/**
+ * Valor rutasEquipos utilizado en clients.routes.
+ */
 export const rutasEquipos = crearRutasEquipos();

@@ -5,6 +5,10 @@ import { ControladorPanel } from './dashboard.controller.ts';
 import { RepositorioPanelPrisma } from './dashboard.repository.ts';
 import { ServicioPanel } from './dashboard.service.ts';
 
+/**
+ * Crea rutas panel en dashboard.routes.
+ * @param service - Valor de service.
+ */
 export function crearRutasPanel(service?: ServicioPanel): Router {
   const router = Router();
   const controller = new ControladorPanel(
@@ -20,4 +24,7 @@ export function crearRutasPanel(service?: ServicioPanel): Router {
   return router;
 }
 
+/**
+ * Valor rutasPanel utilizado en dashboard.routes.
+ */
 export const rutasPanel = crearRutasPanel();

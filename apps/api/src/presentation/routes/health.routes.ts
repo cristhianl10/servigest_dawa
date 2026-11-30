@@ -1,12 +1,26 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
 
+/**
+ * Define el tipo EstadoBaseDatos para health.routes.
+ */
 export type EstadoBaseDatos = 'UP' | 'DOWN';
 
+/**
+ * Describe la estructura de base datos usada en health.routes.
+ */
 export interface SondaBaseDatos {
+  /**
+   * Realiza la operación raw en health.routes.
+   * @param query - Valor de query.
+   * @param values - Valor de values.
+   */
   $queryRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<unknown>;
 }
 
+/**
+ * Describe la estructura de salud usada en health.routes.
+ */
 export interface RespuestaSalud {
   status: 'UP' | 'DOWN';
   db: EstadoBaseDatos;
@@ -16,6 +30,11 @@ export interface RespuestaSalud {
   timestamp: string;
 }
 
+/**
+ * Realiza la operación database en health.routes.
+ * @param probe - Valor de probe.
+ * @param timeoutMs - Valor de timeoutMs.
+ */
 export async function checkDatabase(
   probe: SondaBaseDatos,
   timeoutMs = 2000
@@ -39,6 +58,12 @@ export async function checkDatabase(
   }
 }
 
+/**
+ * Construye el payload de salud con el estado de la base de datos.
+ * @param db - Valor de db.
+ * @param uptime - Valor de uptime.
+ * @param timestamp - Valor de timestamp.
+ */
 export function construirRespuestaSalud(
   db: EstadoBaseDatos,
   uptime: number = process.uptime(),
@@ -54,6 +79,10 @@ export function construirRespuestaSalud(
   };
 }
 
+/**
+ * Crea rutas salud en health.routes.
+ * @param check - Valor de check.
+ */
 export function crearRutasSalud(
   check: () => Promise<EstadoBaseDatos> = () => checkDatabase(prisma)
 ): Router {
@@ -69,4 +98,7 @@ export function crearRutasSalud(
 }
 
 
+/**
+ * Valor rutasSalud utilizado en health.routes.
+ */
 export const rutasSalud = crearRutasSalud();

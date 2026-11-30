@@ -17,11 +17,18 @@ import type {
   RegistroParametroSistema,
 } from './catalogs.service.ts';
 
+/**
+ * Define el tipo ClientePrismaSimilar para catalogs.repository.
+ */
 type ClientePrismaSimilar = Pick<
   PrismaClient,
   'specialty' | 'serviceCategory' | 'requestStatus' | 'systemParameter' | 'holiday'
 >;
 
+/**
+ * Convierte especialidad en catalogs.repository.
+ * @param row - Valor de row.
+ */
 function mapearEspecialidad(row: {
   id: number;
   code: string;
@@ -38,6 +45,10 @@ function mapearEspecialidad(row: {
   };
 }
 
+/**
+ * Convierte categoria en catalogs.repository.
+ * @param row - Valor de row.
+ */
 function mapearCategoria(row: {
   id: number;
   code: string;
@@ -58,28 +69,50 @@ function mapearCategoria(row: {
   };
 }
 
+/**
+ * Realiza la operación fecha sin hora en catalogs.repository.
+ * @param value - Valor de value.
+ */
 function aFechaSinHora(value: string): Date {
   return new Date(`${value}T00:00:00.000Z`);
 }
 
+/**
+ * Representa catalogos prisma del módulo catalogs.repository.
+ */
 export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
   constructor(private readonly client: ClientePrismaSimilar) {}
 
+  /**
+   * Lista especialidades en catalogs.repository.
+   */
   public async listarEspecialidades(): Promise<RegistroEspecialidad[]> {
     const rows = await this.client.specialty.findMany({ orderBy: { id: 'asc' } });
     return rows.map(mapearEspecialidad);
   }
 
+  /**
+   * Busca especialidad por id en catalogs.repository.
+   * @param id - Valor de id.
+   */
   public async buscarEspecialidadPorId(id: number): Promise<RegistroEspecialidad | null> {
     const row = await this.client.specialty.findUnique({ where: { id } });
     return row ? mapearEspecialidad(row) : null;
   }
 
+  /**
+   * Busca especialidad por codigo en catalogs.repository.
+   * @param code - Valor de code.
+   */
   public async buscarEspecialidadPorCodigo(code: string): Promise<RegistroEspecialidad | null> {
     const row = await this.client.specialty.findUnique({ where: { code } });
     return row ? mapearEspecialidad(row) : null;
   }
 
+  /**
+   * Busca especialidad por nombre en catalogs.repository.
+   * @param name - Valor de name.
+   */
   public async buscarEspecialidadPorNombre(name: string): Promise<RegistroEspecialidad | null> {
     const row = await this.client.specialty.findFirst({
       where: { name: { equals: name, mode: 'insensitive' } },
@@ -87,6 +120,10 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return row ? mapearEspecialidad(row) : null;
   }
 
+  /**
+   * Crea especialidad en catalogs.repository.
+   * @param input - Valor de input.
+   */
   public async crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad> {
     const row = await this.client.specialty.create({
       data: {
@@ -98,6 +135,11 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return mapearEspecialidad(row);
   }
 
+  /**
+   * Actualiza especialidad en catalogs.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarEspecialidad(
     id: number,
     input: ActualizarEspecialidadDto
@@ -114,6 +156,9 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return mapearEspecialidad(row);
   }
 
+  /**
+   * Lista categorias en catalogs.repository.
+   */
   public async listarCategorias(): Promise<RegistroCategoriaServicio[]> {
     const rows = await this.client.serviceCategory.findMany({
       include: { specialty: { select: { id: true, code: true, name: true } } },
@@ -122,6 +167,10 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return rows.map(mapearCategoria);
   }
 
+  /**
+   * Busca categoria por id en catalogs.repository.
+   * @param id - Valor de id.
+   */
   public async buscarCategoriaPorId(id: number): Promise<RegistroCategoriaServicio | null> {
     const row = await this.client.serviceCategory.findUnique({
       where: { id },
@@ -130,6 +179,10 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return row ? mapearCategoria(row) : null;
   }
 
+  /**
+   * Busca categoria por codigo en catalogs.repository.
+   * @param code - Valor de code.
+   */
   public async buscarCategoriaPorCodigo(code: string): Promise<RegistroCategoriaServicio | null> {
     const row = await this.client.serviceCategory.findUnique({
       where: { code },
@@ -138,6 +191,10 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return row ? mapearCategoria(row) : null;
   }
 
+  /**
+   * Crea categoria en catalogs.repository.
+   * @param input - Valor de input.
+   */
   public async crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio> {
     const row = await this.client.serviceCategory.create({
       data: {
@@ -151,6 +208,11 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return mapearCategoria(row);
   }
 
+  /**
+   * Actualiza categoria en catalogs.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarCategoria(
     id: number,
     input: ActualizarCategoriaServicioDto
@@ -171,6 +233,9 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return mapearCategoria(row);
   }
 
+  /**
+   * Lista estados en catalogs.repository.
+   */
   public async listarEstados(): Promise<RegistroEstadoSolicitud[]> {
     const rows = await this.client.requestStatus.findMany({ orderBy: { sortOrder: 'asc' } });
     return rows.map((row) => ({
@@ -182,6 +247,9 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     }));
   }
 
+  /**
+   * Lista parametros en catalogs.repository.
+   */
   public async listarParametros(): Promise<RegistroParametroSistema[]> {
     const rows = await this.client.systemParameter.findMany({ orderBy: { key: 'asc' } });
     return rows.map((row) => ({
@@ -193,6 +261,10 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     }));
   }
 
+  /**
+   * Busca parametro por clave en catalogs.repository.
+   * @param key - Valor de key.
+   */
   public async buscarParametroPorClave(key: string): Promise<RegistroParametroSistema | null> {
     const row = await this.client.systemParameter.findUnique({ where: { key } });
     if (!row) return null;
@@ -205,6 +277,12 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     };
   }
 
+  /**
+   * Actualiza parametro en catalogs.repository.
+   * @param key - Valor de key.
+   * @param input - Valor de input.
+   * @param updatedBy - Valor de updatedBy.
+   */
   public async actualizarParametro(
     key: string,
     input: ActualizarParametroDto,
@@ -227,6 +305,9 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     };
   }
 
+  /**
+   * Lista feriados en catalogs.repository.
+   */
   public async listarFeriados(): Promise<RegistroFeriado[]> {
     const rows = await this.client.holiday.findMany({ orderBy: { date: 'asc' } });
     return rows.map((row) => ({
@@ -235,11 +316,19 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     }));
   }
 
+  /**
+   * Busca feriado en catalogs.repository.
+   * @param date - Valor de date.
+   */
   public async buscarFeriado(date: string): Promise<RegistroFeriado | null> {
     const row = await this.client.holiday.findUnique({ where: { date: aFechaSinHora(date) } });
     return row ? { date: row.date.toISOString().slice(0, 10), name: row.name } : null;
   }
 
+  /**
+   * Crea feriado en catalogs.repository.
+   * @param input - Valor de input.
+   */
   public async crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado> {
     const row = await this.client.holiday.create({
       data: { date: aFechaSinHora(input.date), name: input.name },
@@ -247,11 +336,18 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
     return { date: row.date.toISOString().slice(0, 10), name: row.name };
   }
 
+  /**
+   * Elimina feriado en catalogs.repository.
+   * @param date - Valor de date.
+   */
   public async eliminarFeriado(date: string): Promise<void> {
     await this.client.holiday.delete({ where: { date: aFechaSinHora(date) } });
   }
 }
 
+/**
+ * Representa catalogos memoria del módulo catalogs.repository.
+ */
 export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
   private specialties = new Map<number, RegistroEspecialidad>();
   private categories = new Map<number, RegistroCategoriaServicio>();
@@ -287,17 +383,28 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     }
   }
 
+  /**
+   * Lista especialidades en catalogs.repository.
+   */
   public async listarEspecialidades(): Promise<RegistroEspecialidad[]> {
     return Array.from(this.specialties.values())
       .sort((a, b) => a.id - b.id)
       .map((row) => ({ ...row }));
   }
 
+  /**
+   * Busca especialidad por id en catalogs.repository.
+   * @param id - Valor de id.
+   */
   public async buscarEspecialidadPorId(id: number): Promise<RegistroEspecialidad | null> {
     const row = this.specialties.get(id);
     return row ? { ...row } : null;
   }
 
+  /**
+   * Busca especialidad por codigo en catalogs.repository.
+   * @param code - Valor de code.
+   */
   public async buscarEspecialidadPorCodigo(code: string): Promise<RegistroEspecialidad | null> {
     for (const row of this.specialties.values()) {
       if (row.code.toLowerCase() === code.toLowerCase()) return { ...row };
@@ -305,6 +412,10 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return null;
   }
 
+  /**
+   * Busca especialidad por nombre en catalogs.repository.
+   * @param name - Valor de name.
+   */
   public async buscarEspecialidadPorNombre(name: string): Promise<RegistroEspecialidad | null> {
     for (const row of this.specialties.values()) {
       if (row.name.toLowerCase() === name.toLowerCase()) return { ...row };
@@ -312,6 +423,10 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return null;
   }
 
+  /**
+   * Crea especialidad en catalogs.repository.
+   * @param input - Valor de input.
+   */
   public async crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad> {
     const row: RegistroEspecialidad = {
       id: this.nextSpecialtyId++,
@@ -324,6 +439,11 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return { ...row };
   }
 
+  /**
+   * Actualiza especialidad en catalogs.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarEspecialidad(
     id: number,
     input: ActualizarEspecialidadDto
@@ -334,17 +454,28 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return { ...row };
   }
 
+  /**
+   * Lista categorias en catalogs.repository.
+   */
   public async listarCategorias(): Promise<RegistroCategoriaServicio[]> {
     return Array.from(this.categories.values())
       .sort((a, b) => a.id - b.id)
       .map((row) => ({ ...row, specialty: row.specialty ? { ...row.specialty } : null }));
   }
 
+  /**
+   * Busca categoria por id en catalogs.repository.
+   * @param id - Valor de id.
+   */
   public async buscarCategoriaPorId(id: number): Promise<RegistroCategoriaServicio | null> {
     const row = this.categories.get(id);
     return row ? { ...row, specialty: row.specialty ? { ...row.specialty } : null } : null;
   }
 
+  /**
+   * Busca categoria por codigo en catalogs.repository.
+   * @param code - Valor de code.
+   */
   public async buscarCategoriaPorCodigo(code: string): Promise<RegistroCategoriaServicio | null> {
     for (const row of this.categories.values()) {
       if (row.code.toLowerCase() === code.toLowerCase()) {
@@ -354,6 +485,10 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return null;
   }
 
+  /**
+   * Crea categoria en catalogs.repository.
+   * @param input - Valor de input.
+   */
   public async crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio> {
     const specialty = this.specialties.get(input.specialtyId);
     const row: RegistroCategoriaServicio = {
@@ -369,6 +504,11 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return { ...row, specialty: row.specialty ? { ...row.specialty } : null };
   }
 
+  /**
+   * Actualiza categoria en catalogs.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarCategoria(
     id: number,
     input: ActualizarCategoriaServicioDto
@@ -389,21 +529,37 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return { ...row, specialty: row.specialty ? { ...row.specialty } : null };
   }
 
+  /**
+   * Lista estados en catalogs.repository.
+   */
   public async listarEstados(): Promise<RegistroEstadoSolicitud[]> {
     return this.statuses.map((row) => ({ ...row }));
   }
 
+  /**
+   * Lista parametros en catalogs.repository.
+   */
   public async listarParametros(): Promise<RegistroParametroSistema[]> {
     return Array.from(this.parameters.values())
       .sort((a, b) => a.key.localeCompare(b.key))
       .map((row) => ({ ...row }));
   }
 
+  /**
+   * Busca parametro por clave en catalogs.repository.
+   * @param key - Valor de key.
+   */
   public async buscarParametroPorClave(key: string): Promise<RegistroParametroSistema | null> {
     const row = this.parameters.get(key);
     return row ? { ...row } : null;
   }
 
+  /**
+   * Actualiza parametro en catalogs.repository.
+   * @param key - Valor de key.
+   * @param input - Valor de input.
+   * @param updatedBy - Valor de updatedBy.
+   */
   public async actualizarParametro(
     key: string,
     input: ActualizarParametroDto,
@@ -418,23 +574,38 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     return { ...row };
   }
 
+  /**
+   * Lista feriados en catalogs.repository.
+   */
   public async listarFeriados(): Promise<RegistroFeriado[]> {
     return Array.from(this.holidays.values())
       .sort((a, b) => a.date.localeCompare(b.date))
       .map((row) => ({ ...row }));
   }
 
+  /**
+   * Busca feriado en catalogs.repository.
+   * @param date - Valor de date.
+   */
   public async buscarFeriado(date: string): Promise<RegistroFeriado | null> {
     const row = this.holidays.get(date);
     return row ? { ...row } : null;
   }
 
+  /**
+   * Crea feriado en catalogs.repository.
+   * @param input - Valor de input.
+   */
   public async crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado> {
     const row: RegistroFeriado = { date: input.date, name: input.name };
     this.holidays.set(row.date, row);
     return { ...row };
   }
 
+  /**
+   * Elimina feriado en catalogs.repository.
+   * @param date - Valor de date.
+   */
   public async eliminarFeriado(date: string): Promise<void> {
     this.holidays.delete(date);
   }

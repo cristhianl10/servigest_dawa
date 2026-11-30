@@ -6,8 +6,14 @@ import { usarNotificaciones } from '../hooks/useNotifications';
 import { ETIQUETAS_ROL, combinarClases } from '../lib/utils';
 import { Icono, type NombreIcono } from './Icon';
 
+/**
+ * Define el tipo SeccionNavegacion para Layout.
+ */
 type SeccionNavegacion = 'Operación' | 'Bandeja' | 'Administración' | 'Cuenta';
 
+/**
+ * Describe la estructura de navegacion usada en Layout.
+ */
 interface ElementoNavegacion {
   to: string;
   label: string;
@@ -16,8 +22,20 @@ interface ElementoNavegacion {
   roles?: Rol[];
 }
 
+/**
+ * Constante NAV_SECTIONS de configuración de Layout.
+ */
+/**
+ * Constante NAV_SECTIONS de configuración de Layout.
+ */
 const NAV_SECTIONS: SeccionNavegacion[] = ['Operación', 'Bandeja', 'Administración', 'Cuenta'];
 
+/**
+ * Constante NAV_ITEMS de configuración de Layout.
+ */
+/**
+ * Constante NAV_ITEMS de configuración de Layout.
+ */
 const NAV_ITEMS: ElementoNavegacion[] = [
   { to: '/dashboard', label: 'Dashboard', icon: 'dashboard', section: 'Operación' },
   { to: '/solicitudes', label: 'Solicitudes', icon: 'ticket', section: 'Operación' },
@@ -30,6 +48,12 @@ const NAV_ITEMS: ElementoNavegacion[] = [
   { to: '/perfil', label: 'Mi perfil', icon: 'user', section: 'Cuenta' },
 ];
 
+/**
+ * Constante TITLES de configuración de Layout.
+ */
+/**
+ * Constante TITLES de configuración de Layout.
+ */
 const TITLES: Array<{ match: RegExp; title: string }> = [
   { match: /^\/dashboard/, title: 'Dashboard' },
   { match: /^\/solicitudes\/nueva/, title: 'Nueva solicitud' },
@@ -43,6 +67,9 @@ const TITLES: Array<{ match: RegExp; title: string }> = [
   { match: /^\/perfil/, title: 'Mi perfil' },
 ];
 
+/**
+ * Realiza la operación Estructura en Layout.
+ */
 export function Estructura() {
   const { user, cerrarSesion } = usarAutenticacion();
   const { cantidadNoLeidas, conectado } = usarNotificaciones();

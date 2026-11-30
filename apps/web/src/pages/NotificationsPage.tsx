@@ -9,6 +9,12 @@ import { api } from '../lib/api';
 import type { ElementoNotificacion } from '../lib/types';
 import { combinarClases, mensajeError, formatearFechaHora } from '../lib/utils';
 
+/**
+ * Constante TYPE_LABELS de configuración de NotificationsPage.
+ */
+/**
+ * Constante TYPE_LABELS de configuración de NotificationsPage.
+ */
 const TYPE_LABELS: Record<string, string> = {
   SOLICITUD_CREADA: 'Nueva solicitud',
   ASIGNACION: 'Asignación',
@@ -19,6 +25,9 @@ const TYPE_LABELS: Record<string, string> = {
   REAPERTURA: 'Reapertura',
 };
 
+/**
+ * Realiza la operación notificaciones en NotificationsPage.
+ */
 export function PaginaNotificaciones() {
   const aviso = usarAviso();
   const queryClient = useQueryClient();

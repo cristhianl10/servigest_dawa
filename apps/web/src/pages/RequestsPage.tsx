@@ -14,6 +14,9 @@ import {
   formatearFechaHora,
 } from '../lib/utils';
 
+/**
+ * Realiza la operación solicitudes en RequestsPage.
+ */
 export function PaginaSolicitudes() {
   const { user } = usarAutenticacion();
   const [search, setSearch] = useState('');

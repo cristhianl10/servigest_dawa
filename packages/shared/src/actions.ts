@@ -1,3 +1,6 @@
+/**
+ * Constante ACCIONES_TRANSICION de configuración de actions.
+ */
 export const ACCIONES_TRANSICION = [
   'aprobar',
   'cancelar',
@@ -11,4 +14,7 @@ export const ACCIONES_TRANSICION = [
   'reapertura',
 ] as const;
 
+/**
+ * Define el tipo AccionTransicion para actions.
+ */
 export type AccionTransicion = (typeof ACCIONES_TRANSICION)[number];

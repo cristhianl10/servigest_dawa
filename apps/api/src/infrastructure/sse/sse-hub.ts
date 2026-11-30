@@ -1,19 +1,45 @@
 import type { EventoNotificacion } from '@servigest/shared';
 
+/**
+ * Describe la estructura de sse usada en sse-hub.
+ */
 export interface EscrituraSse {
+  /**
+   * Realiza la operación write en sse-hub.
+   * @param chunk - Valor de chunk.
+   */
   write(chunk: string): boolean;
   writableEnded?: boolean;
+  /**
+   * Realiza la operación header en sse-hub.
+   * @param name - Valor de name.
+   * @param value - Valor de value.
+   */
   setHeader?(name: string, value: string): void;
+  /**
+   * Realiza la operación headers en sse-hub.
+   */
   flushHeaders?(): void;
+  /**
+   * Realiza la operación on en sse-hub.
+   * @param event - Valor de event.
+   * @param listener - Valor de listener.
+   */
   on?(event: string, listener: () => void): void;
 }
 
+/**
+ * Describe la estructura de sse usada en sse-hub.
+ */
 export interface ClienteSse {
   userId: string;
   res: EscrituraSse;
   lastEventId?: string;
 }
 
+/**
+ * Representa sse del módulo sse-hub.
+ */
 export class CentroSse {
   private static instance: CentroSse;
   private clients: Map<string, Set<EscrituraSse>> = new Map();
@@ -25,6 +51,9 @@ export class CentroSse {
     this.startHeartbeat();
   }
 
+  /**
+   * Realiza la operación instance en sse-hub.
+   */
   public static getInstance(): CentroSse {
     if (!CentroSse.instance) {
       CentroSse.instance = new CentroSse();
@@ -32,6 +61,9 @@ export class CentroSse {
     return CentroSse.instance;
   }
 
+  /**
+   * Realiza la operación heartbeat en sse-hub.
+   */
   private startHeartbeat(): void {
     this.heartbeatInterval = setInterval(() => {
       for (const [_, connectionSet] of this.clients.entries()) {
@@ -45,6 +77,12 @@ export class CentroSse {
     this.heartbeatInterval.unref?.();
   }
 
+  /**
+   * Realiza la operación client en sse-hub.
+   * @param userId - Valor de userId.
+   * @param res - Valor de res.
+   * @param lastEventId - Valor de lastEventId.
+   */
   public registerClient(userId: string, res: EscrituraSse, lastEventId?: string): void {
     if (!this.clients.has(userId)) {
       this.clients.set(userId, new Set());
@@ -69,6 +107,11 @@ export class CentroSse {
     });
   }
 
+  /**
+   * Realiza la operación client en sse-hub.
+   * @param userId - Valor de userId.
+   * @param res - Valor de res.
+   */
   public removeClient(userId: string, res: EscrituraSse): void {
     const userClients = this.clients.get(userId);
     if (userClients) {
@@ -79,6 +122,11 @@ export class CentroSse {
     }
   }
 
+  /**
+   * Realiza la operación to users en sse-hub.
+   * @param userIds - Valor de userIds.
+   * @param event - Valor de event.
+   */
   public publishToUsers(userIds: string[], event: EventoNotificacion): void {
     this.currentEventCounter++;
     const sseEventId = String(this.currentEventCounter);
@@ -103,6 +151,12 @@ export class CentroSse {
     }
   }
 
+  /**
+   * Realiza la operación events after en sse-hub.
+   * @param _userId - Valor de _userId.
+   * @param lastEventId - Valor de lastEventId.
+   * @param res - Valor de res.
+   */
   private replayEventsAfter(_userId: string, lastEventId: string, res: EscrituraSse): void {
     const lastIdNum = parseInt(lastEventId, 10);
     if (isNaN(lastIdNum)) return;
@@ -115,6 +169,9 @@ export class CentroSse {
     }
   }
 
+  /**
+   * Realiza la operación active connections count en sse-hub.
+   */
   public getActiveConnectionsCount(): number {
     let total = 0;
     for (const set of this.clients.values()) {
@@ -123,6 +180,9 @@ export class CentroSse {
     return total;
   }
 
+  /**
+   * Realiza la operación destroy en sse-hub.
+   */
   public destroy(): void {
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
@@ -132,4 +192,7 @@ export class CentroSse {
   }
 }
 
+/**
+ * Valor hubSse utilizado en sse-hub.
+ */
 export const hubSse = CentroSse.getInstance();

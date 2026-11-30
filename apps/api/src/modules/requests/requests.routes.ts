@@ -6,6 +6,10 @@ import { prisma } from '../../infrastructure/prisma/client.ts';
 import { autenticar, autorizar } from '../../presentation/middlewares/auth.ts';
 import { crearRutasAdjuntos } from '../attachments/attachments.routes.ts';
 
+/**
+ * Crea rutas solicitudes en requests.routes.
+ * @param service - Valor de service.
+ */
 export function crearRutasSolicitudes(service?: ServicioSolicitudes): Router {
   const router = Router();
   const requestsService = service ?? new ServicioSolicitudes(new RepositorioSolicitudesPrisma(prisma));
@@ -56,4 +60,7 @@ export function crearRutasSolicitudes(service?: ServicioSolicitudes): Router {
   return router;
 }
 
+/**
+ * Valor rutasSolicitudes utilizado en requests.routes.
+ */
 export const rutasSolicitudes = crearRutasSolicitudes();

@@ -1,5 +1,8 @@
 import { PrismaClient } from '@prisma/client';
 
+/**
+ * Describe la estructura de adjunto usada en attachments.repository.
+ */
 export interface RegistroAdjunto {
   id: string;
   requestId: string;
@@ -11,6 +14,9 @@ export interface RegistroAdjunto {
   createdAt: Date;
 }
 
+/**
+ * Describe la estructura de crear adjunto usada en attachments.repository.
+ */
 export interface EntradaCrearAdjunto {
   requestId: string;
   uploadedBy: string;
@@ -20,16 +26,42 @@ export interface EntradaCrearAdjunto {
   storageKey: string;
 }
 
+/**
+ * Describe la estructura de repositorio adjuntos usada en attachments.repository.
+ */
 export interface IRepositorioAdjuntos {
+  /**
+   * Lista listar en attachments.repository.
+   * @param requestId - Valor de requestId.
+   */
   listar(requestId: string): Promise<RegistroAdjunto[]>;
+  /**
+   * Busca por id en attachments.repository.
+   * @param id - Valor de id.
+   */
   buscarPorId(id: string): Promise<RegistroAdjunto | null>;
+  /**
+   * Crea crear en attachments.repository.
+   * @param input - Valor de input.
+   */
   crear(input: EntradaCrearAdjunto): Promise<RegistroAdjunto>;
+  /**
+   * Elimina eliminar en attachments.repository.
+   * @param id - Valor de id.
+   */
   eliminar(id: string): Promise<void>;
 }
 
+/**
+ * Representa adjuntos prisma del módulo attachments.repository.
+ */
 export class RepositorioAdjuntosPrisma implements IRepositorioAdjuntos {
   constructor(private readonly prisma: PrismaClient) {}
 
+  /**
+   * Lista listar en attachments.repository.
+   * @param requestId - Valor de requestId.
+   */
   public async listar(requestId: string): Promise<RegistroAdjunto[]> {
     const rows = await this.prisma.requestAttachment.findMany({
       where: { requestId },
@@ -38,21 +70,36 @@ export class RepositorioAdjuntosPrisma implements IRepositorioAdjuntos {
     return rows.map((row) => ({ ...row }));
   }
 
+  /**
+   * Busca por id en attachments.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroAdjunto | null> {
     const row = await this.prisma.requestAttachment.findUnique({ where: { id } });
     return row ? { ...row } : null;
   }
 
+  /**
+   * Crea crear en attachments.repository.
+   * @param input - Valor de input.
+   */
   public async crear(input: EntradaCrearAdjunto): Promise<RegistroAdjunto> {
     const row = await this.prisma.requestAttachment.create({ data: input });
     return { ...row };
   }
 
+  /**
+   * Elimina eliminar en attachments.repository.
+   * @param id - Valor de id.
+   */
   public async eliminar(id: string): Promise<void> {
     await this.prisma.requestAttachment.delete({ where: { id } });
   }
 }
 
+/**
+ * Representa adjuntos memoria del módulo attachments.repository.
+ */
 export class RepositorioAdjuntosMemoria implements IRepositorioAdjuntos {
   private attachments: RegistroAdjunto[];
 
@@ -60,6 +107,10 @@ export class RepositorioAdjuntosMemoria implements IRepositorioAdjuntos {
     this.attachments = seed.map((item) => ({ ...item }));
   }
 
+  /**
+   * Lista listar en attachments.repository.
+   * @param requestId - Valor de requestId.
+   */
   public async listar(requestId: string): Promise<RegistroAdjunto[]> {
     return this.attachments
       .filter((item) => item.requestId === requestId)
@@ -67,11 +118,19 @@ export class RepositorioAdjuntosMemoria implements IRepositorioAdjuntos {
       .map((item) => ({ ...item }));
   }
 
+  /**
+   * Busca por id en attachments.repository.
+   * @param id - Valor de id.
+   */
   public async buscarPorId(id: string): Promise<RegistroAdjunto | null> {
     const attachment = this.attachments.find((item) => item.id === id);
     return attachment ? { ...attachment } : null;
   }
 
+  /**
+   * Crea crear en attachments.repository.
+   * @param input - Valor de input.
+   */
   public async crear(input: EntradaCrearAdjunto): Promise<RegistroAdjunto> {
     const attachment: RegistroAdjunto = {
       id: `att-${this.attachments.length + 1}`,
@@ -82,6 +141,10 @@ export class RepositorioAdjuntosMemoria implements IRepositorioAdjuntos {
     return { ...attachment };
   }
 
+  /**
+   * Elimina eliminar en attachments.repository.
+   * @param id - Valor de id.
+   */
   public async eliminar(id: string): Promise<void> {
     this.attachments = this.attachments.filter((item) => item.id !== id);
   }

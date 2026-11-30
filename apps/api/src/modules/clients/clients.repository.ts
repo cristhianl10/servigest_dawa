@@ -16,13 +16,26 @@ import type {
   IRepositorioClientes,
 } from './clients.service.ts';
 
+/**
+ * Define el tipo ClientePrismaSimilar para clients.repository.
+ */
 type ClientePrismaSimilar = Pick<
   PrismaClient,
   'client' | 'clientSite' | 'asset' | 'serviceRequest'
 >;
 
+/**
+ * Constante ACTIVE_STATUSES de configuración de clients.repository.
+ */
+/**
+ * Constante ACTIVE_STATUSES de configuración de clients.repository.
+ */
 const ACTIVE_STATUSES = ['CERRADA', 'CANCELADA'];
 
+/**
+ * Convierte cliente en clients.repository.
+ * @param client - Valor de client.
+ */
 function mapearCliente(client: {
   id: string;
   ruc: string;
@@ -49,6 +62,10 @@ function mapearCliente(client: {
   };
 }
 
+/**
+ * Convierte sede en clients.repository.
+ * @param site - Valor de site.
+ */
 function mapearSede(site: {
   id: string;
   clientId: string;
@@ -75,6 +92,10 @@ function mapearSede(site: {
   };
 }
 
+/**
+ * Convierte equipo en clients.repository.
+ * @param asset - Valor de asset.
+ */
 function mapearEquipo(asset: {
   id: string;
   siteId: string;
@@ -99,9 +120,16 @@ function mapearEquipo(asset: {
   };
 }
 
+/**
+ * Representa clientes prisma del módulo clients.repository.
+ */
 export class RepositorioClientesPrisma implements IRepositorioClientes {
   constructor(private readonly client: ClientePrismaSimilar) {}
 
+  /**
+   * Lista clientes en clients.repository.
+   * @param filter - Valor de filter.
+   */
   public async listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes> {
     const where: Prisma.ClientWhereInput = {
       ...(filter.status ? { status: filter.status } : {}),
@@ -129,16 +157,28 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return { items: rows.map(mapearCliente), total };
   }
 
+  /**
+   * Busca cliente por id en clients.repository.
+   * @param id - Valor de id.
+   */
   public async buscarClientePorId(id: string): Promise<RegistroCliente | null> {
     const client = await this.client.client.findUnique({ where: { id } });
     return client ? mapearCliente(client) : null;
   }
 
+  /**
+   * Busca cliente por ruc en clients.repository.
+   * @param ruc - Valor de ruc.
+   */
   public async buscarClientePorRuc(ruc: string): Promise<RegistroCliente | null> {
     const client = await this.client.client.findUnique({ where: { ruc } });
     return client ? mapearCliente(client) : null;
   }
 
+  /**
+   * Crea cliente en clients.repository.
+   * @param input - Valor de input.
+   */
   public async crearCliente(input: CrearClienteDto): Promise<RegistroCliente> {
     const client = await this.client.client.create({
       data: {
@@ -153,6 +193,11 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return mapearCliente(client);
   }
 
+  /**
+   * Actualiza cliente en clients.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
     const client = await this.client.client.update({
       where: { id },
@@ -169,6 +214,10 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return mapearCliente(client);
   }
 
+  /**
+   * Indica si solicitudes activas cliente en clients.repository.
+   * @param clientId - Valor de clientId.
+   */
   public async tieneSolicitudesActivasCliente(clientId: string): Promise<boolean> {
     const count = await this.client.serviceRequest.count({
       where: { clientId, status: { code: { notIn: ACTIVE_STATUSES } } },
@@ -176,6 +225,10 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return count > 0;
   }
 
+  /**
+   * Indica si solicitudes activas sede en clients.repository.
+   * @param siteId - Valor de siteId.
+   */
   public async tieneSolicitudesActivasSede(siteId: string): Promise<boolean> {
     const count = await this.client.serviceRequest.count({
       where: { siteId, status: { code: { notIn: ACTIVE_STATUSES } } },
@@ -183,6 +236,10 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return count > 0;
   }
 
+  /**
+   * Lista sedes en clients.repository.
+   * @param clientId - Valor de clientId.
+   */
   public async listarSedes(clientId: string): Promise<RegistroSedeCliente[]> {
     const rows = await this.client.clientSite.findMany({
       where: { clientId },
@@ -191,11 +248,20 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return rows.map(mapearSede);
   }
 
+  /**
+   * Busca sede por id en clients.repository.
+   * @param id - Valor de id.
+   */
   public async buscarSedePorId(id: string): Promise<RegistroSedeCliente | null> {
     const site = await this.client.clientSite.findUnique({ where: { id } });
     return site ? mapearSede(site) : null;
   }
 
+  /**
+   * Busca sede por nombre en clients.repository.
+   * @param clientId - Valor de clientId.
+   * @param name - Valor de name.
+   */
   public async buscarSedePorNombre(clientId: string, name: string): Promise<RegistroSedeCliente | null> {
     const site = await this.client.clientSite.findFirst({
       where: { clientId, name: { equals: name, mode: 'insensitive' } },
@@ -203,6 +269,11 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return site ? mapearSede(site) : null;
   }
 
+  /**
+   * Crea sede en clients.repository.
+   * @param clientId - Valor de clientId.
+   * @param input - Valor de input.
+   */
   public async crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente> {
     const site = await this.client.clientSite.create({
       data: {
@@ -217,6 +288,11 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return mapearSede(site);
   }
 
+  /**
+   * Actualiza sede en clients.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
     const site = await this.client.clientSite.update({
       where: { id },
@@ -232,6 +308,10 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return mapearSede(site);
   }
 
+  /**
+   * Lista equipos en clients.repository.
+   * @param siteId - Valor de siteId.
+   */
   public async listarEquipos(siteId: string): Promise<RegistroEquipo[]> {
     const rows = await this.client.asset.findMany({
       where: { siteId },
@@ -240,11 +320,20 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return rows.map(mapearEquipo);
   }
 
+  /**
+   * Busca equipo por id en clients.repository.
+   * @param id - Valor de id.
+   */
   public async buscarEquipoPorId(id: string): Promise<RegistroEquipo | null> {
     const asset = await this.client.asset.findUnique({ where: { id } });
     return asset ? mapearEquipo(asset) : null;
   }
 
+  /**
+   * Busca equipo por codigo en clients.repository.
+   * @param siteId - Valor de siteId.
+   * @param code - Valor de code.
+   */
   public async buscarEquipoPorCodigo(siteId: string, code: string): Promise<RegistroEquipo | null> {
     const asset = await this.client.asset.findFirst({
       where: { siteId, code: { equals: code, mode: 'insensitive' } },
@@ -252,6 +341,11 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return asset ? mapearEquipo(asset) : null;
   }
 
+  /**
+   * Crea equipo en clients.repository.
+   * @param siteId - Valor de siteId.
+   * @param input - Valor de input.
+   */
   public async crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo> {
     const asset = await this.client.asset.create({
       data: {
@@ -265,6 +359,11 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
     return mapearEquipo(asset);
   }
 
+  /**
+   * Actualiza equipo en clients.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
     const asset = await this.client.asset.update({
       where: { id },
@@ -280,6 +379,9 @@ export class RepositorioClientesPrisma implements IRepositorioClientes {
   }
 }
 
+/**
+ * Representa clientes memoria del módulo clients.repository.
+ */
 export class RepositorioClientesMemoria implements IRepositorioClientes {
   public readonly activeClientRequests = new Set<string>();
   public readonly activeSiteRequests = new Set<string>();
@@ -300,6 +402,10 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     for (const asset of initial.assets ?? []) this.assets.set(asset.id, { ...asset });
   }
 
+  /**
+   * Lista clientes en clients.repository.
+   * @param filter - Valor de filter.
+   */
   public async listarClientes(filter: FiltroListaClientes): Promise<ResultadoListaClientes> {
     const search = filter.search?.toLowerCase();
     const rows = Array.from(this.clients.values())
@@ -320,11 +426,19 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     };
   }
 
+  /**
+   * Busca cliente por id en clients.repository.
+   * @param id - Valor de id.
+   */
   public async buscarClientePorId(id: string): Promise<RegistroCliente | null> {
     const client = this.clients.get(id);
     return client ? { ...client } : null;
   }
 
+  /**
+   * Busca cliente por ruc en clients.repository.
+   * @param ruc - Valor de ruc.
+   */
   public async buscarClientePorRuc(ruc: string): Promise<RegistroCliente | null> {
     for (const client of this.clients.values()) {
       if (client.ruc === ruc) return { ...client };
@@ -332,6 +446,10 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return null;
   }
 
+  /**
+   * Crea cliente en clients.repository.
+   * @param input - Valor de input.
+   */
   public async crearCliente(input: CrearClienteDto): Promise<RegistroCliente> {
     const now = new Date();
     const client: RegistroCliente = {
@@ -350,6 +468,11 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return { ...client };
   }
 
+  /**
+   * Actualiza cliente en clients.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
     const client = this.clients.get(id);
     if (!client) throw new Error('CLIENTE_NO_ENCONTRADO');
@@ -357,14 +480,26 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return { ...client };
   }
 
+  /**
+   * Indica si solicitudes activas cliente en clients.repository.
+   * @param clientId - Valor de clientId.
+   */
   public async tieneSolicitudesActivasCliente(clientId: string): Promise<boolean> {
     return this.activeClientRequests.has(clientId);
   }
 
+  /**
+   * Indica si solicitudes activas sede en clients.repository.
+   * @param siteId - Valor de siteId.
+   */
   public async tieneSolicitudesActivasSede(siteId: string): Promise<boolean> {
     return this.activeSiteRequests.has(siteId);
   }
 
+  /**
+   * Lista sedes en clients.repository.
+   * @param clientId - Valor de clientId.
+   */
   public async listarSedes(clientId: string): Promise<RegistroSedeCliente[]> {
     return Array.from(this.sites.values())
       .filter((site) => site.clientId === clientId)
@@ -372,11 +507,20 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
       .map((site) => ({ ...site }));
   }
 
+  /**
+   * Busca sede por id en clients.repository.
+   * @param id - Valor de id.
+   */
   public async buscarSedePorId(id: string): Promise<RegistroSedeCliente | null> {
     const site = this.sites.get(id);
     return site ? { ...site } : null;
   }
 
+  /**
+   * Busca sede por nombre en clients.repository.
+   * @param clientId - Valor de clientId.
+   * @param name - Valor de name.
+   */
   public async buscarSedePorNombre(clientId: string, name: string): Promise<RegistroSedeCliente | null> {
     for (const site of this.sites.values()) {
       if (site.clientId === clientId && site.name.toLowerCase() === name.toLowerCase()) {
@@ -386,6 +530,11 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return null;
   }
 
+  /**
+   * Crea sede en clients.repository.
+   * @param clientId - Valor de clientId.
+   * @param input - Valor de input.
+   */
   public async crearSede(clientId: string, input: CrearSedeDto): Promise<RegistroSedeCliente> {
     const now = new Date();
     const site: RegistroSedeCliente = {
@@ -404,6 +553,11 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return { ...site };
   }
 
+  /**
+   * Actualiza sede en clients.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
     const site = this.sites.get(id);
     if (!site) throw new Error('SEDE_NO_ENCONTRADA');
@@ -411,6 +565,10 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return { ...site };
   }
 
+  /**
+   * Lista equipos en clients.repository.
+   * @param siteId - Valor de siteId.
+   */
   public async listarEquipos(siteId: string): Promise<RegistroEquipo[]> {
     return Array.from(this.assets.values())
       .filter((asset) => asset.siteId === siteId)
@@ -418,11 +576,20 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
       .map((asset) => ({ ...asset }));
   }
 
+  /**
+   * Busca equipo por id en clients.repository.
+   * @param id - Valor de id.
+   */
   public async buscarEquipoPorId(id: string): Promise<RegistroEquipo | null> {
     const asset = this.assets.get(id);
     return asset ? { ...asset } : null;
   }
 
+  /**
+   * Busca equipo por codigo en clients.repository.
+   * @param siteId - Valor de siteId.
+   * @param code - Valor de code.
+   */
   public async buscarEquipoPorCodigo(siteId: string, code: string): Promise<RegistroEquipo | null> {
     for (const asset of this.assets.values()) {
       if (asset.siteId === siteId && asset.code.toLowerCase() === code.toLowerCase()) {
@@ -432,6 +599,11 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return null;
   }
 
+  /**
+   * Crea equipo en clients.repository.
+   * @param siteId - Valor de siteId.
+   * @param input - Valor de input.
+   */
   public async crearEquipo(siteId: string, input: CrearEquipoDto): Promise<RegistroEquipo> {
     const now = new Date();
     const asset: RegistroEquipo = {
@@ -449,6 +621,11 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
     return { ...asset };
   }
 
+  /**
+   * Actualiza equipo en clients.repository.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
     const asset = this.assets.get(id);
     if (!asset) throw new Error('EQUIPO_NO_ENCONTRADO');

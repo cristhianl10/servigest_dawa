@@ -8,6 +8,10 @@ import {
 import type { SimilarActor, RegistroTecnico } from './technicians.service.ts';
 import { ServicioTecnicos } from './technicians.service.ts';
 
+/**
+ * Realiza la operación salida en technicians.controller.
+ * @param technician - Valor de technician.
+ */
 function aSalida(technician: RegistroTecnico) {
   return {
     id: technician.id,
@@ -23,6 +27,9 @@ function aSalida(technician: RegistroTecnico) {
   };
 }
 
+/**
+ * Representa tecnicos del módulo technicians.controller.
+ */
 export class ControladorTecnicos {
   constructor(private readonly service: ServicioTecnicos) {}
 

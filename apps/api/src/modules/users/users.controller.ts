@@ -3,6 +3,9 @@ import { esquemaCrearUsuario, esquemaActualizarUsuario, esquemaFiltroListaUsuari
 import type { RegistroUsuario } from './users.service.ts';
 import { ServicioUsuarios } from './users.service.ts';
 
+/**
+ * Representa usuarios del módulo users.controller.
+ */
 export class ControladorUsuarios {
   constructor(private readonly usersService: ServicioUsuarios) {}
 
@@ -72,6 +75,10 @@ export class ControladorUsuarios {
     }
   };
 
+  /**
+   * Realiza la operación salida en users.controller.
+   * @param user - Valor de user.
+   */
   private aSalida(user: RegistroUsuario) {
     return {
       id: user.id,

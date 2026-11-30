@@ -3,6 +3,9 @@ import { esquemaConsultaPanel } from '@servigest/shared';
 import type { ActorPanel } from './dashboard.service.ts';
 import { ServicioPanel } from './dashboard.service.ts';
 
+/**
+ * Representa panel del módulo dashboard.controller.
+ */
 export class ControladorPanel {
   constructor(private readonly service: ServicioPanel) {}
 

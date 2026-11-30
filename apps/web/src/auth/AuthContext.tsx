@@ -16,12 +16,18 @@ import {
 } from '../lib/api';
 import type { Usuario } from '../lib/types';
 
+/**
+ * Describe la estructura de inicio sesion usada en AuthContext.
+ */
 interface ResultadoInicioSesion {
   accessToken: string;
   expiresIn: number;
   user: Usuario;
 }
 
+/**
+ * Describe la estructura de contexto autenticacion usada en AuthContext.
+ */
 interface ValorContextoAutenticacion {
   user: Usuario | null;
   loading: boolean;
@@ -31,12 +37,25 @@ interface ValorContextoAutenticacion {
   refrescarUsuario: () => Promise<void>;
 }
 
+/**
+ * Valor AuthContext utilizado en AuthContext.
+ */
+/**
+ * Valor AuthContext utilizado en AuthContext.
+ */
 const AuthContext = createContext<ValorContextoAutenticacion | null>(null);
 
+/**
+ * Realiza la operación usuario en AuthContext.
+ * @param user - Valor de user.
+ */
 function comoUsuario(user: UsuarioAutenticado | Usuario): Usuario {
   return { ...user, phone: 'phone' in user ? user.phone ?? null : null };
 }
 
+/**
+ * Realiza la operación autenticacion en AuthContext.
+ */
 export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<Usuario | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,6 +63,9 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
 
+    /**
+     * Realiza la operación bootstrap en AuthContext.
+     */
     async function bootstrap() {
       try {
         const token = await refrescarTokenAcceso();
@@ -99,6 +121,9 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+/**
+ * Usa autenticacion en AuthContext.
+ */
 export function usarAutenticacion(): ValorContextoAutenticacion {
   const context = useContext(AuthContext);
   if (!context) throw new Error('useAuth debe usarse dentro de AuthProvider');

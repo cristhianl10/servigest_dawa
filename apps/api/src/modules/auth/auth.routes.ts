@@ -7,6 +7,10 @@ import { autenticar } from '../../presentation/middlewares/auth.ts';
 import { limitadorInicioSesion } from '../../presentation/middlewares/rate-limit.ts';
 import { crearServicioCorreo } from '../../infrastructure/mail/mailer.ts';
 
+/**
+ * Crea rutas autenticacion en auth.routes.
+ * @param authService - Valor de authService.
+ */
 export function crearRutasAutenticacion(authService?: ServicioAutenticacion): Router {
   const router = Router();
   const servicioCorreo = crearServicioCorreo();
@@ -29,4 +33,7 @@ export function crearRutasAutenticacion(authService?: ServicioAutenticacion): Ro
   return router;
 }
 
+/**
+ * Valor rutasAutenticacion utilizado en auth.routes.
+ */
 export const rutasAutenticacion = crearRutasAutenticacion();

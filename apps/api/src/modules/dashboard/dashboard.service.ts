@@ -17,8 +17,17 @@ import type {
   RegistroCargaTecnico,
 } from './dashboard.repository.ts';
 
+/**
+ * Constante DAY_MS de configuración de dashboard.service.
+ */
+/**
+ * Constante DAY_MS de configuración de dashboard.service.
+ */
 const DAY_MS = 86_400_000;
 
+/**
+ * Describe la estructura de panel usada en dashboard.service.
+ */
 export interface ActorPanel {
   id: string;
   role: Rol;
@@ -26,6 +35,9 @@ export interface ActorPanel {
   technicianId?: string | null;
 }
 
+/**
+ * Describe la estructura de normalizado usada en dashboard.service.
+ */
 interface RangoNormalizado {
   from: Date;
   to: Date;
@@ -34,12 +46,20 @@ interface RangoNormalizado {
   toLabel: string;
 }
 
+/**
+ * Realiza la operación dia utc en dashboard.service.
+ * @param date - Valor de date.
+ */
 function inicioDiaUtc(date: Date): Date {
   return new Date(
     Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
   );
 }
 
+/**
+ * Realiza la operación semana utc en dashboard.service.
+ * @param date - Valor de date.
+ */
 function inicioSemanaUtc(date: Date): Date {
   const start = inicioDiaUtc(date);
   const day = start.getUTCDay();
@@ -47,21 +67,42 @@ function inicioSemanaUtc(date: Date): Date {
   return new Date(start.getTime() + diff * DAY_MS);
 }
 
+/**
+ * Realiza la operación dias en dashboard.service.
+ * @param date - Valor de date.
+ * @param days - Valor de days.
+ */
 function agregarDias(date: Date, days: number): Date {
   return new Date(date.getTime() + days * DAY_MS);
 }
 
+/**
+ * Formatea una fecha a una representación textual legible.
+ * @param date - Valor de date.
+ */
 function formatearFecha(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * Realiza la operación redondear2 en dashboard.service.
+ * @param value - Valor de value.
+ */
 function redondear2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * Representa panel del módulo dashboard.service.
+ */
 export class ServicioPanel {
   constructor(private readonly repository: IRepositorioPanel) {}
 
+  /**
+   * Obtiene resumen en dashboard.service.
+   * @param query - Valor de query.
+   * @param now - Valor de now.
+   */
   public async obtenerResumen(
     query: ConsultaPanel,
     now: Date = new Date()
@@ -100,6 +141,10 @@ export class ServicioPanel {
     };
   }
 
+  /**
+   * Obtiene evolucion en dashboard.service.
+   * @param query - Valor de query.
+   */
   public async obtenerEvolucion(query: ConsultaPanel): Promise<EvolucionPanel> {
     const range = this.normalizeRange(query);
     const requests = await this.repository.buscarSolicitudes({
@@ -121,6 +166,9 @@ export class ServicioPanel {
     };
   }
 
+  /**
+   * Obtiene carga tecnicos en dashboard.service.
+   */
   public async obtenerCargaTecnicos(): Promise<ElementoCargaTecnico[]> {
     const rows = await this.repository.listarCargaTecnicos();
     return [...rows]
@@ -134,6 +182,12 @@ export class ServicioPanel {
       }));
   }
 
+  /**
+   * Obtiene mi resumen en dashboard.service.
+   * @param actor - Valor de actor.
+   * @param query - Valor de query.
+   * @param now - Valor de now.
+   */
   public async obtenerMiResumen(
     actor: ActorPanel,
     query: ConsultaPanel,
@@ -167,6 +221,10 @@ export class ServicioPanel {
     };
   }
 
+  /**
+   * Realiza la operación scope en dashboard.service.
+   * @param actor - Valor de actor.
+   */
   private resolveScope(actor: ActorPanel): { clientId?: string; technicianId?: string } {
     if (actor.role === 'TECNICO') {
       if (!actor.technicianId) {
@@ -193,6 +251,10 @@ export class ServicioPanel {
     throw new ErrorDominio('SIN_PERMISO', 403, 'Resumen no disponible para este rol.');
   }
 
+  /**
+   * Realiza la operación range en dashboard.service.
+   * @param query - Valor de query.
+   */
   private normalizeRange(query: ConsultaPanel): RangoNormalizado {
     const from = inicioDiaUtc(query.from);
     const to = inicioDiaUtc(query.to);
@@ -211,6 +273,11 @@ export class ServicioPanel {
     };
   }
 
+  /**
+   * Realiza la operación created en dashboard.service.
+   * @param requests - Valor de requests.
+   * @param range - Valor de range.
+   */
   private filterCreated(
     requests: RegistroSolicitudPanel[],
     range: RangoNormalizado
@@ -220,6 +287,11 @@ export class ServicioPanel {
     );
   }
 
+  /**
+   * Realiza la operación resolved en dashboard.service.
+   * @param requests - Valor de requests.
+   * @param range - Valor de range.
+   */
   private filterResolved(
     requests: RegistroSolicitudPanel[],
     range: RangoNormalizado
@@ -232,6 +304,10 @@ export class ServicioPanel {
     );
   }
 
+  /**
+   * Realiza la operación by status en dashboard.service.
+   * @param requests - Valor de requests.
+   */
   private groupByStatus(
     requests: RegistroSolicitudPanel[]
   ): Array<{ status: EstadoSolicitud; count: number }> {
@@ -241,6 +317,10 @@ export class ServicioPanel {
     })).filter((item) => item.count > 0);
   }
 
+  /**
+   * Realiza la operación by priority en dashboard.service.
+   * @param requests - Valor de requests.
+   */
   private groupByPriority(
     requests: RegistroSolicitudPanel[]
   ): Array<{ priority: Prioridad; count: number }> {
@@ -250,6 +330,10 @@ export class ServicioPanel {
     })).filter((item) => item.count > 0);
   }
 
+  /**
+   * Realiza la operación resolution hours en dashboard.service.
+   * @param requests - Valor de requests.
+   */
   private averageResolutionHours(requests: RegistroSolicitudPanel[]): number {
     const resolved = requests.filter((request) => request.resolvedAt !== null);
     if (resolved.length === 0) return 0;
@@ -264,6 +348,10 @@ export class ServicioPanel {
     return redondear2(totalHours / resolved.length);
   }
 
+  /**
+   * Realiza la operación compliance en dashboard.service.
+   * @param requests - Valor de requests.
+   */
   private slaCompliance(requests: RegistroSolicitudPanel[]): {
     within: number;
     total: number;
@@ -279,6 +367,13 @@ export class ServicioPanel {
     return { within, total, percentage: redondear2((within / total) * 100) };
   }
 
+  /**
+   * Realiza la operación evolution en dashboard.service.
+   * @param created - Valor de created.
+   * @param resolved - Valor de resolved.
+   * @param range - Valor de range.
+   * @param granularity - Valor de granularity.
+   */
   private buildEvolution(
     created: RegistroSolicitudPanel[],
     resolved: RegistroSolicitudPanel[],

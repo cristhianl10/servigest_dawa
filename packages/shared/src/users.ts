@@ -2,10 +2,19 @@ import { z } from 'zod';
 import { ROLES } from './roles.ts';
 import { esquemaContrasena } from './auth.ts';
 
+/**
+ * Esquema de validación esquemaEstadoUsuario para datos de users.
+ */
 export const esquemaEstadoUsuario = z.enum(['ACTIVO', 'INACTIVO']);
 
+/**
+ * Esquema de validación esquemaRol para datos de users.
+ */
 export const esquemaRol = z.enum(ROLES);
 
+/**
+ * Esquema de validación esquemaCrearUsuario para datos de users.
+ */
 export const esquemaCrearUsuario = z
   .object({
     email: z.string().email('Correo electrónico no válido'),
@@ -24,8 +33,14 @@ export const esquemaCrearUsuario = z
     path: ['clientId'],
   });
 
+/**
+ * Define el tipo CrearUsuarioDto para users.
+ */
 export type CrearUsuarioDto = z.infer<typeof esquemaCrearUsuario>;
 
+/**
+ * Esquema de validación esquemaActualizarUsuario para datos de users.
+ */
 export const esquemaActualizarUsuario = z
   .object({
     fullName: z.string().min(3, 'Mínimo 3 caracteres').max(120, 'Máximo 120 caracteres').optional(),
@@ -38,8 +53,14 @@ export const esquemaActualizarUsuario = z
     message: 'Debe enviar al menos un campo para actualizar',
   });
 
+/**
+ * Define el tipo ActualizarUsuarioDto para users.
+ */
 export type ActualizarUsuarioDto = z.infer<typeof esquemaActualizarUsuario>;
 
+/**
+ * Esquema de validación esquemaFiltroListaUsuarios para datos de users.
+ */
 export const esquemaFiltroListaUsuarios = z.object({
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
@@ -48,8 +69,14 @@ export const esquemaFiltroListaUsuarios = z.object({
   search: z.string().trim().max(120).optional(),
 });
 
+/**
+ * Define el tipo FiltroListaUsuarios para users.
+ */
 export type FiltroListaUsuarios = z.infer<typeof esquemaFiltroListaUsuarios>;
 
+/**
+ * Esquema de validación esquemaActualizarPerfil para datos de users.
+ */
 export const esquemaActualizarPerfil = z
   .object({
     fullName: z.string().min(3, 'Mínimo 3 caracteres').max(120, 'Máximo 120 caracteres').optional(),
@@ -59,8 +86,14 @@ export const esquemaActualizarPerfil = z
     message: 'Debe enviar al menos un campo para actualizar',
   });
 
+/**
+ * Define el tipo ActualizarPerfilDto para users.
+ */
 export type ActualizarPerfilDto = z.infer<typeof esquemaActualizarPerfil>;
 
+/**
+ * Describe la estructura de rol usada en users.
+ */
 export interface RegistroRol {
   id: number;
   code: (typeof ROLES)[number];

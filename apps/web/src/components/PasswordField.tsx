@@ -1,11 +1,17 @@
 import { useId, useState, type InputHTMLAttributes } from 'react';
 import { Icono } from './Icon';
 
+/**
+ * Define el tipo PropiedadesCampoContrasena para PasswordField.
+ */
 type PropiedadesCampoContrasena = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & {
   label: string;
   hint?: string;
 };
 
+/**
+ * Realiza la operación contraseña en PasswordField.
+ */
 export function CampoContrasena({ label, hint, id, ...inputProps }: PropiedadesCampoContrasena) {
   const generatedId = useId();
   const inputId = id ?? generatedId;

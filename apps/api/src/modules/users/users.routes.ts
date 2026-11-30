@@ -5,6 +5,10 @@ import { ControladorUsuarios } from './users.controller.ts';
 import { RepositorioUsuariosPrisma } from './users.repository.ts';
 import { ServicioUsuarios } from './users.service.ts';
 
+/**
+ * Crea rutas usuarios en users.routes.
+ * @param usersService - Valor de usersService.
+ */
 export function crearRutasUsuarios(usersService?: ServicioUsuarios): Router {
   const router = Router();
   const service =
@@ -22,6 +26,10 @@ export function crearRutasUsuarios(usersService?: ServicioUsuarios): Router {
   return router;
 }
 
+/**
+ * Crea rutas roles en users.routes.
+ * @param usersService - Valor de usersService.
+ */
 export function crearRutasRoles(usersService?: ServicioUsuarios): Router {
   const router = Router();
   const service =
@@ -33,5 +41,11 @@ export function crearRutasRoles(usersService?: ServicioUsuarios): Router {
   return router;
 }
 
+/**
+ * Valor rutasUsuarios utilizado en users.routes.
+ */
 export const rutasUsuarios = crearRutasUsuarios();
+/**
+ * Valor rutasRoles utilizado en users.routes.
+ */
 export const rutasRoles = crearRutasRoles();

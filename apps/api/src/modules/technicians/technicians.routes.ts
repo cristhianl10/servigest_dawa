@@ -5,6 +5,10 @@ import { ControladorTecnicos } from './technicians.controller.ts';
 import { RepositorioTecnicosPrisma } from './technicians.repository.ts';
 import { ServicioTecnicos } from './technicians.service.ts';
 
+/**
+ * Crea rutas tecnicos en technicians.routes.
+ * @param techniciansService - Valor de techniciansService.
+ */
 export function crearRutasTecnicos(techniciansService?: ServicioTecnicos): Router {
   const router = Router();
   const service =
@@ -28,4 +32,7 @@ export function crearRutasTecnicos(techniciansService?: ServicioTecnicos): Route
   return router;
 }
 
+/**
+ * Valor rutasTecnicos utilizado en technicians.routes.
+ */
 export const rutasTecnicos = crearRutasTecnicos();

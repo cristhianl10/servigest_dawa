@@ -1,6 +1,9 @@
 import { type Prioridad, HORAS_SLA } from '@servigest/shared';
 import type { EstadoSolicitud } from '@servigest/shared';
 
+/**
+ * Describe la estructura de calendario sla usada en sla-engine.
+ */
 export interface ConfiguracionCalendarioSla {
   startHour: number; // 8
   startMinute: number; // 0
@@ -13,6 +16,9 @@ export interface ConfiguracionCalendarioSla {
   timeZoneOffsetMinutes: number; // -300 for America/Guayaquil (UTC-5)
 }
 
+/**
+ * Constante CONFIGURACION_SLA_PREDETERMINADA de configuración de sla-engine.
+ */
 export const CONFIGURACION_SLA_PREDETERMINADA: ConfiguracionCalendarioSla = {
   startHour: 8,
   startMinute: 0,
@@ -25,6 +31,9 @@ export const CONFIGURACION_SLA_PREDETERMINADA: ConfiguracionCalendarioSla = {
   timeZoneOffsetMinutes: -300, // UTC-5
 };
 
+/**
+ * Representa sla del módulo sla-engine.
+ */
 export class MotorSla {
   private readonly config: ConfiguracionCalendarioSla;
   private readonly holidays: Set<string>;
@@ -37,6 +46,10 @@ export class MotorSla {
     this.holidays = holidays;
   }
 
+  /**
+   * Convierte una fecha en sus componentes de hora local configurada.
+   * @param date - Valor de date.
+   */
   private aComponentesLocales(date: Date) {
     const utcMs = date.getTime();
     const localMs = utcMs + this.config.timeZoneOffsetMinutes * 60 * 1000;
@@ -67,6 +80,16 @@ export class MotorSla {
     };
   }
 
+  /**
+   * Reconstruye una fecha UTC a partir de componentes de hora local.
+   * @param year - Valor de year.
+   * @param month - Valor de month.
+   * @param day - Valor de day.
+   * @param hour - Valor de hour.
+   * @param minute - Valor de minute.
+   * @param second - Valor de second.
+   * @param ms - Valor de ms.
+   */
   private desdeComponentesLocales(
     year: number,
     month: number,
@@ -80,6 +103,10 @@ export class MotorSla {
     return new Date(localUtcMs - this.config.timeZoneOffsetMinutes * 60 * 1000);
   }
 
+  /**
+   * Indica si la fecha es laborable: excluye fines de semana y feriados.
+   * @param date - Valor de date.
+   */
   public esDiaLaborable(date: Date): boolean {
     const local = this.aComponentesLocales(date);
     if (local.dayOfWeek === 0 || local.dayOfWeek === 6) return false;
@@ -209,6 +236,11 @@ export class MotorSla {
     return cursor;
   }
 
+  /**
+   * Cuenta los minutos laborables comprendidos entre dos instantes.
+   * @param start - Valor de start.
+   * @param end - Valor de end.
+   */
   public calcularMinutosLaborablesEntre(start: Date, end: Date): number {
     if (end <= start) return 0;
     let cursor = this.siguienteMomentoLaborable(start);
@@ -239,6 +271,12 @@ export class MotorSla {
     return Math.round(totalMinutes);
   }
 
+  /**
+   * Indica si una solicitud superó su SLA teniendo en cuenta su estado.
+   * @param dueAt - Valor de dueAt.
+   * @param status - Valor de status.
+   * @param now - Valor de now.
+   */
   public estaVencida(dueAt: Date, status: EstadoSolicitud, now: Date = new Date()): boolean {
     if (['RESUELTA', 'CERRADA', 'CANCELADA'].includes(status)) {
       return false;

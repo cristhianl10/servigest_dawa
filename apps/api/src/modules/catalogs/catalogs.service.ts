@@ -9,6 +9,9 @@ import type {
 } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
+/**
+ * Describe la estructura de especialidad usada en catalogs.service.
+ */
 export interface RegistroEspecialidad {
   id: number;
   code: string;
@@ -17,6 +20,9 @@ export interface RegistroEspecialidad {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de categoria servicio usada en catalogs.service.
+ */
 export interface RegistroCategoriaServicio {
   id: number;
   code: string;
@@ -27,6 +33,9 @@ export interface RegistroCategoriaServicio {
   status: 'ACTIVA' | 'INACTIVA';
 }
 
+/**
+ * Describe la estructura de estado solicitud usada en catalogs.service.
+ */
 export interface RegistroEstadoSolicitud {
   id: number;
   code: string;
@@ -35,6 +44,9 @@ export interface RegistroEstadoSolicitud {
   sortOrder: number;
 }
 
+/**
+ * Describe la estructura de parametro sistema usada en catalogs.service.
+ */
 export interface RegistroParametroSistema {
   key: string;
   value: unknown;
@@ -43,51 +55,142 @@ export interface RegistroParametroSistema {
   updatedAt: Date;
 }
 
+/**
+ * Describe la estructura de feriado usada en catalogs.service.
+ */
 export interface RegistroFeriado {
   date: string;
   name: string;
 }
 
+/**
+ * Describe la estructura de repositorio catalogos usada en catalogs.service.
+ */
 export interface IRepositorioCatalogos {
+  /**
+   * Lista especialidades en catalogs.service.
+   */
   listarEspecialidades(): Promise<RegistroEspecialidad[]>;
+  /**
+   * Busca especialidad por id en catalogs.service.
+   * @param id - Valor de id.
+   */
   buscarEspecialidadPorId(id: number): Promise<RegistroEspecialidad | null>;
+  /**
+   * Busca especialidad por codigo en catalogs.service.
+   * @param code - Valor de code.
+   */
   buscarEspecialidadPorCodigo(code: string): Promise<RegistroEspecialidad | null>;
+  /**
+   * Busca especialidad por nombre en catalogs.service.
+   * @param name - Valor de name.
+   */
   buscarEspecialidadPorNombre(name: string): Promise<RegistroEspecialidad | null>;
+  /**
+   * Crea especialidad en catalogs.service.
+   * @param input - Valor de input.
+   */
   crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad>;
+  /**
+   * Actualiza especialidad en catalogs.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   actualizarEspecialidad(id: number, input: ActualizarEspecialidadDto): Promise<RegistroEspecialidad>;
 
+  /**
+   * Lista categorias en catalogs.service.
+   */
   listarCategorias(): Promise<RegistroCategoriaServicio[]>;
+  /**
+   * Busca categoria por id en catalogs.service.
+   * @param id - Valor de id.
+   */
   buscarCategoriaPorId(id: number): Promise<RegistroCategoriaServicio | null>;
+  /**
+   * Busca categoria por codigo en catalogs.service.
+   * @param code - Valor de code.
+   */
   buscarCategoriaPorCodigo(code: string): Promise<RegistroCategoriaServicio | null>;
+  /**
+   * Crea categoria en catalogs.service.
+   * @param input - Valor de input.
+   */
   crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio>;
+  /**
+   * Actualiza categoria en catalogs.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   actualizarCategoria(
     id: number,
     input: ActualizarCategoriaServicioDto
   ): Promise<RegistroCategoriaServicio>;
 
+  /**
+   * Lista estados en catalogs.service.
+   */
   listarEstados(): Promise<RegistroEstadoSolicitud[]>;
 
+  /**
+   * Lista parametros en catalogs.service.
+   */
   listarParametros(): Promise<RegistroParametroSistema[]>;
+  /**
+   * Busca parametro por clave en catalogs.service.
+   * @param key - Valor de key.
+   */
   buscarParametroPorClave(key: string): Promise<RegistroParametroSistema | null>;
+  /**
+   * Actualiza parametro en catalogs.service.
+   * @param key - Valor de key.
+   * @param input - Valor de input.
+   * @param updatedBy - Valor de updatedBy.
+   */
   actualizarParametro(
     key: string,
     input: ActualizarParametroDto,
     updatedBy: string
   ): Promise<RegistroParametroSistema>;
 
+  /**
+   * Lista feriados en catalogs.service.
+   */
   listarFeriados(): Promise<RegistroFeriado[]>;
+  /**
+   * Busca feriado en catalogs.service.
+   * @param date - Valor de date.
+   */
   buscarFeriado(date: string): Promise<RegistroFeriado | null>;
+  /**
+   * Crea feriado en catalogs.service.
+   * @param input - Valor de input.
+   */
   crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado>;
+  /**
+   * Elimina feriado en catalogs.service.
+   * @param date - Valor de date.
+   */
   eliminarFeriado(date: string): Promise<void>;
 }
 
+/**
+ * Representa catalogos del módulo catalogs.service.
+ */
 export class ServicioCatalogos {
   constructor(private readonly repository: IRepositorioCatalogos) {}
 
+  /**
+   * Lista especialidades en catalogs.service.
+   */
   public listarEspecialidades(): Promise<RegistroEspecialidad[]> {
     return this.repository.listarEspecialidades();
   }
 
+  /**
+   * Crea especialidad en catalogs.service.
+   * @param input - Valor de input.
+   */
   public async crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad> {
     const code = input.code.trim().toUpperCase();
     if (await this.repository.buscarEspecialidadPorCodigo(code)) {
@@ -99,6 +202,11 @@ export class ServicioCatalogos {
     return this.repository.crearEspecialidad({ ...input, code, name: input.name.trim() });
   }
 
+  /**
+   * Actualiza especialidad en catalogs.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarEspecialidad(
     id: number,
     input: ActualizarEspecialidadDto
@@ -128,6 +236,10 @@ export class ServicioCatalogos {
     });
   }
 
+  /**
+   * Desactiva especialidad en catalogs.service.
+   * @param id - Valor de id.
+   */
   public async desactivarEspecialidad(id: number): Promise<void> {
     const current = await this.repository.buscarEspecialidadPorId(id);
     if (!current) {
@@ -137,10 +249,17 @@ export class ServicioCatalogos {
     await this.repository.actualizarEspecialidad(id, { status: 'INACTIVA' });
   }
 
+  /**
+   * Lista categorias en catalogs.service.
+   */
   public listarCategorias(): Promise<RegistroCategoriaServicio[]> {
     return this.repository.listarCategorias();
   }
 
+  /**
+   * Crea categoria en catalogs.service.
+   * @param input - Valor de input.
+   */
   public async crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio> {
     const code = input.code.trim().toUpperCase();
     if (await this.repository.buscarCategoriaPorCodigo(code)) {
@@ -150,6 +269,11 @@ export class ServicioCatalogos {
     return this.repository.crearCategoria({ ...input, code, name: input.name.trim() });
   }
 
+  /**
+   * Actualiza categoria en catalogs.service.
+   * @param id - Valor de id.
+   * @param input - Valor de input.
+   */
   public async actualizarCategoria(
     id: number,
     input: ActualizarCategoriaServicioDto
@@ -178,6 +302,10 @@ export class ServicioCatalogos {
     });
   }
 
+  /**
+   * Desactiva categoria en catalogs.service.
+   * @param id - Valor de id.
+   */
   public async desactivarCategoria(id: number): Promise<void> {
     const current = await this.repository.buscarCategoriaPorId(id);
     if (!current) {
@@ -187,14 +315,26 @@ export class ServicioCatalogos {
     await this.repository.actualizarCategoria(id, { status: 'INACTIVA' });
   }
 
+  /**
+   * Lista estados en catalogs.service.
+   */
   public listarEstados(): Promise<RegistroEstadoSolicitud[]> {
     return this.repository.listarEstados();
   }
 
+  /**
+   * Lista parametros en catalogs.service.
+   */
   public listarParametros(): Promise<RegistroParametroSistema[]> {
     return this.repository.listarParametros();
   }
 
+  /**
+   * Actualiza parametro en catalogs.service.
+   * @param key - Valor de key.
+   * @param input - Valor de input.
+   * @param updatedBy - Valor de updatedBy.
+   */
   public async actualizarParametro(
     key: string,
     input: ActualizarParametroDto,
@@ -207,10 +347,17 @@ export class ServicioCatalogos {
     return this.repository.actualizarParametro(key, input, updatedBy);
   }
 
+  /**
+   * Lista feriados en catalogs.service.
+   */
   public listarFeriados(): Promise<RegistroFeriado[]> {
     return this.repository.listarFeriados();
   }
 
+  /**
+   * Crea feriado en catalogs.service.
+   * @param input - Valor de input.
+   */
   public async crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado> {
     const existing = await this.repository.buscarFeriado(input.date);
     if (existing) {
@@ -219,6 +366,10 @@ export class ServicioCatalogos {
     return this.repository.crearFeriado({ ...input, name: input.name.trim() });
   }
 
+  /**
+   * Elimina feriado en catalogs.service.
+   * @param date - Valor de date.
+   */
   public async eliminarFeriado(date: string): Promise<void> {
     const existing = await this.repository.buscarFeriado(date);
     if (!existing) {
@@ -227,6 +378,10 @@ export class ServicioCatalogos {
     await this.repository.eliminarFeriado(date);
   }
 
+  /**
+   * Valida especialidad en catalogs.service.
+   * @param id - Valor de id.
+   */
   private async validarEspecialidad(id: number): Promise<void> {
     const specialty = await this.repository.buscarEspecialidadPorId(id);
     if (!specialty) {

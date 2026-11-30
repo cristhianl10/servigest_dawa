@@ -3,6 +3,10 @@ import type { ContextoActor } from '../../domain/state-machine/transitions.ts';
 import type { RegistroAdjunto } from './attachments.repository.ts';
 import { ServicioAdjuntos } from './attachments.service.ts';
 
+/**
+ * Realiza la operación salida en attachments.controller.
+ * @param attachment - Valor de attachment.
+ */
 function aSalida(attachment: RegistroAdjunto) {
   return {
     id: attachment.id,
@@ -15,11 +19,18 @@ function aSalida(attachment: RegistroAdjunto) {
   };
 }
 
+/**
+ * Realiza la operación contenido en attachments.controller.
+ * @param fileName - Valor de fileName.
+ */
 function disposicionContenido(fileName: string): string {
   const fallback = fileName.replace(/[^\x20-\x7e]/g, '_').replace(/["\\]/g, '_');
   return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
 }
 
+/**
+ * Representa adjuntos del módulo attachments.controller.
+ */
 export class ControladorAdjuntos {
   constructor(private readonly service: ServicioAdjuntos) {}
 

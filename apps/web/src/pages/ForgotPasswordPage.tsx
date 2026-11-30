@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
 import { mensajeError } from '../lib/utils';
 
+/**
+ * Realiza la operación olvidar contraseña en ForgotPasswordPage.
+ */
 export function PaginaOlvidarContrasena() {
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);

@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+/**
+ * Constante TIPOS_MIME_ADJUNTO_PERMITIDOS de configuración de attachments.
+ */
 export const TIPOS_MIME_ADJUNTO_PERMITIDOS = [
   'application/pdf',
   'image/png',
@@ -7,10 +10,19 @@ export const TIPOS_MIME_ADJUNTO_PERMITIDOS = [
   'image/webp',
 ] as const;
 
+/**
+ * Define el tipo TipoMimeAdjuntoPermitido para attachments.
+ */
 export type TipoMimeAdjuntoPermitido = (typeof TIPOS_MIME_ADJUNTO_PERMITIDOS)[number];
 
+/**
+ * Constante TAMANO_MAXIMO_ADJUNTO_BYTES de configuración de attachments.
+ */
 export const TAMANO_MAXIMO_ADJUNTO_BYTES = 10 * 1024 * 1024;
 
+/**
+ * Esquema de validación esquemaAdjunto para datos de attachments.
+ */
 export const esquemaAdjunto = z.object({
   id: z.string(),
   requestId: z.string(),
@@ -21,4 +33,7 @@ export const esquemaAdjunto = z.object({
   createdAt: z.string(),
 });
 
+/**
+ * Define el tipo Adjunto para attachments.
+ */
 export type Adjunto = z.infer<typeof esquemaAdjunto>;

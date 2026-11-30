@@ -9,11 +9,23 @@ import { RepositorioAdjuntosPrisma } from './attachments.repository.ts';
 import { ServicioAdjuntos, type IServicioAccesoSolicitudes } from './attachments.service.ts';
 import { AlmacenamientoAdjuntosLocal } from './attachments.storage.ts';
 
+/**
+ * Valor subir utilizado en attachments.routes.
+ */
+/**
+ * Valor subir utilizado en attachments.routes.
+ */
 const subir = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: TAMANO_MAXIMO_ADJUNTO_BYTES, files: 1 },
 });
 
+/**
+ * Procesa subida en attachments.routes.
+ * @param req - Valor de req.
+ * @param res - Valor de res.
+ * @param next - Valor de next.
+ */
 function procesarSubida(req: Request, res: Response, next: NextFunction): void {
   subir.single('file')(req, res, (err: unknown) => {
     if (err instanceof multer.MulterError) {
@@ -28,6 +40,11 @@ function procesarSubida(req: Request, res: Response, next: NextFunction): void {
   });
 }
 
+/**
+ * Crea rutas adjuntos en attachments.routes.
+ * @param requests - Valor de requests.
+ * @param service - Valor de service.
+ */
 export function crearRutasAdjuntos(
   requests: IServicioAccesoSolicitudes,
   service?: ServicioAdjuntos
