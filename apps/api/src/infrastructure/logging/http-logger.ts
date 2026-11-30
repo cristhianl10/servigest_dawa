@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/infrastructure/logging/http-logger.ts
+ * agrupa adaptadores de infraestructura (Prisma, correo, logging, SSE).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { NextFunction, Request, Response } from 'express';
 import { registrador } from './logger.ts';
 

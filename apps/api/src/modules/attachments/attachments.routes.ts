@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/attachments/attachments.routes.ts
+ * implementa el módulo attachments (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { NextFunction, Request, Response, Router } from 'express';
 import multer from 'multer';
 import { TAMANO_MAXIMO_ADJUNTO_BYTES } from '@servigest/shared';
@@ -28,6 +35,7 @@ const subir = multer({
  */
 function procesarSubida(req: Request, res: Response, next: NextFunction): void {
   subir.single('file')(req, res, (err: unknown) => {
+    // Condición: err instanceof multer.MulterError.
     if (err instanceof multer.MulterError) {
       const message =
         err.code === 'LIMIT_FILE_SIZE'
@@ -35,6 +43,7 @@ function procesarSubida(req: Request, res: Response, next: NextFunction): void {
           : 'No fue posible procesar el archivo adjunto.';
       return next(new ErrorDominio('ADJUNTO_INVALIDO', 422, message));
     }
+    // Condición: err.
     if (err) return next(err);
     next();
   });

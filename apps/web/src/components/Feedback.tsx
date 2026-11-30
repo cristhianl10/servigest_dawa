@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/components/Feedback.tsx
+ * define un componente reutilizable de interfaz.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { ReactNode } from 'react';
 import { ErrorApi } from '../lib/api';
 import { Icono, type NombreIcono } from './Icon';

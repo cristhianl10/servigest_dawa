@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/domain/state-machine/transitions.ts
+ * contiene reglas de dominio puras, sin dependencias de infraestructura.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { EstadoSolicitud } from '@servigest/shared';
 import type { Rol } from '@servigest/shared';
 import type { AccionTransicion } from '@servigest/shared';
@@ -126,12 +133,14 @@ export function validarTransicion(
 
   // 2. Regla de transición
   const rule = TRANSICIONES[input.action];
+  // Condición: !rule.
   if (!rule) {
     throw new ErrorDominio('TRANSICION_INVALIDA', 409, `La acción '${input.action}' no es reconocida.`);
   }
 
   // 3. Estado origen permitido
   if (!rule.from.includes(request.status)) {
+    // Condición: request.status === 'CERRADA' && input.action !== 'reapertura'.
     if (request.status === 'CERRADA' && input.action !== 'reapertura') {
       throw new ErrorDominio('SOLICITUD_CERRADA', 409, 'Una solicitud cerrada no puede modificarse sin reapertura autorizada.');
     }
@@ -154,7 +163,9 @@ export function validarTransicion(
 
   // 6. Restricción de técnico (RN-02)
   if (rule.requiresAssignment) {
+    // Condición: !actor.technicianId || request.assignedTechnicianId !== actor.technicianId.
     if (!actor.technicianId || request.assignedTechnicianId !== actor.technicianId) {
+      // Condición: actor.role === 'TECNICO'.
       if (actor.role === 'TECNICO') {
         throw new ErrorDominio('SIN_ASIGNACION', 403, 'Solo el técnico asignado a la solicitud puede realizar esta acción.');
       }
@@ -163,8 +174,10 @@ export function validarTransicion(
 
   // 7. Validación de campos obligatorios y longitudes mínimas
   if (rule.requiredFields) {
+    // Bucle: for (const field of rule.requiredFields) { .
     for (const field of rule.requiredFields) {
       const val = (input as Record<string, unknown>)[field];
+      // Condición: typeof val !== 'string' || val.trim().length === 0.
       if (typeof val !== 'string' || val.trim().length === 0) {
         throw new ErrorDominio(
           field === 'resolution' ? 'RESOLUCION_REQUERIDA' : 'MOTIVO_REQUERIDO',
@@ -173,6 +186,7 @@ export function validarTransicion(
         );
       }
       const min = rule.minLength?.[field] ?? 0;
+      // Condición: val.trim().length < min.
       if (val.trim().length < min) {
         throw new ErrorDominio(
           'VALIDACION_FALLIDA',
@@ -185,6 +199,7 @@ export function validarTransicion(
 
   // 8. Validación de cierre (RN-01: No cerrar solicitudes sin resolución documentada previa)
   if (rule.to === 'CERRADA') {
+    // Condición: !request.resolution || request.resolution.trim().length < 30.
     if (!request.resolution || request.resolution.trim().length < 30) {
       throw new ErrorDominio('RESOLUCION_REQUERIDA', 422, 'No se puede cerrar una solicitud sin resolución documentada (mínimo 30 caracteres).');
     }

@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/components/Ui.tsx
+ * define un componente reutilizable de interfaz.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
 import { Icono } from './Icon';
@@ -126,12 +133,14 @@ export function Modal({
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
+    // Condición: !open.
     if (!open) return undefined;
 
     const previouslyFocused = document.activeElement as HTMLElement | null;
     closeButtonRef.current?.focus();
 
     const getFocusableElements = () => {
+      // Condición: !modalRef.current.
       if (!modalRef.current) return [];
       return Array.from(
         modalRef.current.querySelectorAll<HTMLElement>(
@@ -141,14 +150,17 @@ export function Modal({
     };
 
     const handleKeyDown = (event: KeyboardEvent) => {
+      // Condición: event.key === 'Escape'.
       if (event.key === 'Escape') {
         event.preventDefault();
         onClose();
         return;
       }
 
+      // Condición: event.key !== 'Tab'.
       if (event.key !== 'Tab') return;
       const focusable = getFocusableElements();
+      // Condición: focusable.length === 0.
       if (focusable.length === 0) {
         event.preventDefault();
         modalRef.current?.focus();
@@ -157,6 +169,7 @@ export function Modal({
 
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
+      // Condición: event.shiftKey && document.activeElement === first.
       if (event.shiftKey && document.activeElement === first) {
         event.preventDefault();
         last.focus();
@@ -173,6 +186,7 @@ export function Modal({
     };
   }, [open, onClose]);
 
+  // Condición: !open.
   if (!open) return null;
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -210,6 +224,7 @@ export function Paginacion({
   totalPages: number;
   onChange: (page: number) => void;
 }) {
+  // Condición: totalPages <= 1.
   if (totalPages <= 1) return null;
   return (
     <nav className="pagination" aria-label="Paginación">

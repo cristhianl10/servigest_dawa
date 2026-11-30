@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/technicians/technicians.repository.ts
+ * implementa el módulo technicians (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Prisma, PrismaClient } from '@prisma/client';
 import type {
   FiltroListaTecnicos,
@@ -188,6 +195,7 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
       where: { id: userId },
       include: { role: { select: { code: true } } },
     });
+    // Condición: !user.
     if (!user) return null;
     return {
       id: user.id,
@@ -274,6 +282,7 @@ export class RepositorioTecnicosPrisma implements IRepositorioTecnicos {
     });
 
     const row = await this.buscarPorId(id);
+    // Condición: !row.
     if (!row) {
       throw new Error('TECNICO_NO_ENCONTRADO');
     }
@@ -340,16 +349,20 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
       activeLoads?: Record<string, number>;
     } = {}
   ) {
+    // Bucle: for (const user of initial.users ?? []) this.users.set(user.id, { ...user });.
     for (const user of initial.users ?? []) this.users.set(user.id, { ...user });
+    // Bucle: for (const specialty of initial.specialties ?? []) { .
     for (const specialty of initial.specialties ?? []) {
       this.specialties.set(specialty.id, { code: specialty.code, name: specialty.name });
     }
+    // Bucle: for (const technician of initial.technicians ?? []) { .
     for (const technician of initial.technicians ?? []) {
       this.technicians.set(technician.id, {
         ...technician,
         specialties: technician.specialties.map((item) => ({ ...item })),
       });
     }
+    // Bucle: for (const [id, count] of Object.entries(initial.activeLoads ?? {})) { .
     for (const [id, count] of Object.entries(initial.activeLoads ?? {})) {
       this.activeLoads.set(id, count);
     }
@@ -378,6 +391,7 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
           technician.specialties.some((item) => item.specialtyId === filter.specialtyId)
       )
       .filter((technician) => {
+        // Condición: !search.
         if (!search) return true;
         const user = this.users.get(technician.userId);
         return (
@@ -408,7 +422,9 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
    * @param userId - Valor de userId.
    */
   public async buscarPorUsuarioId(userId: string): Promise<RegistroTecnico | null> {
+    // Bucle: for (const technician of this.technicians.values()) { .
     for (const technician of this.technicians.values()) {
+      // Condición: technician.userId === userId.
       if (technician.userId === userId) return this.aRegistro(technician);
     }
     return null;
@@ -419,7 +435,9 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
    * @param code - Valor de code.
    */
   public async buscarPorCodigoEmpleado(code: string): Promise<RegistroTecnico | null> {
+    // Bucle: for (const technician of this.technicians.values()) { .
     for (const technician of this.technicians.values()) {
+      // Condición: technician.employeeCode.toLowerCase() === code.toLowerCase().
       if (technician.employeeCode.toLowerCase() === code.toLowerCase()) {
         return this.aRegistro(technician);
       }
@@ -476,9 +494,13 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
    */
   public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
     const technician = this.technicians.get(id);
+    // Condición: !technician.
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
+    // Condición: input.employeeCode !== undefined.
     if (input.employeeCode !== undefined) technician.employeeCode = input.employeeCode;
+    // Condición: input.availability !== undefined.
     if (input.availability !== undefined) technician.availability = input.availability;
+    // Condición: input.maxConcurrentLoad !== undefined.
     if (input.maxConcurrentLoad !== undefined) {
       technician.maxConcurrentLoad = input.maxConcurrentLoad;
     }
@@ -496,6 +518,7 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
     specialties: EspecialidadTecnicoDto[]
   ): Promise<RegistroTecnico> {
     const technician = this.technicians.get(id);
+    // Condición: !technician.
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
     technician.specialties = specialties.map((item) => ({
       specialtyId: item.specialtyId,
@@ -521,9 +544,11 @@ export class RepositorioTecnicosMemoria implements IRepositorioTecnicos {
    */
   public async desactivar(id: string): Promise<void> {
     const technician = this.technicians.get(id);
+    // Condición: !technician.
     if (!technician) throw new Error('TECNICO_NO_ENCONTRADO');
     technician.availability = 'NO_DISPONIBLE';
     const user = this.users.get(technician.userId);
+    // Condición: user.
     if (user) user.status = 'INACTIVO';
   }
 

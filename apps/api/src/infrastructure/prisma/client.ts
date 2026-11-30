@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/infrastructure/prisma/client.ts
+ * agrupa adaptadores de infraestructura (Prisma, correo, logging, SSE).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { PrismaClient } from '@prisma/client';
 
 declare global {
@@ -20,6 +27,7 @@ export const prisma =
     log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
   });
 
+// Condición: process.env.NODE_ENV !== 'production'.
 if (process.env.NODE_ENV !== 'production') {
   global.__servigestPrisma = prisma;
 }

@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/clients/clients.service.ts
+ * implementa el módulo clients (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type {
   FiltroListaClientes,
   CrearEquipoDto,
@@ -184,6 +191,7 @@ export class ServicioClientes {
    */
   public async obtenerCliente(id: string): Promise<RegistroCliente> {
     const client = await this.repository.buscarClientePorId(id);
+    // Condición: !client.
     if (!client) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Cliente no encontrado.');
     }
@@ -196,6 +204,7 @@ export class ServicioClientes {
    */
   public async crearCliente(input: CrearClienteDto): Promise<RegistroCliente> {
     const existing = await this.repository.buscarClientePorRuc(input.ruc);
+    // Condición: existing.
     if (existing) {
       throw new ErrorDominio('CLIENTE_DUPLICADO', 409, 'El RUC ya se encuentra registrado.');
     }
@@ -214,8 +223,10 @@ export class ServicioClientes {
   public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
     await this.obtenerCliente(id);
 
+    // Condición: input.ruc.
     if (input.ruc) {
       const existing = await this.repository.buscarClientePorRuc(input.ruc);
+      // Condición: existing && existing.id !== id.
       if (existing && existing.id !== id) {
         throw new ErrorDominio('CLIENTE_DUPLICADO', 409, 'El RUC ya se encuentra registrado.');
       }
@@ -234,8 +245,10 @@ export class ServicioClientes {
    */
   public async desactivarCliente(id: string): Promise<void> {
     const client = await this.obtenerCliente(id);
+    // Condición: client.status === 'INACTIVO'.
     if (client.status === 'INACTIVO') return;
 
+    // Condición: await this.repository.tieneSolicitudesActivasCliente(id).
     if (await this.repository.tieneSolicitudesActivasCliente(id)) {
       throw new ErrorDominio(
         'ENTIDAD_EN_USO',
@@ -266,6 +279,7 @@ export class ServicioClientes {
     await this.obtenerCliente(clientId);
 
     const duplicated = await this.repository.buscarSedePorNombre(clientId, input.name.trim());
+    // Condición: duplicated.
     if (duplicated) {
       throw new ErrorDominio(
         'ENTIDAD_EN_USO',
@@ -284,12 +298,15 @@ export class ServicioClientes {
    */
   public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
     const site = await this.repository.buscarSedePorId(id);
+    // Condición: !site.
     if (!site) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
     }
 
+    // Condición: input.name.
     if (input.name) {
       const duplicated = await this.repository.buscarSedePorNombre(site.clientId, input.name.trim());
+      // Condición: duplicated && duplicated.id !== id.
       if (duplicated && duplicated.id !== id) {
         throw new ErrorDominio(
           'ENTIDAD_EN_USO',
@@ -311,11 +328,14 @@ export class ServicioClientes {
    */
   public async desactivarSede(id: string): Promise<void> {
     const site = await this.repository.buscarSedePorId(id);
+    // Condición: !site.
     if (!site) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
     }
+    // Condición: site.status === 'INACTIVA'.
     if (site.status === 'INACTIVA') return;
 
+    // Condición: await this.repository.tieneSolicitudesActivasSede(id).
     if (await this.repository.tieneSolicitudesActivasSede(id)) {
       throw new ErrorDominio(
         'ENTIDAD_EN_USO',
@@ -345,6 +365,7 @@ export class ServicioClientes {
     await this.obtenerSede(siteId);
 
     const duplicated = await this.repository.buscarEquipoPorCodigo(siteId, input.code.trim());
+    // Condición: duplicated.
     if (duplicated) {
       throw new ErrorDominio(
         'ENTIDAD_EN_USO',
@@ -367,12 +388,15 @@ export class ServicioClientes {
    */
   public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
     const asset = await this.repository.buscarEquipoPorId(id);
+    // Condición: !asset.
     if (!asset) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Equipo no encontrado.');
     }
 
+    // Condición: input.code.
     if (input.code) {
       const duplicated = await this.repository.buscarEquipoPorCodigo(asset.siteId, input.code.trim());
+      // Condición: duplicated && duplicated.id !== id.
       if (duplicated && duplicated.id !== id) {
         throw new ErrorDominio(
           'ENTIDAD_EN_USO',
@@ -395,6 +419,7 @@ export class ServicioClientes {
    */
   public async obtenerSede(id: string): Promise<RegistroSedeCliente> {
     const site = await this.repository.buscarSedePorId(id);
+    // Condición: !site.
     if (!site) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Sede no encontrada.');
     }

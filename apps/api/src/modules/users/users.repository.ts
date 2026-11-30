@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/users/users.repository.ts
+ * implementa el módulo users (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type { Rol, FiltroListaUsuarios } from '@servigest/shared';
 import type {
@@ -193,6 +200,7 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
   private users = new Map<string, RegistroUsuario>();
 
   constructor(initialUsers: RegistroUsuario[] = []) {
+    // Bucle: for (const user of initialUsers) { .
     for (const user of initialUsers) {
       this.users.set(user.id, { ...user });
     }
@@ -236,7 +244,9 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
    * @param email - Valor de email.
    */
   public async buscarPorCorreo(email: string): Promise<RegistroUsuario | null> {
+    // Bucle: for (const user of this.users.values()) { .
     for (const user of this.users.values()) {
+      // Condición: user.email.toLowerCase() === email.toLowerCase().
       if (user.email.toLowerCase() === email.toLowerCase()) return { ...user };
     }
     return null;
@@ -274,14 +284,22 @@ export class RepositorioUsuariosMemoria implements IRepositorioUsuarios {
    */
   public async actualizar(id: string, input: EntradaActualizarUsuario): Promise<RegistroUsuario> {
     const user = this.users.get(id);
+    // Condición: !user.
     if (!user) throw new Error('USUARIO_NO_ENCONTRADO');
 
+    // Condición: input.fullName !== undefined.
     if (input.fullName !== undefined) user.fullName = input.fullName;
+    // Condición: input.phone !== undefined.
     if (input.phone !== undefined) user.phone = input.phone;
+    // Condición: input.role !== undefined.
     if (input.role !== undefined) user.role = input.role;
+    // Condición: input.clientId !== undefined.
     if (input.clientId !== undefined) user.clientId = input.clientId;
+    // Condición: input.status !== undefined.
     if (input.status !== undefined) user.status = input.status;
+    // Condición: input.passwordHash !== undefined.
     if (input.passwordHash !== undefined) user.passwordHash = input.passwordHash;
+    // Condición: input.mustChangePassword !== undefined.
     if (input.mustChangePassword !== undefined) {
       user.mustChangePassword = input.mustChangePassword;
     }

@@ -1,6 +1,10 @@
 /**
- * Constante ESTADOS_SOLICITUD de configuración de statuses.
+ * packages/shared/src/statuses.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
  */
+
 export const ESTADOS_SOLICITUD = [
   'REGISTRADA',
   'APROBADA',

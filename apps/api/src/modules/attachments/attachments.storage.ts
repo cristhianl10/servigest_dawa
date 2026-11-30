@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/attachments/attachments.storage.ts
+ * implementa el módulo attachments (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { mkdir, readFile, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
@@ -57,9 +64,11 @@ export class AlmacenamientoAdjuntosLocal implements IAlmacenamientoAdjuntos {
    * @param storageKey - Valor de storageKey.
    */
   public async eliminar(storageKey: string): Promise<void> {
+    // Bloque con manejo controlado de errores.
     try {
       await unlink(this.resolve(storageKey));
     } catch (err) {
+      // Condición: (err as NodeJS.ErrnoException).code !== 'ENOENT'.
       if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err;
     }
   }
@@ -70,6 +79,7 @@ export class AlmacenamientoAdjuntosLocal implements IAlmacenamientoAdjuntos {
    */
   private resolve(storageKey: string): string {
     const target = path.resolve(this.root, storageKey);
+    // Condición: target !== this.root && !target.startsWith(`${this.root}${path.sep}`).
     if (target !== this.root && !target.startsWith(`${this.root}${path.sep}`)) {
       throw new Error('Ruta de almacenamiento inválida.');
     }
@@ -98,6 +108,7 @@ export class AlmacenamientoAdjuntosMemoria implements IAlmacenamientoAdjuntos {
    */
   public async read(storageKey: string): Promise<Buffer> {
     const content = this.files.get(storageKey);
+    // Condición: !content.
     if (!content) throw new Error(`Archivo no encontrado: ${storageKey}`);
     return content;
   }

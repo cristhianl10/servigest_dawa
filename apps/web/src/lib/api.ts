@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/lib/api.ts
+ * agrupa código del proyecto ServiGest.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { RespuestaLista } from './types';
 
 /**
@@ -77,8 +84,10 @@ interface OpcionesSolicitud {
  * @param response - Valor de response.
  */
 async function procesarRespuesta(response: Response): Promise<unknown> {
+  // Condición: response.status === 204.
   if (response.status === 204) return null;
   const contentType = response.headers.get('content-type') ?? '';
+  // Condición: contentType.includes('application/json').
   if (contentType.includes('application/json')) {
     return response.json();
   }
@@ -89,15 +98,18 @@ async function procesarRespuesta(response: Response): Promise<unknown> {
  * Renueva token acceso en api.
  */
 export async function refrescarTokenAcceso(): Promise<string | null> {
+  // Condición: refreshPromise.
   if (refreshPromise) return refreshPromise;
 
   refreshPromise = (async () => {
+    // Bloque con manejo controlado de errores.
     try {
       const response = await fetch(`${API_URL}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
         headers: { Accept: 'application/json' },
       });
+      // Condición: !response.ok.
       if (!response.ok) {
         accessToken = null;
         return null;
@@ -136,11 +148,13 @@ export async function solicitarApi<T>(path: string, options: OpcionesSolicitud =
     ...headers,
   };
 
+  // Condición: auth && accessToken.
   if (auth && accessToken) {
     finalHeaders.Authorization = `Bearer ${accessToken}`;
   }
 
   let payload: BodyInit | undefined;
+  // Condición: formData.
   if (formData) {
     payload = formData;
   } else if (body !== undefined) {
@@ -156,8 +170,10 @@ export async function solicitarApi<T>(path: string, options: OpcionesSolicitud =
   });
 
   const retryableAuthPath = !['/auth/login', '/auth/refresh', '/auth/logout'].includes(path);
+  // Condición: response.status === 401 && auth && retry && retryableAuthPath.
   if (response.status === 401 && auth && retry && retryableAuthPath) {
     const renewed = await refrescarTokenAcceso();
+    // Condición: renewed.
     if (renewed) {
       return solicitarApi<T>(path, { ...options, retry: false });
     }
@@ -165,6 +181,7 @@ export async function solicitarApi<T>(path: string, options: OpcionesSolicitud =
 
   const data = await procesarRespuesta(response);
 
+  // Condición: !response.ok.
   if (!response.ok) {
     const error = (data as any)?.error;
     throw new ErrorApi(
@@ -264,6 +281,7 @@ export const api = {
  */
 export async function descargarApi(path: string, retry = true): Promise<Blob> {
   const headers: Record<string, string> = { Accept: '*/*' };
+  // Condición: accessToken.
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
 
   const response = await fetch(`${API_URL}${path}`, {
@@ -271,11 +289,14 @@ export async function descargarApi(path: string, retry = true): Promise<Blob> {
     credentials: 'include',
   });
 
+  // Condición: response.status === 401 && retry.
   if (response.status === 401 && retry) {
     const renewed = await refrescarTokenAcceso();
+    // Condición: renewed.
     if (renewed) return descargarApi(path, false);
   }
 
+  // Condición: !response.ok.
   if (!response.ok) {
     throw new ErrorApi(response.status, 'ERROR_DESCARGA', 'No fue posible descargar el archivo.');
   }

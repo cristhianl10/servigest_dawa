@@ -1,3 +1,10 @@
+/**
+ * apps/web/e2e/auth-session.spec.ts
+ * describe pruebas end-to-end con Playwright.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { expect, test } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 
@@ -151,6 +158,7 @@ test.describe('E2E de autenticación y sesión', () => {
  */
     let peticionExpirada = true;
     await page.route('**/api/auth/me', async (route) => {
+      // Condición: !peticionExpirada.
       if (!peticionExpirada) return route.continue();
       peticionExpirada = false;
       return route.continue({ headers: { ...route.request().headers(), authorization: `Bearer ${tokenAccesoExpirado()}` } });

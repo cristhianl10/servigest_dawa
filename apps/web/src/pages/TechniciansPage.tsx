@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/TechniciansPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useEffect, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usarAutenticacion } from '../auth/AuthContext';
@@ -84,8 +91,11 @@ export function PaginaTecnicos() {
     queryKey: ['technicians', page, search, availability, specialtyId],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), pageSize: '20' });
+      // Condición: search.trim().
       if (search.trim()) params.set('search', search.trim());
+      // Condición: availability.
       if (availability) params.set('availability', availability);
+      // Condición: specialtyId.
       if (specialtyId) params.set('specialtyId', specialtyId);
       return api.listar<Tecnico>(`/tecnicos?${params.toString()}`);
     },
@@ -126,6 +136,7 @@ export function PaginaTecnicos() {
   const toggleSpecialty = (id: number) => {
     setSelectedSpecialties((current) => {
       const next = { ...current };
+      // Condición: next[id].
       if (next[id]) delete next[id];
       else next[id] = 'INTERMEDIO';
       return next;
@@ -143,13 +154,16 @@ export function PaginaTecnicos() {
       level,
     }));
 
+    // Condición: specialties.length === 0.
     if (specialties.length === 0) {
       aviso.fallo('Especialidades requeridas', 'Selecciona al menos una especialidad.');
       return;
     }
 
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
+      // Condición: editing.
       if (editing) {
         await api.actualizar(`/tecnicos/${editing.id}`, {
           employeeCode: form.employeeCode.trim(),
@@ -178,7 +192,9 @@ export function PaginaTecnicos() {
   };
 
   const deactivate = async (technician: Tecnico) => {
+    // Condición: !window.confirm(`¿Desactivar al técnico ${technician.user.fullName}?`).
     if (!window.confirm(`¿Desactivar al técnico ${technician.user.fullName}?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/tecnicos/${technician.id}`);
       aviso.exito('Técnico desactivado');
@@ -190,6 +206,7 @@ export function PaginaTecnicos() {
 
   const toggleAvailability = async (technician: Tecnico) => {
     const next = technician.availability === 'DISPONIBLE' ? 'NO_DISPONIBLE' : 'DISPONIBLE';
+    // Bloque con manejo controlado de errores.
     try {
       await api.actualizar(`/tecnicos/${technician.id}`, { availability: next });
       aviso.exito(next === 'DISPONIBLE' ? 'Técnico disponible' : 'Técnico no disponible');

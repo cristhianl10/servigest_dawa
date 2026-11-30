@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/auth/auth.service.ts
+ * implementa el módulo auth (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { Rol, ActualizarPerfilDto } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 import { UtilCriptografia } from './crypto.util.ts';
@@ -181,11 +188,13 @@ export class ServicioAutenticacion {
       throw new ErrorDominio('CREDENCIALES_INVALIDAS', 401, 'Credenciales de acceso no válidas.');
     }
 
+    // Condición: user.status !== 'ACTIVO'.
     if (user.status !== 'ACTIVO') {
       throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario se encuentra inactivo en la plataforma.');
     }
 
     const now = new Date();
+    // Condición: user.lockedUntil && user.lockedUntil > now.
     if (user.lockedUntil && user.lockedUntil > now) {
       throw new ErrorDominio(
         'DEMASIADOS_INTENTOS',
@@ -195,6 +204,7 @@ export class ServicioAutenticacion {
     }
 
     const isValidPassword = await UtilCriptografia.verifyPassword(password, user.passwordHash);
+    // Condición: !isValidPassword.
     if (!isValidPassword) {
       const attempts = user.failedAttempts + 1;
       const lockedUntil = attempts >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null;
@@ -239,6 +249,7 @@ export class ServicioAutenticacion {
    * @param rawRefreshToken - Valor de rawRefreshToken.
    */
   public async refrescar(rawRefreshToken: string): Promise<ResultadoRefresco> {
+    // Condición: !rawRefreshToken || rawRefreshToken.trim().length === 0.
     if (!rawRefreshToken || rawRefreshToken.trim().length === 0) {
       throw new ErrorDominio('REFRESH_INVALIDO', 401, 'Token de actualización no proporcionado.');
     }
@@ -246,6 +257,7 @@ export class ServicioAutenticacion {
     const hash = UtilCriptografia.sha256(rawRefreshToken);
     const tokenRecord = await this.repository.buscarTokenRefresco(hash);
 
+    // Condición: !tokenRecord.
     if (!tokenRecord) {
       throw new ErrorDominio('REFRESH_INVALIDO', 401, 'Token de actualización no reconocido.');
     }
@@ -261,11 +273,13 @@ export class ServicioAutenticacion {
     }
 
     const now = new Date();
+    // Condición: tokenRecord.expiresAt < now.
     if (tokenRecord.expiresAt < now) {
       throw new ErrorDominio('REFRESH_INVALIDO', 401, 'El token de actualización ha expirado.');
     }
 
     const user = await this.repository.buscarUsuarioPorId(tokenRecord.userId);
+    // Condición: !user || user.status !== 'ACTIVO'.
     if (!user || user.status !== 'ACTIVO') {
       throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }
@@ -296,6 +310,7 @@ export class ServicioAutenticacion {
    * @param rawRefreshToken - Valor de rawRefreshToken.
    */
   public async cerrarSesion(rawRefreshToken?: string): Promise<void> {
+    // Condición: rawRefreshToken && rawRefreshToken.trim().length > 0.
     if (rawRefreshToken && rawRefreshToken.trim().length > 0) {
       const hash = UtilCriptografia.sha256(rawRefreshToken);
       await this.repository.revocarTokenRefresco(hash);
@@ -308,6 +323,7 @@ export class ServicioAutenticacion {
    */
   public async obtenerPerfil(userId: string): Promise<RegistroUsuarioAutenticado> {
     const user = await this.repository.buscarUsuarioPorId(userId);
+    // Condición: !user.
     if (!user) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
@@ -321,9 +337,11 @@ export class ServicioAutenticacion {
    */
   public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
     const user = await this.repository.buscarUsuarioPorId(userId);
+    // Condición: !user.
     if (!user) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
+    // Condición: user.status !== 'ACTIVO'.
     if (user.status !== 'ACTIVO') {
       throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }
@@ -342,14 +360,17 @@ export class ServicioAutenticacion {
     newPassword: string
   ): Promise<void> {
     const user = await this.repository.buscarUsuarioPorId(userId);
+    // Condición: !user.
     if (!user) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
+    // Condición: user.status !== 'ACTIVO'.
     if (user.status !== 'ACTIVO') {
       throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }
 
     const isValid = await UtilCriptografia.verifyPassword(currentPassword, user.passwordHash);
+    // Condición: !isValid.
     if (!isValid) {
       throw new ErrorDominio('CREDENCIALES_INVALIDAS', 401, 'La contraseña actual no es válida.');
     }
@@ -365,6 +386,7 @@ export class ServicioAutenticacion {
    */
   public async olvidarContrasena(email: string): Promise<void> {
     const user = await this.repository.buscarUsuarioPorCorreo(email.trim().toLowerCase());
+    // Condición: !user || user.status !== 'ACTIVO'.
     if (!user || user.status !== 'ACTIVO') {
       return;
     }
@@ -373,7 +395,9 @@ export class ServicioAutenticacion {
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
     await this.repository.crearTokenRestablecimiento(user.id, hash, expiresAt);
 
+    // Condición: this.alSolicitarRestablecimiento.
     if (this.alSolicitarRestablecimiento) {
+      // Bloque con manejo controlado de errores.
       try {
         await this.alSolicitarRestablecimiento(user.email, raw);
       } catch {
@@ -390,11 +414,13 @@ export class ServicioAutenticacion {
   public async restablecerContrasena(rawToken: string, newPassword: string): Promise<void> {
     const hash = UtilCriptografia.sha256(rawToken);
     const record = await this.repository.buscarTokenRestablecimiento(hash);
+    // Condición: !record || record.usedAt || record.expiresAt.getTime() <= Date.now().
     if (!record || record.usedAt || record.expiresAt.getTime() <= Date.now()) {
       throw new ErrorDominio('TOKEN_INVALIDO', 400, 'El token de recuperación no es válido o expiró.');
     }
 
     const user = await this.repository.buscarUsuarioPorId(record.userId);
+    // Condición: !user || user.status !== 'ACTIVO'.
     if (!user || user.status !== 'ACTIVO') {
       throw new ErrorDominio('USUARIO_INACTIVO', 403, 'El usuario no está activo.');
     }

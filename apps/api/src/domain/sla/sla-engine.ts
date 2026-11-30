@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/domain/sla/sla-engine.ts
+ * contiene reglas de dominio puras, sin dependencias de infraestructura.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { type Prioridad, HORAS_SLA } from '@servigest/shared';
 import type { EstadoSolicitud } from '@servigest/shared';
 
@@ -109,7 +116,9 @@ export class MotorSla {
    */
   public esDiaLaborable(date: Date): boolean {
     const local = this.aComponentesLocales(date);
+    // Condición: local.dayOfWeek === 0 || local.dayOfWeek === 6.
     if (local.dayOfWeek === 0 || local.dayOfWeek === 6) return false;
+    // Condición: this.holidays.has(local.dateString).
     if (this.holidays.has(local.dateString)) return false;
     return true;
   }
@@ -124,10 +133,12 @@ export class MotorSla {
     const lunchStartMin = this.config.lunchStartHour * 60 + this.config.lunchStartMinute; // 780 (13:00)
     const lunchEndMin = this.config.lunchEndHour * 60 + this.config.lunchEndMinute; // 840 (14:00)
 
+    // Bucle mientras: true.
     while (true) {
       const local = this.aComponentesLocales(cursor);
       const isBusiness = local.dayOfWeek !== 0 && local.dayOfWeek !== 6 && !this.holidays.has(local.dateString);
 
+      // Condición: !isBusiness.
       if (!isBusiness) {
         cursor = this.desdeComponentesLocales(
           local.year,
@@ -201,12 +212,14 @@ export class MotorSla {
     const workEndMin = this.config.endHour * 60 + this.config.endMinute; // 1020 (17:00)
     const lunchStartMin = this.config.lunchStartHour * 60 + this.config.lunchStartMinute; // 780 (13:00)
 
+    // Bucle mientras: remainingMinutes > 0.
     while (remainingMinutes > 0) {
       cursor = this.siguienteMomentoLaborable(cursor);
       const local = this.aComponentesLocales(cursor);
 
       // Si estamos en la mañana (08:00 a 13:00)
       let availableChunk = 0;
+      // Condición: local.minutesFromMidnight < lunchStartMin.
       if (local.minutesFromMidnight < lunchStartMin) {
         availableChunk = lunchStartMin - local.minutesFromMidnight;
       } else {
@@ -242,6 +255,7 @@ export class MotorSla {
    * @param end - Valor de end.
    */
   public calcularMinutosLaborablesEntre(start: Date, end: Date): number {
+    // Condición: end <= start.
     if (end <= start) return 0;
     let cursor = this.siguienteMomentoLaborable(start);
     let totalMinutes = 0;
@@ -249,12 +263,15 @@ export class MotorSla {
     const workEndMin = this.config.endHour * 60 + this.config.endMinute;
     const lunchStartMin = this.config.lunchStartHour * 60 + this.config.lunchStartMinute;
 
+    // Bucle mientras: cursor < end.
     while (cursor < end) {
       cursor = this.siguienteMomentoLaborable(cursor);
+      // Condición: cursor >= end.
       if (cursor >= end) break;
 
       const local = this.aComponentesLocales(cursor);
       let availableChunk = 0;
+      // Condición: local.minutesFromMidnight < lunchStartMin.
       if (local.minutesFromMidnight < lunchStartMin) {
         availableChunk = lunchStartMin - local.minutesFromMidnight;
       } else {
@@ -278,6 +295,7 @@ export class MotorSla {
    * @param now - Valor de now.
    */
   public estaVencida(dueAt: Date, status: EstadoSolicitud, now: Date = new Date()): boolean {
+    // Condición: ['RESUELTA', 'CERRADA', 'CANCELADA'].includes(status).
     if (['RESUELTA', 'CERRADA', 'CANCELADA'].includes(status)) {
       return false;
     }

@@ -1,3 +1,10 @@
+/**
+ * packages/shared/src/requests.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { z } from 'zod';
 import { PRIORIDADES } from './priorities.ts';
 import { ACCIONES_TRANSICION } from './actions.ts';

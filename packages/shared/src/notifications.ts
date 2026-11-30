@@ -1,3 +1,10 @@
+/**
+ * packages/shared/src/notifications.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { z } from 'zod';
 
 /**

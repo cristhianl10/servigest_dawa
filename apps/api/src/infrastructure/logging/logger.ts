@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/infrastructure/logging/logger.ts
+ * agrupa adaptadores de infraestructura (Prisma, correo, logging, SSE).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import pino from 'pino';
 
 /**

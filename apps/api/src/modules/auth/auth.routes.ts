@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/auth/auth.routes.ts
+ * implementa el módulo auth (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Router } from 'express';
 import { ControladorAutenticacion } from './auth.controller.ts';
 import { ServicioAutenticacion } from './auth.service.ts';

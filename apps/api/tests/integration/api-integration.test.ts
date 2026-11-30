@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/integration/api-integration.test.ts
+ * contiene pruebas automatizadas del proyecto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it, expect } from 'vitest';
 import request from 'supertest';
 import { crearAplicacion } from '../../src/app.ts';

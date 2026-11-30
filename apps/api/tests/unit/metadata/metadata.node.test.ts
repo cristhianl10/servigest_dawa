@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/metadata/metadata.node.test.ts
+ * contiene pruebas automatizadas del proyecto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import request from 'supertest';
@@ -104,11 +111,14 @@ describe('Salud, OpenAPI y metadatos (TC-META)', () => {
       '/dashboard/mi-resumen',
     ];
 
+    // Bucle: for (const path of expectedPaths) { .
     for (const path of expectedPaths) {
       assert.ok(path in response.body.paths, `Falta la ruta ${path}`);
     }
 
+    // Bucle: for (const [path, methods] of Object.entries(response.body.paths)) { .
     for (const [path, methods] of Object.entries(response.body.paths)) {
+      // Bucle: for (const [method, definition] of Object.entries(methods as Record<string, any>)) { .
       for (const [method, definition] of Object.entries(methods as Record<string, any>)) {
         assert.ok(definition.summary, `${method.toUpperCase()} ${path} sin summary`);
         assert.ok(definition.description, `${method.toUpperCase()} ${path} sin description`);
@@ -126,9 +136,12 @@ describe('Salud, OpenAPI y metadatos (TC-META)', () => {
       'post /auth/reset-password',
     ]);
 
+    // Bucle: for (const [path, methods] of Object.entries(documentoOpenApi.paths)) { .
     for (const [path, methods] of Object.entries(documentoOpenApi.paths)) {
+      // Bucle: for (const [method, definition] of Object.entries(methods as Record<string, any>)) { .
       for (const [method, definition] of Object.entries(methods as Record<string, any>)) {
         const key = `${method} ${path}`;
+        // Condición: publicOps.has(key).
         if (publicOps.has(key)) {
           assert.deepStrictEqual(definition.security, [], `${key} debe ser público`);
         } else {

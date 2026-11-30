@@ -1,3 +1,10 @@
+/**
+ * apps/web/e2e/business-flow.spec.ts
+ * describe pruebas end-to-end con Playwright.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 
 /**
@@ -51,19 +58,26 @@ async function abrirFlujoNotificaciones(tokenAcceso: string) {
   const promesaNotificacion = new Promise<{ type: string; requestId: string | null; title: string }>((resolver) => { notificar = resolver; });
 
   void (async () => {
+    // Bloque con manejo controlado de errores.
     try {
+      // Bucle mientras: !controlador.signal.aborted.
       while (!controlador.signal.aborted) {
         const { done: terminado, value: valor } = await lector.read();
+        // Condición: terminado.
         if (terminado) break;
         acumulado += decodificador.decode(valor, { stream: true });
         let limite = acumulado.indexOf('\n\n');
+        // Bucle mientras: limite >= 0.
         while (limite >= 0) {
           const fragmento = acumulado.slice(0, limite);
           acumulado = acumulado.slice(limite + 2);
           limite = acumulado.indexOf('\n\n');
+          // Condición: fragmento.includes('event: ready').
           if (fragmento.includes('event: ready')) listo();
+          // Condición: fragmento.includes('event: notification').
           if (fragmento.includes('event: notification')) {
             const data = fragmento.split('\n').find((linea) => linea.startsWith('data:'))?.slice(5).trim();
+            // Condición: data.
             if (data) notificar(JSON.parse(data));
           }
         }

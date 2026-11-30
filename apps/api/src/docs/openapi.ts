@@ -1,6 +1,10 @@
 /**
- * Valor errorResponse utilizado en openapi.
+ * apps/api/src/docs/openapi.ts
+ * agrupa código del proyecto ServiGest.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
  */
+
 /**
  * Valor errorResponse utilizado en openapi.
  */

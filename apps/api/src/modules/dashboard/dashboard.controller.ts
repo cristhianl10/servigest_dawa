@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/dashboard/dashboard.controller.ts
+ * implementa el módulo dashboard (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { NextFunction, Request, Response } from 'express';
 import { esquemaConsultaPanel } from '@servigest/shared';
 import type { ActorPanel } from './dashboard.service.ts';
@@ -14,6 +21,7 @@ export class ControladorPanel {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const query = esquemaConsultaPanel.parse(req.query);
       const data = await this.service.obtenerResumen(query);
@@ -28,6 +36,7 @@ export class ControladorPanel {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const data = await this.service.obtenerCargaTecnicos();
       res.status(200).json({ data });
@@ -41,6 +50,7 @@ export class ControladorPanel {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const query = esquemaConsultaPanel.parse(req.query);
       const data = await this.service.obtenerEvolucion(query);
@@ -55,6 +65,7 @@ export class ControladorPanel {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const query = esquemaConsultaPanel.parse(req.query);
       const actor = res.locals.user as ActorPanel;

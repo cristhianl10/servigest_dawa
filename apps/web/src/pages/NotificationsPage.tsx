@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/NotificationsPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -38,6 +45,7 @@ export function PaginaNotificaciones() {
     queryKey: ['notifications', 'page', page, unreadOnly],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), pageSize: '15' });
+      // Condición: unreadOnly.
       if (unreadOnly) params.set('unread', 'true');
       return api.listar<ElementoNotificacion>(`/notificaciones?${params.toString()}`);
     },
@@ -49,7 +57,9 @@ export function PaginaNotificaciones() {
   };
 
   const markRead = async (notification: ElementoNotificacion) => {
+    // Condición: notification.read.
     if (notification.read) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.actualizar(`/notificaciones/${notification.id}/leida`, {});
       invalidate();
@@ -59,6 +69,7 @@ export function PaginaNotificaciones() {
   };
 
   const markAll = async () => {
+    // Bloque con manejo controlado de errores.
     try {
       await api.enviar('/notificaciones/leer-todas', {});
       aviso.exito('Notificaciones marcadas como leídas');

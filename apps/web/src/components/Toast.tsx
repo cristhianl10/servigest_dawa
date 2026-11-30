@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/components/Toast.tsx
+ * define un componente reutilizable de interfaz.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import {
   createContext,
   useCallback,
@@ -104,6 +111,7 @@ export function ProveedorAviso({ children }: { children: ReactNode }) {
  */
 export function usarAviso(): ValorContextoAviso {
   const context = useContext(ContextoAviso);
+  // Condición: !context.
   if (!context) throw new Error('usarAviso debe usarse dentro de ProveedorAviso');
   return context;
 }

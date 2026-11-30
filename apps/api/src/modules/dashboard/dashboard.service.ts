@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/dashboard/dashboard.service.ts
+ * implementa el módulo dashboard (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import {
   PRIORIDADES,
   ESTADOS_SOLICITUD,
@@ -226,7 +233,9 @@ export class ServicioPanel {
    * @param actor - Valor de actor.
    */
   private resolveScope(actor: ActorPanel): { clientId?: string; technicianId?: string } {
+    // Condición: actor.role === 'TECNICO'.
     if (actor.role === 'TECNICO') {
+      // Condición: !actor.technicianId.
       if (!actor.technicianId) {
         throw new ErrorDominio(
           'SIN_PERMISO',
@@ -237,7 +246,9 @@ export class ServicioPanel {
       return { technicianId: actor.technicianId };
     }
 
+    // Condición: actor.role === 'CLIENTE'.
     if (actor.role === 'CLIENTE') {
+      // Condición: !actor.clientId.
       if (!actor.clientId) {
         throw new ErrorDominio(
           'SIN_PERMISO',
@@ -260,6 +271,7 @@ export class ServicioPanel {
     const to = inicioDiaUtc(query.to);
     const days = Math.floor((to.getTime() - from.getTime()) / DAY_MS) + 1;
 
+    // Condición: from > to || days > 366.
     if (from > to || days > 366) {
       throw new ErrorDominio('RANGO_INVALIDO', 400, 'El rango de fechas no es válido.');
     }
@@ -336,6 +348,7 @@ export class ServicioPanel {
    */
   private averageResolutionHours(requests: RegistroSolicitudPanel[]): number {
     const resolved = requests.filter((request) => request.resolvedAt !== null);
+    // Condición: resolved.length === 0.
     if (resolved.length === 0) return 0;
 
     const totalHours = resolved.reduce((total, request) => {
@@ -358,6 +371,7 @@ export class ServicioPanel {
     percentage: number;
   } {
     const total = requests.length;
+    // Condición: total === 0.
     if (total === 0) return { within: 0, total: 0, percentage: 0 };
 
     const within = requests.filter(
@@ -387,11 +401,13 @@ export class ServicioPanel {
     const createdCounts = new Map<string, number>();
     const resolvedCounts = new Map<string, number>();
 
+    // Bucle: for (const request of created) { .
     for (const request of created) {
       const key = formatearFecha(bucketOf(request.createdAt));
       createdCounts.set(key, (createdCounts.get(key) ?? 0) + 1);
     }
 
+    // Bucle: for (const request of resolved) { .
     for (const request of resolved) {
       const key = formatearFecha(bucketOf(request.resolvedAt!));
       resolvedCounts.set(key, (resolvedCounts.get(key) ?? 0) + 1);
@@ -400,6 +416,7 @@ export class ServicioPanel {
     const evolution: Array<{ date: string; created: number; resolved: number }> = [];
     const end = bucketOf(range.to);
 
+    // Bucle: for ( .
     for (
       let cursor = bucketOf(range.from);
       cursor <= end;

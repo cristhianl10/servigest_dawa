@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/catalogs/catalogs.controller.ts
+ * implementa el módulo catalogs (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import {
   esquemaCrearFeriado,
@@ -36,6 +43,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       res.status(200).json({ data: await this.service.listarEspecialidades() });
     } catch (err) {
@@ -48,6 +56,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearEspecialidad.parse(req.body);
       const specialty = await this.service.crearEspecialidad(input);
@@ -62,6 +71,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const id = idSchema.parse(req.params.id);
       const input = esquemaActualizarEspecialidad.parse(req.body);
@@ -76,6 +86,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const id = idSchema.parse(req.params.id);
       await this.service.desactivarEspecialidad(id);
@@ -90,6 +101,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       res.status(200).json({ data: await this.service.listarCategorias() });
     } catch (err) {
@@ -102,6 +114,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearCategoriaServicio.parse(req.body);
       const category = await this.service.crearCategoria(input);
@@ -119,6 +132,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const id = idSchema.parse(req.params.id);
       const input = esquemaActualizarCategoriaServicio.parse(req.body);
@@ -133,6 +147,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const id = idSchema.parse(req.params.id);
       await this.service.desactivarCategoria(id);
@@ -147,6 +162,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       res.status(200).json({ data: await this.service.listarEstados() });
     } catch (err) {
@@ -159,6 +175,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       res.status(200).json({ data: await this.service.listarParametros() });
     } catch (err) {
@@ -171,6 +188,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaActualizarParametro.parse(req.body);
       const actor = res.locals.user as { id: string };
@@ -187,6 +205,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       res.status(200).json({ data: await this.service.listarFeriados() });
     } catch (err) {
@@ -199,6 +218,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearFeriado.parse(req.body);
       const holiday = await this.service.crearFeriado(input);
@@ -213,6 +233,7 @@ export class ControladorCatalogos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const date = dateSchema.parse(req.params.date);
       await this.service.eliminarFeriado(date);

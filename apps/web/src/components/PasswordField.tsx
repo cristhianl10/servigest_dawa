@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/components/PasswordField.tsx
+ * define un componente reutilizable de interfaz.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useId, useState, type InputHTMLAttributes } from 'react';
 import { Icono } from './Icon';
 

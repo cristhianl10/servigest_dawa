@@ -1,6 +1,10 @@
 /**
- * Constante CODIGOS_ERROR de configuración de errors.
+ * packages/shared/src/errors.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
  */
+
 export const CODIGOS_ERROR = {
   // Autenticación y Autorización
   CREDENCIALES_INVALIDAS: 'CREDENCIALES_INVALIDAS',

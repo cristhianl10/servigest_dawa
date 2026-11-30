@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/auth/auth.controller.ts
+ * implementa el módulo auth (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import { ServicioAutenticacion } from './auth.service.ts';
 import {
@@ -15,6 +22,7 @@ export class ControladorAutenticacion {
   constructor(private readonly authService: ServicioAutenticacion) {}
 
   public iniciarSesion = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const validated = esquemaInicioSesion.parse(req.body);
       const result = await this.authService.iniciarSesion(validated.email, validated.password);
@@ -41,6 +49,7 @@ export class ControladorAutenticacion {
   };
 
   public refrescar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const rawToken = req.cookies?.refresh_token;
       const result = await this.authService.refrescar(rawToken);
@@ -66,6 +75,7 @@ export class ControladorAutenticacion {
   };
 
   public cerrarSesion = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const rawToken = req.cookies?.refresh_token;
       await this.authService.cerrarSesion(rawToken);
@@ -78,6 +88,7 @@ export class ControladorAutenticacion {
   };
 
   public me = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const currentUser = res.locals.user;
       const user = await this.authService.obtenerPerfil(currentUser.id);
@@ -88,6 +99,7 @@ export class ControladorAutenticacion {
   };
 
   public updateMe = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const currentUser = res.locals.user;
       const input = esquemaActualizarPerfil.parse(req.body);
@@ -103,6 +115,7 @@ export class ControladorAutenticacion {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const currentUser = res.locals.user;
       const input = esquemaCambiarContrasena.parse(req.body);
@@ -119,6 +132,7 @@ export class ControladorAutenticacion {
   };
 
   public olvidarContrasena = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaOlvidarContrasena.parse(req.body);
       await this.authService.olvidarContrasena(input.email);
@@ -131,6 +145,7 @@ export class ControladorAutenticacion {
   };
 
   public restablecerContrasena = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaRestablecerContrasena.parse(req.body);
       await this.authService.restablecerContrasena(input.token, input.newPassword);

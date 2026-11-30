@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/notifications/notifications.routes.ts
+ * implementa el módulo notifications (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Router } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
 import { autenticar } from '../../presentation/middlewares/auth.ts';

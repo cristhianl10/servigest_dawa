@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/presentation/middlewares/request-id.ts
+ * contiene middleware y rutas de la capa de presentación HTTP.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 

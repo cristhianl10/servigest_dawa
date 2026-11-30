@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/dashboard/dashboard.repository.ts
+ * implementa el módulo dashboard (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { PrismaClient } from '@prisma/client';
 import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
 
@@ -207,9 +214,13 @@ export class RepositorioPanelMemoria implements IRepositorioPanel {
     scope: AlcancePanel = {}
   ): Promise<RegistroSolicitudPanel[]> {
     return this.requests.filter((request) => {
+      // Condición: filters.clientId && request.clientId !== filters.clientId.
       if (filters.clientId && request.clientId !== filters.clientId) return false;
+      // Condición: filters.categoryId && request.categoryId !== filters.categoryId.
       if (filters.categoryId && request.categoryId !== filters.categoryId) return false;
+      // Condición: scope.clientId && request.clientId !== scope.clientId.
       if (scope.clientId && request.clientId !== scope.clientId) return false;
+      // Condición: scope.technicianId && request.assignedTechnicianId !== scope.technicianId.
       if (scope.technicianId && request.assignedTechnicianId !== scope.technicianId) {
         return false;
       }
@@ -237,9 +248,13 @@ export class RepositorioPanelMemoria implements IRepositorioPanel {
     scope: AlcancePanel = {}
   ): Promise<number> {
     return this.requests.filter((request) => {
+      // Condición: filters.clientId && request.clientId !== filters.clientId.
       if (filters.clientId && request.clientId !== filters.clientId) return false;
+      // Condición: filters.categoryId && request.categoryId !== filters.categoryId.
       if (filters.categoryId && request.categoryId !== filters.categoryId) return false;
+      // Condición: scope.clientId && request.clientId !== scope.clientId.
       if (scope.clientId && request.clientId !== scope.clientId) return false;
+      // Condición: scope.technicianId && request.assignedTechnicianId !== scope.technicianId.
       if (scope.technicianId && request.assignedTechnicianId !== scope.technicianId) {
         return false;
       }

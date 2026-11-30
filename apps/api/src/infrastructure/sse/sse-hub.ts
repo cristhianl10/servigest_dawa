@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/infrastructure/sse/sse-hub.ts
+ * agrupa adaptadores de infraestructura (Prisma, correo, logging, SSE).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { EventoNotificacion } from '@servigest/shared';
 
 /**
@@ -55,6 +62,7 @@ export class CentroSse {
    * Realiza la operación instance en sse-hub.
    */
   public static getInstance(): CentroSse {
+    // Condición: !CentroSse.instance.
     if (!CentroSse.instance) {
       CentroSse.instance = new CentroSse();
     }
@@ -66,8 +74,11 @@ export class CentroSse {
    */
   private startHeartbeat(): void {
     this.heartbeatInterval = setInterval(() => {
+      // Bucle: for (const [_, connectionSet] of this.clients.entries()) { .
       for (const [_, connectionSet] of this.clients.entries()) {
+        // Bucle: for (const res of connectionSet) { .
         for (const res of connectionSet) {
+          // Condición: !res.writableEnded.
           if (!res.writableEnded) {
             res.write(': ping\n\n');
           }
@@ -84,6 +95,7 @@ export class CentroSse {
    * @param lastEventId - Valor de lastEventId.
    */
   public registerClient(userId: string, res: EscrituraSse, lastEventId?: string): void {
+    // Condición: !this.clients.has(userId).
     if (!this.clients.has(userId)) {
       this.clients.set(userId, new Set());
     }
@@ -98,6 +110,7 @@ export class CentroSse {
 
     res.write('event: ready\ndata: {"status":"connected"}\n\n');
 
+    // Condición: lastEventId.
     if (lastEventId) {
       this.replayEventsAfter(userId, lastEventId, res);
     }
@@ -114,8 +127,10 @@ export class CentroSse {
    */
   public removeClient(userId: string, res: EscrituraSse): void {
     const userClients = this.clients.get(userId);
+    // Condición: userClients.
     if (userClients) {
       userClients.delete(res);
+      // Condición: userClients.size === 0.
       if (userClients.size === 0) {
         this.clients.delete(userId);
       }
@@ -132,17 +147,23 @@ export class CentroSse {
     const sseEventId = String(this.currentEventCounter);
 
     this.eventHistory.set(sseEventId, event);
+    // Condición: this.eventHistory.size > 200.
     if (this.eventHistory.size > 200) {
       const oldestKey = this.eventHistory.keys().next().value;
+      // Condición: oldestKey.
       if (oldestKey) this.eventHistory.delete(oldestKey);
     }
 
     const payload = `id: ${sseEventId}\nevent: notification\ndata: ${JSON.stringify(event)}\n\n`;
 
+    // Bucle: for (const userId of userIds) { .
     for (const userId of userIds) {
       const userConnections = this.clients.get(userId);
+      // Condición: userConnections.
       if (userConnections) {
+        // Bucle: for (const res of userConnections) { .
         for (const res of userConnections) {
+          // Condición: !res.writableEnded.
           if (!res.writableEnded) {
             res.write(payload);
           }
@@ -159,10 +180,13 @@ export class CentroSse {
    */
   private replayEventsAfter(_userId: string, lastEventId: string, res: EscrituraSse): void {
     const lastIdNum = parseInt(lastEventId, 10);
+    // Condición: isNaN(lastIdNum).
     if (isNaN(lastIdNum)) return;
 
+    // Bucle: for (const [idStr, event] of this.eventHistory.entries()) { .
     for (const [idStr, event] of this.eventHistory.entries()) {
       const idNum = parseInt(idStr, 10);
+      // Condición: idNum > lastIdNum.
       if (idNum > lastIdNum) {
         res.write(`id: ${idStr}\nevent: notification\ndata: ${JSON.stringify(event)}\n\n`);
       }
@@ -174,6 +198,7 @@ export class CentroSse {
    */
   public getActiveConnectionsCount(): number {
     let total = 0;
+    // Bucle: for (const set of this.clients.values()) { .
     for (const set of this.clients.values()) {
       total += set.size;
     }
@@ -184,6 +209,7 @@ export class CentroSse {
    * Realiza la operación destroy en sse-hub.
    */
   public destroy(): void {
+    // Condición: this.heartbeatInterval.
     if (this.heartbeatInterval) {
       clearInterval(this.heartbeatInterval);
       this.heartbeatInterval = null;

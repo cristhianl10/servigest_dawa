@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/ProfilePage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { esquemaContrasena } from '@servigest/shared';
@@ -26,11 +33,13 @@ export function PaginaPerfil() {
   const [confirmation, setConfirmation] = useState('');
   const [savingPassword, setSavingPassword] = useState(false);
 
+  // Condición: !user.
   if (!user) return null;
 
   const saveProfile = async (event: FormEvent) => {
     event.preventDefault();
     setSavingProfile(true);
+    // Bloque con manejo controlado de errores.
     try {
       const updated = await api.actualizar<Usuario>('/auth/me', {
         fullName: fullName.trim(),
@@ -48,16 +57,19 @@ export function PaginaPerfil() {
   const changePassword = async (event: FormEvent) => {
     event.preventDefault();
     const parsed = esquemaContrasena.safeParse(newPassword);
+    // Condición: !parsed.success.
     if (!parsed.success) {
       aviso.fallo('Contraseña inválida', parsed.error.errors[0]?.message);
       return;
     }
+    // Condición: newPassword !== confirmation.
     if (newPassword !== confirmation) {
       aviso.fallo('Las contraseñas no coinciden');
       return;
     }
 
     setSavingPassword(true);
+    // Bloque con manejo controlado de errores.
     try {
       await api.actualizar('/auth/me/password', { currentPassword, newPassword });
       aviso.exito('Contraseña actualizada', 'Inicia sesión nuevamente.');

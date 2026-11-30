@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/CatalogsPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { PRIORIDADES, type Prioridad } from '@servigest/shared';
@@ -143,12 +150,14 @@ export function PaginaCatalogos() {
   const submitSpecialty = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
       const payload = {
         code: specialtyForm.code.trim().toUpperCase(),
         name: specialtyForm.name.trim(),
         description: specialtyForm.description.trim() || null,
       };
+      // Condición: specialtyModal === 'create'.
       if (specialtyModal === 'create') {
         await api.enviar('/especialidades', payload);
         aviso.exito('Especialidad creada');
@@ -169,7 +178,9 @@ export function PaginaCatalogos() {
   };
 
   const deactivateSpecialty = async (specialty: Especialidad) => {
+    // Condición: !window.confirm(`¿Desactivar la especialidad ${specialty.name}?`).
     if (!window.confirm(`¿Desactivar la especialidad ${specialty.name}?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/especialidades/${specialty.id}`);
       aviso.exito('Especialidad desactivada');
@@ -203,6 +214,7 @@ export function PaginaCatalogos() {
   const submitCategory = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
       const payload = {
         code: categoryForm.code.trim().toUpperCase(),
@@ -210,6 +222,7 @@ export function PaginaCatalogos() {
         specialtyId: Number(categoryForm.specialtyId),
         defaultPriority: categoryForm.defaultPriority,
       };
+      // Condición: categoryModal === 'create'.
       if (categoryModal === 'create') {
         await api.enviar('/categorias-servicio', payload);
         aviso.exito('Categoría creada');
@@ -230,7 +243,9 @@ export function PaginaCatalogos() {
   };
 
   const deactivateCategory = async (category: CategoriaServicio) => {
+    // Condición: !window.confirm(`¿Desactivar la categoría ${category.name}?`).
     if (!window.confirm(`¿Desactivar la categoría ${category.name}?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/categorias-servicio/${category.id}`);
       aviso.exito('Categoría desactivada');
@@ -247,8 +262,10 @@ export function PaginaCatalogos() {
 
   const submitParameter = async (event: FormEvent) => {
     event.preventDefault();
+    // Condición: !parameter.
     if (!parameter) return;
     let parsed: unknown;
+    // Bloque con manejo controlado de errores.
     try {
       parsed = JSON.parse(parameterValue);
     } catch {
@@ -256,6 +273,7 @@ export function PaginaCatalogos() {
       return;
     }
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
       await api.reemplazar(`/parametros/${encodeURIComponent(parameter.key)}`, {
         value: parsed,
@@ -274,6 +292,7 @@ export function PaginaCatalogos() {
   const addHoliday = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
       await api.enviar('/feriados', { date: holidayDate, name: holidayName.trim() });
       aviso.exito('Feriado agregado');
@@ -288,7 +307,9 @@ export function PaginaCatalogos() {
   };
 
   const removeHoliday = async (holiday: Feriado) => {
+    // Condición: !window.confirm(`¿Eliminar el feriado ${holiday.name}?`).
     if (!window.confirm(`¿Eliminar el feriado ${holiday.name}?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/feriados/${holiday.date}`);
       aviso.exito('Feriado eliminado');

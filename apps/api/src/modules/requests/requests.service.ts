@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/requests/requests.service.ts
+ * implementa el módulo requests (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import {
   RegistrarSolicitudDto,
   EditarSolicitudDto,
@@ -71,6 +78,7 @@ export class ServicioSolicitudes {
   ): Promise<RegistroDetalleSolicitud> {
     return this.repository.transaction(async (repo) => {
       const category = await repo.buscarCategoria(input.categoryId);
+      // Condición: !category || category.status !== 'ACTIVA'.
       if (!category || category.status !== 'ACTIVA') {
         throw new ErrorDominio(
           'CATEGORIA_INVALIDA',
@@ -80,12 +88,15 @@ export class ServicioSolicitudes {
       }
 
       const site = await repo.buscarSede(input.siteId);
+      // Condición: !site || site.status !== 'ACTIVA'.
       if (!site || site.status !== 'ACTIVA') {
         throw new ErrorDominio('SEDE_NO_ENCONTRADA', 404, 'La sede especificada no existe o no está activa.');
       }
 
       let clientId = site.clientId;
+      // Condición: actor.role === 'CLIENTE'.
       if (actor.role === 'CLIENTE') {
+        // Condición: !actor.clientId || site.clientId !== actor.clientId.
         if (!actor.clientId || site.clientId !== actor.clientId) {
           throw new ErrorDominio(
             'SEDE_NO_PERTENECE_AL_CLIENTE',
@@ -96,8 +107,10 @@ export class ServicioSolicitudes {
         clientId = actor.clientId;
       }
 
+      // Condición: input.assetId.
       if (input.assetId) {
         const asset = await repo.buscarEquipo(input.assetId);
+        // Condición: !asset || asset.siteId !== site.id.
         if (!asset || asset.siteId !== site.id) {
           throw new ErrorDominio('EQUIPO_INVALIDO', 422, 'El equipo no pertenece a la sede seleccionada.');
         }
@@ -183,10 +196,12 @@ export class ServicioSolicitudes {
   ): Promise<RegistroDetalleSolicitud> {
     return this.repository.transaction(async (repo) => {
       const request = await repo.bloquearSolicitudPorId(requestId);
+      // Condición: !request.
       if (!request) {
         throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
       }
 
+      // Condición: input.action === 'asignar'.
       if (input.action === 'asignar') {
         throw new ErrorDominio(
           'TRANSICION_INVALIDA',
@@ -208,8 +223,10 @@ export class ServicioSolicitudes {
         actor
       );
 
+      // Condición: rule.requiresAssignment.
       if (rule.requiresAssignment) {
         const activeAssignment = await repo.buscarAsignacionActiva(requestId);
+        // Condición: !activeAssignment || activeAssignment.technicianId !== request.assignedTechnicianId.
         if (!activeAssignment || activeAssignment.technicianId !== request.assignedTechnicianId) {
           throw new ErrorDominio(
             'SIN_ASIGNACION',
@@ -228,8 +245,10 @@ export class ServicioSolicitudes {
 
       let closeCurrentAssignment = false;
 
+      // Condición: rule.to === 'APROBADA'.
       if (rule.to === 'APROBADA') {
         updates.approvedAt = request.approvedAt ?? now;
+        // Condición: input.action === 'reapertura'.
         if (input.action === 'reapertura') {
           updates.closedAt = null;
           updates.resolvedAt = null;
@@ -241,7 +260,9 @@ export class ServicioSolicitudes {
         }
       }
 
+      // Condición: rule.to === 'EN_PROCESO'.
       if (rule.to === 'EN_PROCESO') {
+        // Condición: input.action === 'reanudar' && request.pausedAt.
         if (input.action === 'reanudar' && request.pausedAt) {
           const sla = await this.loadSla(repo);
           const pausedMinutes = sla.engine.calcularMinutosLaborablesEntre(request.pausedAt, now);
@@ -255,34 +276,41 @@ export class ServicioSolicitudes {
             sla.hours[request.priority]
           );
         }
+        // Condición: input.action === 'reabrir_trabajo'.
         if (input.action === 'reabrir_trabajo') {
           updates.resolvedAt = null;
         }
         updates.startedAt = request.startedAt ?? now;
       }
 
+      // Condición: rule.to === 'PENDIENTE_INFO'.
       if (rule.to === 'PENDIENTE_INFO') {
         updates.pausedAt = now;
       }
 
+      // Condición: rule.to === 'RESUELTA'.
       if (rule.to === 'RESUELTA') {
         updates.resolvedAt = now;
         updates.resolution = input.resolution ?? null;
         updates.pausedAt = null;
       }
 
+      // Condición: rule.to === 'CERRADA'.
       if (rule.to === 'CERRADA') {
         updates.closedAt = now;
         closeCurrentAssignment = true;
       }
 
+      // Condición: rule.to === 'CANCELADA'.
       if (rule.to === 'CANCELADA') {
         updates.cancellationReason = input.reason ?? null;
         closeCurrentAssignment = true;
       }
 
+      // Condición: closeCurrentAssignment.
       if (closeCurrentAssignment) {
         const activeAssignment = await repo.buscarAsignacionActiva(requestId);
+        // Condición: activeAssignment.
         if (activeAssignment) {
           await repo.cerrarAsignacion(activeAssignment.id, now);
         }
@@ -305,6 +333,7 @@ export class ServicioSolicitudes {
       const technicianUserId = request.assignedTechnicianId
         ? await repo.obtenerUsuarioIdTecnico(request.assignedTechnicianId)
         : null;
+      // Condición: technicianUserId.
       if (technicianUserId) recipientIds.push(technicianUserId);
 
       const notificationType = this.notificationTypeForTransition(input.action, rule.to);
@@ -339,10 +368,12 @@ export class ServicioSolicitudes {
   ): Promise<RegistroAsignacionSolicitud> {
     return this.repository.transaction(async (repo) => {
       const request = await repo.bloquearSolicitudPorId(requestId);
+      // Condición: !request.
       if (!request) {
         throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
       }
 
+      // Condición: request.version !== input.version.
       if (request.version !== input.version) {
         throw new ErrorDominio(
           'CONFLICTO_VERSION',
@@ -351,6 +382,7 @@ export class ServicioSolicitudes {
         );
       }
 
+      // Condición: !['APROBADA', 'ASIGNADA'].includes(request.status).
       if (!['APROBADA', 'ASIGNADA'].includes(request.status)) {
         throw new ErrorDominio(
           'TRANSICION_INVALIDA',
@@ -360,6 +392,7 @@ export class ServicioSolicitudes {
       }
 
       const technician = await repo.buscarTecnico(input.technicianId);
+      // Condición: !technician || technician.userStatus !== 'ACTIVO' || technician.availability !== 'DISPONIBLE'.
       if (
         !technician ||
         technician.userStatus !== 'ACTIVO' ||
@@ -373,6 +406,7 @@ export class ServicioSolicitudes {
       }
 
       const category = await repo.buscarCategoria(request.categoryId);
+      // Condición: !category || !technician.specialtyIds.includes(category.specialtyId).
       if (!category || !technician.specialtyIds.includes(category.specialtyId)) {
         throw new ErrorDominio(
           'ESPECIALIDAD_INCOMPATIBLE',
@@ -382,6 +416,7 @@ export class ServicioSolicitudes {
       }
 
       const current = await repo.buscarAsignacionActiva(requestId);
+      // Condición: current && current.technicianId === technician.id.
       if (current && current.technicianId === technician.id) {
         throw new ErrorDominio(
           'ASIGNACION_VIGENTE',
@@ -390,6 +425,7 @@ export class ServicioSolicitudes {
         );
       }
 
+      // Condición: current && (!input.reason || input.reason.trim().length < 10).
       if (current && (!input.reason || input.reason.trim().length < 10)) {
         throw new ErrorDominio(
           'MOTIVO_REQUERIDO',
@@ -399,6 +435,7 @@ export class ServicioSolicitudes {
       }
 
       const activeLoad = await repo.contarAsignacionesActivasTecnico(technician.id);
+      // Condición: activeLoad >= technician.maxConcurrentLoad.
       if (activeLoad >= technician.maxConcurrentLoad) {
         throw new ErrorDominio(
           'CARGA_EXCEDIDA',
@@ -408,6 +445,7 @@ export class ServicioSolicitudes {
       }
 
       const now = new Date();
+      // Condición: current.
       if (current) {
         await repo.cerrarAsignacion(current.id, now);
       }
@@ -447,8 +485,10 @@ export class ServicioSolicitudes {
       });
 
       const recipientIds = [technician.userId, request.createdBy];
+      // Condición: current.
       if (current) {
         const previousUserId = await repo.obtenerUsuarioIdTecnico(current.technicianId);
+        // Condición: previousUserId.
         if (previousUserId) recipientIds.push(previousUserId);
       }
 
@@ -480,12 +520,14 @@ export class ServicioSolicitudes {
   ): Promise<RegistroDetalleSolicitud> {
     return this.repository.transaction(async (repo) => {
       const request = await repo.bloquearSolicitudPorId(requestId);
+      // Condición: !request.
       if (!request) {
         throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
       }
 
       this.assertCanView(request, actor);
 
+      // Condición: request.version !== input.version.
       if (request.version !== input.version) {
         throw new ErrorDominio(
           'CONFLICTO_VERSION',
@@ -494,6 +536,7 @@ export class ServicioSolicitudes {
         );
       }
 
+      // Condición: !ESTADOS_ABIERTOS.includes(request.status).
       if (!ESTADOS_ABIERTOS.includes(request.status)) {
         throw new ErrorDominio(
           request.status === 'CERRADA' ? 'SOLICITUD_CERRADA' : 'TRANSICION_INVALIDA',
@@ -502,6 +545,7 @@ export class ServicioSolicitudes {
         );
       }
 
+      // Condición: actor.role === 'CLIENTE' && request.status !== 'REGISTRADA'.
       if (actor.role === 'CLIENTE' && request.status !== 'REGISTRADA') {
         throw new ErrorDominio(
           'SIN_PERMISO',
@@ -512,6 +556,7 @@ export class ServicioSolicitudes {
 
       const changesCategoryOrAsset =
         input.categoryId !== undefined || input.assetId !== undefined;
+      // Condición: changesCategoryOrAsset && !['REGISTRADA', 'APROBADA'].includes(request.status).
       if (
         changesCategoryOrAsset &&
         !['REGISTRADA', 'APROBADA'].includes(request.status)
@@ -528,13 +573,16 @@ export class ServicioSolicitudes {
       };
       const changedFields: string[] = [];
 
+      // Condición: input.description !== undefined && input.description !== request.description.
       if (input.description !== undefined && input.description !== request.description) {
         updates.description = input.description;
         changedFields.push('description');
       }
 
+      // Condición: input.categoryId !== undefined && input.categoryId !== request.categoryId.
       if (input.categoryId !== undefined && input.categoryId !== request.categoryId) {
         const category = await repo.buscarCategoria(input.categoryId);
+        // Condición: !category || category.status !== 'ACTIVA'.
         if (!category || category.status !== 'ACTIVA') {
           throw new ErrorDominio('CATEGORIA_INVALIDA', 422, 'La categoría seleccionada no es válida.');
         }
@@ -542,9 +590,12 @@ export class ServicioSolicitudes {
         changedFields.push('categoryId');
       }
 
+      // Condición: input.assetId !== undefined && input.assetId !== request.assetId.
       if (input.assetId !== undefined && input.assetId !== request.assetId) {
+        // Condición: input.assetId.
         if (input.assetId) {
           const asset = await repo.buscarEquipo(input.assetId);
+          // Condición: !asset || asset.siteId !== request.siteId.
           if (!asset || asset.siteId !== request.siteId) {
             throw new ErrorDominio(
               'EQUIPO_INVALIDO',
@@ -557,6 +608,7 @@ export class ServicioSolicitudes {
         changedFields.push('assetId');
       }
 
+      // Condición: input.priority !== undefined && input.priority !== request.priority.
       if (input.priority !== undefined && input.priority !== request.priority) {
         const sla = await this.loadSla(repo);
         updates.priority = input.priority;
@@ -569,6 +621,7 @@ export class ServicioSolicitudes {
         changedFields.push('priority');
       }
 
+      // Condición: changedFields.length === 0.
       if (changedFields.length === 0) {
         const detail = await repo.obtenerDetalleSolicitud(requestId);
         return detail ?? this.fallbackDetail(request);
@@ -623,6 +676,7 @@ export class ServicioSolicitudes {
     actor: ContextoActor,
     filter: FiltroListaSolicitudes
   ): Promise<{ data: ElementoListaSolicitudes[]; total: number }> {
+    // Condición: filter.from && filter.to && filter.from > filter.to.
     if (filter.from && filter.to && filter.from > filter.to) {
       throw new ErrorDominio('RANGO_INVALIDO', 400, 'La fecha inicial no puede ser posterior a la final.');
     }
@@ -630,6 +684,7 @@ export class ServicioSolicitudes {
     let forcedClientId = filter.clientId;
     let forcedTechnicianId = filter.technicianId;
 
+    // Condición: actor.role === 'CLIENTE'.
     if (actor.role === 'CLIENTE') {
       forcedClientId = actor.clientId ?? '00000000-0000-0000-0000-000000000000';
       forcedTechnicianId = undefined;
@@ -666,6 +721,7 @@ export class ServicioSolicitudes {
     actor: ContextoActor
   ): Promise<RegistroDetalleSolicitud> {
     const request = await this.repository.obtenerDetalleSolicitud(requestId);
+    // Condición: !request.
     if (!request) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
     }
@@ -684,6 +740,7 @@ export class ServicioSolicitudes {
     actor: ContextoActor
   ): Promise<RegistroDetalleHistorialSolicitud[]> {
     const request = await this.repository.buscarSolicitudPorId(requestId);
+    // Condición: !request.
     if (!request) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
     }
@@ -698,10 +755,12 @@ export class ServicioSolicitudes {
    * @param actor - Valor de actor.
    */
   private assertCanView(request: RegistroSolicitudServicio, actor: ContextoActor): void {
+    // Condición: actor.role === 'CLIENTE' && request.clientId !== actor.clientId.
     if (actor.role === 'CLIENTE' && request.clientId !== actor.clientId) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
     }
 
+    // Condición: actor.role === 'TECNICO' && (!actor.technicianId || request.assignedTechnicianId !== actor.technicianId).
     if (
       actor.role === 'TECNICO' &&
       (!actor.technicianId || request.assignedTechnicianId !== actor.technicianId)
@@ -764,8 +823,11 @@ export class ServicioSolicitudes {
     action: TransicionDto['action'],
     to: EstadoSolicitud
   ): TipoNotificacion {
+    // Condición: action === 'reapertura'.
     if (action === 'reapertura') return 'REAPERTURA';
+    // Condición: to === 'CERRADA'.
     if (to === 'CERRADA') return 'CIERRE';
+    // Condición: to === 'PENDIENTE_INFO'.
     if (to === 'PENDIENTE_INFO') return 'INFO_REQUERIDA';
     return 'CAMBIO_ESTADO';
   }
@@ -775,6 +837,7 @@ export class ServicioSolicitudes {
    * @param to - Valor de to.
    */
   private notificationTitle(to: EstadoSolicitud): string {
+    // Selección según to.
     switch (to) {
       case 'APROBADA':
         return 'Solicitud aprobada';
@@ -800,6 +863,7 @@ export class ServicioSolicitudes {
    * @param notifications - Valor de notifications.
    */
   private publishNotifications(notifications: RegistroNotificacionSolicitud[]): void {
+    // Bucle: for (const notification of notifications) { .
     for (const notification of notifications) {
       hubSse.publishToUsers([notification.userId], {
         id: notification.id,

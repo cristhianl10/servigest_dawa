@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/ForgotPasswordPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../lib/api';
@@ -16,6 +23,7 @@ export function PaginaOlvidarContrasena() {
     event.preventDefault();
     setSubmitting(true);
     setError(null);
+    // Bloque con manejo controlado de errores.
     try {
       await api.enviar('/auth/forgot-password', { email }, { auth: false });
       setSent(true);

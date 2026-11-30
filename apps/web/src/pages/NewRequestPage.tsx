@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/NewRequestPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -73,6 +80,7 @@ export function PaginaNuevaSolicitud() {
   }, [siteId]);
 
   useEffect(() => {
+    // Condición: !categoryId && categories.length > 0.
     if (!categoryId && categories.length > 0) {
       setCategoryId(String(categories[0].id));
     }
@@ -80,16 +88,19 @@ export function PaginaNuevaSolicitud() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    // Condición: !siteId.
     if (!siteId) {
       aviso.fallo('Selecciona una sede');
       return;
     }
+    // Condición: !categoryId.
     if (!categoryId) {
       aviso.fallo('Selecciona una categoría');
       return;
     }
 
     setSubmitting(true);
+    // Bloque con manejo controlado de errores.
     try {
       const created = await api.enviar<ResumenSolicitud>('/solicitudes', {
         siteId,
@@ -187,6 +198,7 @@ export function PaginaNuevaSolicitud() {
                   onChange={(event) => {
                     setCategoryId(event.target.value);
                     const category = categories.find((item) => item.id === Number(event.target.value));
+                    // Condición: category.
                     if (category) setPriority(category.defaultPriority);
                   }}
                   required

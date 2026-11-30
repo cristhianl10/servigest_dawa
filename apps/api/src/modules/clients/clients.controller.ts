@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/clients/clients.controller.ts
+ * implementa el módulo clients (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import {
   esquemaFiltroListaClientes,
@@ -75,6 +82,7 @@ export class ControladorClientes {
   constructor(private readonly service: ServicioClientes) {}
 
   public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const filter = esquemaFiltroListaClientes.parse(req.query);
       const result = await this.service.listarClientes(filter);
@@ -93,6 +101,7 @@ export class ControladorClientes {
   };
 
   public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       this.assertClientAccess(res, req.params.id);
       const client = await this.service.obtenerCliente(req.params.id);
@@ -104,6 +113,7 @@ export class ControladorClientes {
   };
 
   public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearCliente.parse(req.body);
       const client = await this.service.crearCliente(input);
@@ -114,6 +124,7 @@ export class ControladorClientes {
   };
 
   public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaActualizarCliente.parse(req.body);
       const client = await this.service.actualizarCliente(req.params.id, input);
@@ -124,6 +135,7 @@ export class ControladorClientes {
   };
 
   public desactivar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       await this.service.desactivarCliente(req.params.id);
       res.status(204).send();
@@ -133,6 +145,7 @@ export class ControladorClientes {
   };
 
   public listarSedes = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       this.assertClientAccess(res, req.params.id);
       const sites = await this.service.listarSedes(req.params.id);
@@ -143,6 +156,7 @@ export class ControladorClientes {
   };
 
   public crearSede = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearSede.parse(req.body);
       const site = await this.service.crearSede(req.params.id, input);
@@ -153,6 +167,7 @@ export class ControladorClientes {
   };
 
   public actualizarSede = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaActualizarSede.parse(req.body);
       const site = await this.service.actualizarSede(req.params.id, input);
@@ -163,6 +178,7 @@ export class ControladorClientes {
   };
 
   public desactivarSede = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       await this.service.desactivarSede(req.params.id);
       res.status(204).send();
@@ -172,6 +188,7 @@ export class ControladorClientes {
   };
 
   public listarEquipos = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const site = await this.service.obtenerSede(req.params.id);
       this.assertClientAccess(res, site.clientId);
@@ -183,6 +200,7 @@ export class ControladorClientes {
   };
 
   public crearEquipo = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearEquipo.parse(req.body);
       const asset = await this.service.crearEquipo(req.params.id, input);
@@ -193,6 +211,7 @@ export class ControladorClientes {
   };
 
   public actualizarEquipo = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaActualizarEquipo.parse(req.body);
       const asset = await this.service.actualizarEquipo(req.params.id, input);
@@ -209,6 +228,7 @@ export class ControladorClientes {
    */
   private assertClientAccess(res: Response, clientId: string): void {
     const user = res.locals.user;
+    // Condición: user?.role === 'CLIENTE' && user.clientId !== clientId.
     if (user?.role === 'CLIENTE' && user.clientId !== clientId) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Cliente no encontrado.');
     }

@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/requests/requests.repository.ts
+ * implementa el módulo requests (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Prisma, PrismaClient } from '@prisma/client';
 import type { Prioridad } from '@servigest/shared';
 import type { EstadoSolicitud } from '@servigest/shared';
@@ -477,6 +484,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
    * @param work - Valor de work.
    */
   public async transaction<T>(work: (repo: IRepositorioSolicitudes) => Promise<T>): Promise<T> {
+    // Condición: this.tx.
     if (this.tx) {
       return work(new RepositorioSolicitudesPrisma(this.db, this.tx));
     }
@@ -581,12 +589,15 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
       'version',
     ] as const;
 
+    // Bucle: for (const field of scalarFields) { .
     for (const field of scalarFields) {
+      // Condición: updates[field] !== undefined.
       if (updates[field] !== undefined) {
         data[field] = updates[field];
       }
     }
 
+    // Condición: updates.statusId !== undefined.
     if (updates.statusId !== undefined) {
       data.statusId = updates.statusId;
     } else if (updates.status !== undefined) {
@@ -608,16 +619,22 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
   public async listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }> {
     const where: Prisma.ServiceRequestWhereInput = {};
 
+    // Condición: query.clientId.
     if (query.clientId) where.clientId = query.clientId;
+    // Condición: query.assignedTechnicianId.
     if (query.assignedTechnicianId) where.assignedTechnicianId = query.assignedTechnicianId;
+    // Condición: query.priority.
     if (query.priority) where.priority = query.priority;
+    // Condición: query.categoryId.
     if (query.categoryId) where.categoryId = query.categoryId;
 
+    // Condición: query.status.
     if (query.status) {
       const statuses = Array.isArray(query.status) ? query.status : [query.status];
       where.status = { code: { in: statuses } };
     }
 
+    // Condición: query.overdue.
     if (query.overdue) {
       where.dueAt = { lt: new Date() };
       where.status = {
@@ -626,6 +643,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
       };
     }
 
+    // Condición: query.search.
     if (query.search) {
       where.OR = [
         { code: { contains: query.search, mode: 'insensitive' } },
@@ -633,6 +651,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
       ];
     }
 
+    // Condición: query.from || query.to.
     if (query.from || query.to) {
       where.createdAt = {
         ...(query.from ? { gte: query.from } : {}),
@@ -716,6 +735,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
       },
     });
 
+    // Condición: !row.
     if (!row) return null;
 
     const item = mapearSolicitud(row);
@@ -908,6 +928,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
    */
   public async buscarSede(siteId: string): Promise<RegistroSedeCliente | null> {
     const site = await this.client.clientSite.findUnique({ where: { id: siteId } });
+    // Condición: !site.
     if (!site) return null;
     return {
       id: site.id,
@@ -923,6 +944,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
    */
   public async buscarEquipo(assetId: string): Promise<RegistroEquipo | null> {
     const asset = await this.client.asset.findUnique({ where: { id: assetId } });
+    // Condición: !asset.
     if (!asset) return null;
     return {
       id: asset.id,
@@ -939,6 +961,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
    */
   public async buscarCategoria(categoryId: number): Promise<RegistroCategoriaServicio | null> {
     const category = await this.client.serviceCategory.findUnique({ where: { id: categoryId } });
+    // Condición: !category.
     if (!category) return null;
     return {
       id: category.id,
@@ -962,6 +985,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
         specialties: { select: { specialtyId: true } },
       },
     });
+    // Condición: !technician.
     if (!technician) return null;
     return {
       id: technician.id,
@@ -981,6 +1005,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
    */
   public async obtenerIdEstado(code: EstadoSolicitud): Promise<number> {
     const status = await this.client.requestStatus.findUnique({ where: { code } });
+    // Condición: !status.
     if (!status) throw new Error(`Estado desconocido: ${code}`);
     return status.id;
   }
@@ -1009,9 +1034,11 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
       'sla.baja.hours': 'BAJA',
     };
 
+    // Bucle: for (const row of rows) { .
     for (const row of rows) {
       const priority = keys[row.key];
       const value = typeof row.value === 'number' ? row.value : Number(row.value);
+      // Condición: priority && Number.isFinite(value) && value > 0.
       if (priority && Number.isFinite(value) && value > 0) {
         map[priority] = value;
       }
@@ -1053,6 +1080,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
   public async crearNotificaciones(
     inputs: EntradaNotificacionSolicitud[]
   ): Promise<RegistroNotificacionSolicitud[]> {
+    // Condición: inputs.length === 0.
     if (inputs.length === 0) return [];
 
     const created = await this.client.notification.createManyAndReturn({
@@ -1082,6 +1110,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
    * @param sort - Valor de sort.
    */
   private construirOrden(sort?: OrdenSolicitud): Prisma.ServiceRequestOrderByWithRelationInput {
+    // Selección según sort.
     switch (sort) {
       case 'dueAt':
         return { dueAt: 'asc' };
@@ -1109,6 +1138,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
    * @param now - Valor de now.
    */
   private estaVencida(request: RegistroSolicitudServicio, now: Date): boolean {
+    // Condición: ESTADOS_CERRADOS.includes(request.status).
     if (ESTADOS_CERRADOS.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();
   }
@@ -1256,6 +1286,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     updates: Partial<RegistroSolicitudServicio>
   ): Promise<RegistroSolicitudServicio> {
     const current = this.requests.get(id);
+    // Condición: !current.
     if (!current) throw new Error('Request not found');
     const updated = { ...current, ...updates, updatedAt: new Date() };
     this.requests.set(id, updated);
@@ -1269,18 +1300,24 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
   public async listarSolicitudes(query: ConsultaListaSolicitudes): Promise<{ data: ElementoListaSolicitudes[]; total: number }> {
     let list = Array.from(this.requests.values());
 
+    // Condición: query.clientId.
     if (query.clientId) list = list.filter((request) => request.clientId === query.clientId);
+    // Condición: query.assignedTechnicianId.
     if (query.assignedTechnicianId) {
       list = list.filter((request) => request.assignedTechnicianId === query.assignedTechnicianId);
     }
+    // Condición: query.priority.
     if (query.priority) list = list.filter((request) => request.priority === query.priority);
+    // Condición: query.categoryId.
     if (query.categoryId) list = list.filter((request) => request.categoryId === query.categoryId);
 
+    // Condición: query.status.
     if (query.status) {
       const statuses = Array.isArray(query.status) ? query.status : [query.status];
       list = list.filter((request) => statuses.includes(request.status));
     }
 
+    // Condición: query.search.
     if (query.search) {
       const term = query.search.toLowerCase();
       list = list.filter(
@@ -1290,8 +1327,11 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
       );
     }
 
+    // Condición: query.from.
     if (query.from) list = list.filter((request) => request.createdAt >= query.from!);
+    // Condición: query.to.
     if (query.to) list = list.filter((request) => request.createdAt <= query.to!);
+    // Condición: query.overdue.
     if (query.overdue) {
       const now = new Date();
       list = list.filter((request) => this.estaVencida(request, now));
@@ -1316,6 +1356,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
    */
   public async obtenerDetalleSolicitud(id: string): Promise<RegistroDetalleSolicitud | null> {
     const request = this.requests.get(id);
+    // Condición: !request.
     if (!request) return null;
 
     const site = this.sites.get(request.siteId);
@@ -1383,7 +1424,9 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
    * @param requestId - Valor de requestId.
    */
   public async buscarAsignacionActiva(requestId: string): Promise<RegistroAsignacionSolicitud | null> {
+    // Bucle: for (const assignment of this.assignments.values()) { .
     for (const assignment of this.assignments.values()) {
+      // Condición: assignment.requestId === requestId && assignment.status === 'VIGENTE'.
       if (assignment.requestId === requestId && assignment.status === 'VIGENTE') {
         return { ...assignment };
       }
@@ -1398,6 +1441,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
    */
   public async cerrarAsignacion(assignmentId: string, endedAt: Date): Promise<void> {
     const assignment = this.assignments.get(assignmentId);
+    // Condición: assignment.
     if (assignment) {
       assignment.status = 'FINALIZADA';
       assignment.endedAt = endedAt;
@@ -1410,9 +1454,12 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
    */
   public async contarAsignacionesActivasTecnico(technicianId: string): Promise<number> {
     let count = 0;
+    // Bucle: for (const assignment of this.assignments.values()) { .
     for (const assignment of this.assignments.values()) {
+      // Condición: assignment.technicianId !== technicianId || assignment.status !== 'VIGENTE'.
       if (assignment.technicianId !== technicianId || assignment.status !== 'VIGENTE') continue;
       const request = this.requests.get(assignment.requestId);
+      // Condición: request && !ESTADOS_CERRADOS.includes(request.status).
       if (request && !ESTADOS_CERRADOS.includes(request.status)) count++;
     }
     return count;
@@ -1578,12 +1625,15 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     const direction = sort?.startsWith('-') ? -1 : 1;
     const field = (sort ?? '-createdAt').replace(/^-/, '');
 
+    // Condición: field === 'priority'.
     if (field === 'priority') {
       return (PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority]) * direction;
     }
+    // Condición: field === 'dueAt'.
     if (field === 'dueAt') {
       return (a.dueAt.getTime() - b.dueAt.getTime()) * direction;
     }
+    // Condición: field === 'status'.
     if (field === 'status') {
       return (STATUS_IDS[a.status] - STATUS_IDS[b.status]) * direction;
     }
@@ -1596,6 +1646,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
    * @param now - Valor de now.
    */
   private estaVencida(request: RegistroSolicitudServicio, now: Date): boolean {
+    // Condición: ESTADOS_CERRADOS.includes(request.status).
     if (ESTADOS_CERRADOS.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();
   }

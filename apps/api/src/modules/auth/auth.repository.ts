@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/auth/auth.repository.ts
+ * implementa el módulo auth (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { PrismaClient } from '@prisma/client';
 import type { Rol, ActualizarPerfilDto } from '@servigest/shared';
 import type {
@@ -148,6 +155,7 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
    */
   public async buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null> {
     const token = await this.client.refreshToken.findUnique({ where: { tokenHash } });
+    // Condición: !token.
     if (!token) return null;
     return {
       id: token.id,
@@ -233,6 +241,7 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     tokenHash: string
   ): Promise<RegistroTokenRestablecimiento | null> {
     const token = await this.client.passwordResetToken.findUnique({ where: { tokenHash } });
+    // Condición: !token.
     if (!token) return null;
     return {
       id: token.id,
@@ -266,6 +275,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
   private resetTokens: Map<string, RegistroTokenRestablecimiento> = new Map(); // tokenHash -> Record
 
   constructor(initialUsers: RegistroUsuarioAutenticado[] = []) {
+    // Bucle: for (const u of initialUsers) { .
     for (const u of initialUsers) {
       this.users.set(u.id, { ...u });
     }
@@ -276,7 +286,9 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
    * @param email - Valor de email.
    */
   public async buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null> {
+    // Bucle: for (const u of this.users.values()) { .
     for (const u of this.users.values()) {
+      // Condición: u.email.toLowerCase() === email.toLowerCase().
       if (u.email.toLowerCase() === email.toLowerCase()) {
         return { ...u };
       }
@@ -305,6 +317,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     lockedUntil: Date | null
   ): Promise<void> {
     const user = this.users.get(userId);
+    // Condición: user.
     if (user) {
       user.failedAttempts = attempts;
       user.lockedUntil = lockedUntil;
@@ -317,6 +330,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
    */
   public async registrarInicioSesionExitoso(userId: string): Promise<void> {
     const user = this.users.get(userId);
+    // Condición: user.
     if (user) {
       user.failedAttempts = 0;
       user.lockedUntil = null;
@@ -359,6 +373,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
    */
   public async revocarTokenRefresco(tokenHash: string): Promise<void> {
     const token = this.refreshTokens.get(tokenHash);
+    // Condición: token && !token.revokedAt.
     if (token && !token.revokedAt) {
       token.revokedAt = new Date();
     }
@@ -370,7 +385,9 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
    */
   public async revocarTodosTokensRefresco(userId: string): Promise<void> {
     const now = new Date();
+    // Bucle: for (const token of this.refreshTokens.values()) { .
     for (const token of this.refreshTokens.values()) {
+      // Condición: token.userId === userId && !token.revokedAt.
       if (token.userId === userId && !token.revokedAt) {
         token.revokedAt = now;
       }
@@ -384,10 +401,13 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
    */
   public async actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado> {
     const user = this.users.get(userId);
+    // Condición: !user.
     if (!user) {
       throw new Error('USUARIO_NO_ENCONTRADO');
     }
+    // Condición: input.fullName !== undefined.
     if (input.fullName !== undefined) user.fullName = input.fullName;
+    // Condición: input.phone !== undefined.
     if (input.phone !== undefined) user.phone = input.phone;
     return { ...user };
   }
@@ -399,6 +419,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
    */
   public async actualizarContrasena(userId: string, passwordHash: string): Promise<void> {
     const user = this.users.get(userId);
+    // Condición: !user.
     if (!user) {
       throw new Error('USUARIO_NO_ENCONTRADO');
     }
@@ -442,7 +463,9 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
    * @param id - Valor de id.
    */
   public async marcarTokenRestablecimientoUsado(id: string): Promise<void> {
+    // Bucle: for (const token of this.resetTokens.values()) { .
     for (const token of this.resetTokens.values()) {
+      // Condición: token.id === id.
       if (token.id === id) {
         token.usedAt = new Date();
       }

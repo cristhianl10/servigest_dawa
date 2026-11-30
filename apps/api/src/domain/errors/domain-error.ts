@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/domain/errors/domain-error.ts
+ * contiene reglas de dominio puras, sin dependencias de infraestructura.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { CodigoError, DetalleErrorApi } from '@servigest/shared';
 
 /**

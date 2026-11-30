@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/NotFoundPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Link } from 'react-router-dom';
 import { Icono } from '../components/Icon';
 

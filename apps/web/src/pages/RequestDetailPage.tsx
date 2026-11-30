@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/RequestDetailPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -117,6 +124,7 @@ export function PaginaDetalleSolicitud() {
     queryKey: ['technicians', 'assign', request?.category?.specialtyId],
     queryFn: () => {
       const params = new URLSearchParams({ page: '1', pageSize: '100', availability: 'DISPONIBLE' });
+      // Condición: request?.category?.specialtyId.
       if (request?.category?.specialtyId) params.set('specialtyId', String(request.category.specialtyId));
       return api.listar<Tecnico>(`/tecnicos?${params.toString()}`);
     },
@@ -124,6 +132,7 @@ export function PaginaDetalleSolicitud() {
   });
 
   const actions = useMemo(() => {
+    // Condición: !request || !user.
     if (!request || !user) return [];
     return (ACTION_RULES[request.status] ?? []).filter((option) =>
       ACTION_ROLES[option.action]?.includes(user.role)
@@ -142,16 +151,20 @@ export function PaginaDetalleSolicitud() {
 
   const submitAction = async (event: FormEvent) => {
     event.preventDefault();
+    // Condición: !request || !selectedAction.
     if (!request || !selectedAction) return;
 
     const field = selectedAction.field;
+    // Condición: field && actionText.trim().length < (selectedAction.minLength ?? 1).
     if (field && actionText.trim().length < (selectedAction.minLength ?? 1)) {
       aviso.fallo('Comentario demasiado corto', `Mínimo ${selectedAction.minLength} caracteres.`);
       return;
     }
 
     setSubmitting(true);
+    // Bloque con manejo controlado de errores.
     try {
+      // Condición: selectedAction.action === 'reapertura'.
       if (selectedAction.action === 'reapertura') {
         await api.enviar(`/solicitudes/${request.id}/reabrir`, {
           reason: actionText.trim(),
@@ -162,6 +175,7 @@ export function PaginaDetalleSolicitud() {
           action: selectedAction.action,
           version: request.version,
         };
+        // Condición: field.
         if (field) body[field] = actionText.trim();
         await api.actualizar(`/solicitudes/${request.id}/estado`, body);
       }
@@ -177,14 +191,17 @@ export function PaginaDetalleSolicitud() {
 
   const submitAssignment = async (event: FormEvent) => {
     event.preventDefault();
+    // Condición: !request || !technicianId.
     if (!request || !technicianId) return;
 
+    // Condición: request.currentAssignment && assignReason.trim().length < 10.
     if (request.currentAssignment && assignReason.trim().length < 10) {
       aviso.fallo('Motivo requerido', 'La reasignación exige un motivo de al menos 10 caracteres.');
       return;
     }
 
     setSubmitting(true);
+    // Bloque con manejo controlado de errores.
     try {
       await api.enviar(`/solicitudes/${request.id}/asignaciones`, {
         technicianId,
@@ -204,12 +221,15 @@ export function PaginaDetalleSolicitud() {
   };
 
   const uploadAttachment = async (file: File | undefined) => {
+    // Condición: !file || !request.
     if (!file || !request) return;
+    // Condición: file.size > 10 * 1024 * 1024.
     if (file.size > 10 * 1024 * 1024) {
       aviso.fallo('Archivo demasiado grande', 'El máximo permitido es 10 MB.');
       return;
     }
     setUploading(true);
+    // Bloque con manejo controlado de errores.
     try {
       await api.subir<Adjunto>(`/solicitudes/${request.id}/adjuntos`, file);
       aviso.exito('Adjunto cargado');
@@ -222,6 +242,7 @@ export function PaginaDetalleSolicitud() {
   };
 
   const downloadAttachment = async (attachment: Adjunto) => {
+    // Bloque con manejo controlado de errores.
     try {
       const blob = await descargarApi(`/solicitudes/${id}/adjuntos/${attachment.id}`);
       const url = URL.createObjectURL(blob);
@@ -236,7 +257,9 @@ export function PaginaDetalleSolicitud() {
   };
 
   const deleteAttachment = async (attachment: Adjunto) => {
+    // Condición: !window.confirm(`¿Eliminar el adjunto "${attachment.fileName}"?`).
     if (!window.confirm(`¿Eliminar el adjunto "${attachment.fileName}"?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/solicitudes/${id}/adjuntos/${attachment.id}`);
       aviso.exito('Adjunto eliminado');
@@ -246,8 +269,11 @@ export function PaginaDetalleSolicitud() {
     }
   };
 
+  // Condición: query.isLoading.
   if (query.isLoading) return <BloqueCarga label="Cargando expediente…" />;
+  // Condición: query.isError.
   if (query.isError) return <BloqueError error={query.error} onRetry={() => void query.refetch()} />;
+  // Condición: !request.
   if (!request) return null;
 
   const canDeleteAttachment = (attachment: Adjunto) =>

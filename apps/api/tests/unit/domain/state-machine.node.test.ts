@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/domain/state-machine.node.test.ts
+ * contiene reglas de dominio puras, sin dependencias de infraestructura.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import {

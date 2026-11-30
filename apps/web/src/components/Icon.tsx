@@ -1,6 +1,10 @@
 /**
- * Define el tipo NombreIcono para Icon.
+ * apps/web/src/components/Icon.tsx
+ * define un componente reutilizable de interfaz.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
  */
+
 export type NombreIcono =
   | 'dashboard'
   | 'ticket'

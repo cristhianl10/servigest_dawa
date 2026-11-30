@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/domain/state-machine.test.ts
+ * contiene reglas de dominio puras, sin dependencias de infraestructura.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it, expect } from 'vitest';
 import {
   validarTransicion,
@@ -55,6 +62,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
       )
     ).toThrow(ErrorDominio);
 
+    // Bloque con manejo controlado de errores.
     try {
       validarTransicion(baseRequest, { action: 'iniciar', version: 1 }, tecnicoActor);
     } catch (err: any) {
@@ -72,6 +80,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
       )
     ).toThrow(ErrorDominio);
 
+    // Bloque con manejo controlado de errores.
     try {
       validarTransicion(baseRequest, { action: 'aprobar', version: 2 }, coordinadorActor);
     } catch (err: any) {
@@ -89,6 +98,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
       )
     ).toThrow(ErrorDominio);
 
+    // Bloque con manejo controlado de errores.
     try {
       validarTransicion(baseRequest, { action: 'aprobar', version: 1 }, clienteActor);
     } catch (err: any) {
@@ -113,6 +123,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
       )
     ).toThrow(ErrorDominio);
 
+    // Bloque con manejo controlado de errores.
     try {
       validarTransicion(assignedRequest, { action: 'iniciar', version: 2 }, tecnicoActor);
     } catch (err: any) {
@@ -137,6 +148,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
       )
     ).toThrow(ErrorDominio);
 
+    // Bloque con manejo controlado de errores.
     try {
       validarTransicion(resueltaSinResolucion, { action: 'cerrar', version: 4 }, coordinadorActor);
     } catch (err: any) {
@@ -161,6 +173,7 @@ describe('Máquina de Estados - Transiciones y Reglas de Negocio (RN-01 a RN-08)
       )
     ).toThrow(ErrorDominio);
 
+    // Bloque con manejo controlado de errores.
     try {
       validarTransicion(closedRequest, { action: 'iniciar', version: 5 }, tecnicoActor);
     } catch (err: any) {

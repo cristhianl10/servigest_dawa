@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/attachments/attachments.service.ts
+ * implementa el módulo attachments (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { randomUUID } from 'node:crypto';
 import {
   TIPOS_MIME_ADJUNTO_PERMITIDOS,
@@ -63,10 +70,12 @@ const EXTENSIONS: Record<string, string> = {
  * @param buffer - Valor de buffer.
  */
 function detectarTipoMime(buffer: Buffer): string | null {
+  // Condición: buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-'.
   if (buffer.length >= 5 && buffer.subarray(0, 5).toString('ascii') === '%PDF-') {
     return 'application/pdf';
   }
 
+  // Condición: buffer.length >= 8 && buffer[0] === 0x89 && buffer[1] === 0x50 && buffer[2] === 0x4e && buffer[3] === 0x47 && .
   if (
     buffer.length >= 8 &&
     buffer[0] === 0x89 &&
@@ -81,10 +90,12 @@ function detectarTipoMime(buffer: Buffer): string | null {
     return 'image/png';
   }
 
+  // Condición: buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff.
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
     return 'image/jpeg';
   }
 
+  // Condición: buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('.
   if (
     buffer.length >= 12 &&
     buffer.subarray(0, 4).toString('ascii') === 'RIFF' &&
@@ -137,6 +148,7 @@ export class ServicioAdjuntos {
     const request = await this.requests.obtenerSolicitudPorId(requestId, actor);
     this.assertMutable(request.status);
 
+    // Condición: !file || !file.buffer || file.size <= 0.
     if (!file || !file.buffer || file.size <= 0) {
       throw new ErrorDominio(
         'ADJUNTO_INVALIDO',
@@ -145,6 +157,7 @@ export class ServicioAdjuntos {
       );
     }
 
+    // Condición: file.size > TAMANO_MAXIMO_ADJUNTO_BYTES.
     if (file.size > TAMANO_MAXIMO_ADJUNTO_BYTES) {
       throw new ErrorDominio(
         'ADJUNTO_INVALIDO',
@@ -153,6 +166,7 @@ export class ServicioAdjuntos {
       );
     }
 
+    // Condición: !TIPOS_MIME_ADJUNTO_PERMITIDOS.includes( file.mimetype as (typeof TIPOS_MIME_ADJUNTO_PERMITIDOS)[number] ).
     if (
       !TIPOS_MIME_ADJUNTO_PERMITIDOS.includes(
         file.mimetype as (typeof TIPOS_MIME_ADJUNTO_PERMITIDOS)[number]
@@ -166,6 +180,7 @@ export class ServicioAdjuntos {
     }
 
     const detected = detectarTipoMime(file.buffer);
+    // Condición: !detected || detected !== file.mimetype.
     if (!detected || detected !== file.mimetype) {
       throw new ErrorDominio(
         'ADJUNTO_INVALIDO',
@@ -189,6 +204,7 @@ export class ServicioAdjuntos {
       storageKey,
     };
 
+    // Bloque con manejo controlado de errores.
     try {
       return await this.repository.crear(input);
     } catch (err) {
@@ -239,6 +255,7 @@ export class ServicioAdjuntos {
     const attachment = await this.buscarAdjunto(requestId, attachmentId);
 
     const isManager = actor.role === 'ADMIN' || actor.role === 'COORDINADOR';
+    // Condición: !isManager && attachment.uploadedBy !== actor.id.
     if (!isManager && attachment.uploadedBy !== actor.id) {
       throw new ErrorDominio(
         'SIN_PERMISO',
@@ -262,6 +279,7 @@ export class ServicioAdjuntos {
     attachmentId: string
   ): Promise<RegistroAdjunto> {
     const attachment = await this.repository.buscarPorId(attachmentId);
+    // Condición: !attachment || attachment.requestId !== requestId.
     if (!attachment || attachment.requestId !== requestId) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Adjunto no encontrado.');
     }
@@ -273,6 +291,7 @@ export class ServicioAdjuntos {
    * @param status - Valor de status.
    */
   private assertMutable(status: EstadoSolicitud): void {
+    // Condición: status === 'CERRADA' || status === 'CANCELADA'.
     if (status === 'CERRADA' || status === 'CANCELADA') {
       throw new ErrorDominio(
         'SOLICITUD_CERRADA',

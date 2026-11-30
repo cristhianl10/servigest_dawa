@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/UsersPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useEffect, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Rol } from '@servigest/shared';
@@ -67,8 +74,11 @@ export function PaginaUsuarios() {
     queryKey: ['users', page, search, role, status],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), pageSize: '20' });
+      // Condición: search.trim().
       if (search.trim()) params.set('search', search.trim());
+      // Condición: role.
       if (role) params.set('role', role);
+      // Condición: status.
       if (status) params.set('status', status);
       return api.listar<Usuario>(`/usuarios?${params.toString()}`);
     },
@@ -112,13 +122,16 @@ export function PaginaUsuarios() {
   const submit = async (event: FormEvent) => {
     event.preventDefault();
 
+    // Condición: form.role === 'CLIENTE' && !form.clientId.
     if (form.role === 'CLIENTE' && !form.clientId) {
       aviso.fallo('Cliente requerido', 'Los usuarios con rol Cliente deben estar asociados a un cliente.');
       return;
     }
 
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
+      // Condición: editing.
       if (editing) {
         await api.actualizar(`/usuarios/${editing.id}`, {
           fullName: form.fullName.trim(),
@@ -148,7 +161,9 @@ export function PaginaUsuarios() {
   };
 
   const deactivate = async (user: Usuario) => {
+    // Condición: !window.confirm(`¿Desactivar a ${user.fullName}?`).
     if (!window.confirm(`¿Desactivar a ${user.fullName}?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/usuarios/${user.id}`);
       aviso.exito('Usuario desactivado');
@@ -159,6 +174,7 @@ export function PaginaUsuarios() {
   };
 
   const activate = async (user: Usuario) => {
+    // Bloque con manejo controlado de errores.
     try {
       await api.actualizar(`/usuarios/${user.id}`, { status: 'ACTIVO' });
       aviso.exito('Usuario reactivado');

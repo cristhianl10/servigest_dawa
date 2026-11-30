@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/attachments/attachments.repository.ts
+ * implementa el módulo attachments (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { PrismaClient } from '@prisma/client';
 
 /**

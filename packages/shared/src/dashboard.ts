@@ -1,3 +1,10 @@
+/**
+ * packages/shared/src/dashboard.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { z } from 'zod';
 
 /**
@@ -43,6 +50,7 @@ export const esquemaConsultaPanel = z
  */
     const to = value.to.getTime();
 
+    // Condición: from > to.
     if (from > to) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -59,6 +67,7 @@ export const esquemaConsultaPanel = z
  * Valor days utilizado en dashboard.
  */
     const days = Math.floor((to - from) / 86_400_000) + 1;
+    // Condición: days > 366.
     if (days > 366) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

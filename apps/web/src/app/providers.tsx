@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/app/providers.tsx
+ * agrupa código del proyecto ServiGest.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState, type ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProveedorAutenticacion } from '../auth/AuthContext';

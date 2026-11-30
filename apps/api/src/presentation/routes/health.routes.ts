@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/presentation/routes/health.routes.ts
+ * contiene middleware y rutas de la capa de presentación HTTP.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Router, Request, Response } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
 
@@ -51,9 +58,11 @@ export async function checkDatabase(
     .then(() => 'UP' as EstadoBaseDatos)
     .catch(() => 'DOWN' as EstadoBaseDatos);
 
+  // Bloque con manejo controlado de errores.
   try {
     return await Promise.race([query, timeout]);
   } finally {
+    // Condición: timer.
     if (timer) clearTimeout(timer);
   }
 }

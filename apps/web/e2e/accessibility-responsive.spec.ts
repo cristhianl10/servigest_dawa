@@ -1,3 +1,10 @@
+/**
+ * apps/web/e2e/accessibility-responsive.spec.ts
+ * describe pruebas end-to-end con Playwright.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { expect, test, type Page } from '@playwright/test';
 
 /**

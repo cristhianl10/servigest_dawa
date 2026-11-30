@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/auth/crypto.util.ts
+ * implementa el módulo auth (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 
@@ -101,6 +108,7 @@ export class UtilCriptografia {
     options: OpcionesVerificacionJwt = {}
   ): T {
     const parts = token.split('.');
+    // Condición: parts.length !== 3.
     if (parts.length !== 3) {
       throw new Error('TOKEN_MALFORMADO');
     }
@@ -111,6 +119,7 @@ export class UtilCriptografia {
       .update(`${headerB64}.${payloadB64}`)
       .digest('base64url');
 
+    // Condición: signature.length !== expectedSig.length || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expecte.
     if (
       signature.length !== expectedSig.length ||
       !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expectedSig))
@@ -125,16 +134,19 @@ export class UtilCriptografia {
     };
 
     const now = Math.floor(Date.now() / 1000);
+    // Condición: payload.exp && payload.exp < now.
     if (payload.exp && payload.exp < now) {
       throw new Error('TOKEN_EXPIRADO');
     }
 
     const issuer = options.issuer ?? this.JWT_ISSUER;
+    // Condición: issuer && payload.iss !== issuer.
     if (issuer && payload.iss !== issuer) {
       throw new Error('EMISOR_INVALIDO');
     }
 
     const audience = options.audience ?? this.JWT_AUDIENCE;
+    // Condición: audience && payload.aud !== audience.
     if (audience && payload.aud !== audience) {
       throw new Error('AUDIENCIA_INVALIDA');
     }

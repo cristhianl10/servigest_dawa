@@ -1,3 +1,10 @@
+/**
+ * apps/web/e2e/authorization-matrix.spec.ts
+ * describe pruebas end-to-end con Playwright.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { expect, test, type APIRequestContext } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 
@@ -182,6 +189,7 @@ test('matriz de autorización por rol e IDOR', async ({ request }) => {
     ['/feriados/2099-01-01', 'DELETE'],
   ];
 
+  // Bucle: for (const [path, method] of mutableGuards) { .
   for (const [path, method] of mutableGuards) {
     await expect(estado(request, cliente, path, method), `${method} ${path} CLIENTE`).resolves.toBe(403);
     await expect(estado(request, tecnico, path, method), `${method} ${path} TECNICO`).resolves.toBe(403);

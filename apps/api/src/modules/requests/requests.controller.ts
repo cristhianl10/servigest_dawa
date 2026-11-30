@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/requests/requests.controller.ts
+ * implementa el módulo requests (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import { ServicioSolicitudes } from './requests.service.ts';
 import {
@@ -20,6 +27,7 @@ export class ControladorSolicitudes {
   }
 
   public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const validated = esquemaRegistrarSolicitud.parse(req.body);
       const actor = res.locals.user;
@@ -34,6 +42,7 @@ export class ControladorSolicitudes {
   };
 
   public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const validatedFilter = esquemaFiltroListaSolicitudes.parse(req.query);
       const actor = res.locals.user;
@@ -54,6 +63,7 @@ export class ControladorSolicitudes {
   };
 
   public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const validated = esquemaEditarSolicitud.parse(req.body);
       const actor = res.locals.user;
@@ -68,6 +78,7 @@ export class ControladorSolicitudes {
   };
 
   public reopen = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const validated = esquemaReabrirSolicitud.parse(req.body);
       const actor = res.locals.user;
@@ -82,6 +93,7 @@ export class ControladorSolicitudes {
   };
 
   public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const actor = res.locals.user;
       const request = await this.service.obtenerSolicitudPorId(req.params.id, actor);
@@ -95,6 +107,7 @@ export class ControladorSolicitudes {
   };
 
   public transition = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const validated = esquemaTransicion.parse(req.body);
       const actor = res.locals.user;
@@ -109,6 +122,7 @@ export class ControladorSolicitudes {
   };
 
   public assign = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const validated = esquemaAsignarTecnico.parse(req.body);
       const actor = res.locals.user;
@@ -123,6 +137,7 @@ export class ControladorSolicitudes {
   };
 
   public obtenerHistorial = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const actor = res.locals.user;
       const history = await this.service.obtenerHistorial(req.params.id, actor);

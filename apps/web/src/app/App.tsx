@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/app/App.tsx
+ * agrupa código del proyecto ServiGest.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequiereAutenticacion } from '../auth/RequireAuth';

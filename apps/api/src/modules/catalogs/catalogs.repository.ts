@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/catalogs/catalogs.repository.ts
+ * implementa el módulo catalogs (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type {
   CrearFeriadoDto,
@@ -267,6 +274,7 @@ export class RepositorioCatalogosPrisma implements IRepositorioCatalogos {
    */
   public async buscarParametroPorClave(key: string): Promise<RegistroParametroSistema | null> {
     const row = await this.client.systemParameter.findUnique({ where: { key } });
+    // Condición: !row.
     if (!row) return null;
     return {
       key: row.key,
@@ -366,18 +374,22 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
       holidays?: RegistroFeriado[];
     } = {}
   ) {
+    // Bucle: for (const specialty of initial.specialties ?? []) { .
     for (const specialty of initial.specialties ?? []) {
       this.specialties.set(specialty.id, { ...specialty });
       this.nextSpecialtyId = Math.max(this.nextSpecialtyId, specialty.id + 1);
     }
+    // Bucle: for (const category of initial.categories ?? []) { .
     for (const category of initial.categories ?? []) {
       this.categories.set(category.id, { ...category });
       this.nextCategoryId = Math.max(this.nextCategoryId, category.id + 1);
     }
     this.statuses = (initial.statuses ?? []).map((status) => ({ ...status }));
+    // Bucle: for (const parameter of initial.parameters ?? []) { .
     for (const parameter of initial.parameters ?? []) {
       this.parameters.set(parameter.key, { ...parameter });
     }
+    // Bucle: for (const holiday of initial.holidays ?? []) { .
     for (const holiday of initial.holidays ?? []) {
       this.holidays.set(holiday.date, { ...holiday });
     }
@@ -406,7 +418,9 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
    * @param code - Valor de code.
    */
   public async buscarEspecialidadPorCodigo(code: string): Promise<RegistroEspecialidad | null> {
+    // Bucle: for (const row of this.specialties.values()) { .
     for (const row of this.specialties.values()) {
+      // Condición: row.code.toLowerCase() === code.toLowerCase().
       if (row.code.toLowerCase() === code.toLowerCase()) return { ...row };
     }
     return null;
@@ -417,7 +431,9 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
    * @param name - Valor de name.
    */
   public async buscarEspecialidadPorNombre(name: string): Promise<RegistroEspecialidad | null> {
+    // Bucle: for (const row of this.specialties.values()) { .
     for (const row of this.specialties.values()) {
+      // Condición: row.name.toLowerCase() === name.toLowerCase().
       if (row.name.toLowerCase() === name.toLowerCase()) return { ...row };
     }
     return null;
@@ -449,6 +465,7 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     input: ActualizarEspecialidadDto
   ): Promise<RegistroEspecialidad> {
     const row = this.specialties.get(id);
+    // Condición: !row.
     if (!row) throw new Error('ESPECIALIDAD_NO_ENCONTRADA');
     Object.assign(row, input);
     return { ...row };
@@ -477,7 +494,9 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
    * @param code - Valor de code.
    */
   public async buscarCategoriaPorCodigo(code: string): Promise<RegistroCategoriaServicio | null> {
+    // Bucle: for (const row of this.categories.values()) { .
     for (const row of this.categories.values()) {
+      // Condición: row.code.toLowerCase() === code.toLowerCase().
       if (row.code.toLowerCase() === code.toLowerCase()) {
         return { ...row, specialty: row.specialty ? { ...row.specialty } : null };
       }
@@ -514,7 +533,9 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     input: ActualizarCategoriaServicioDto
   ): Promise<RegistroCategoriaServicio> {
     const row = this.categories.get(id);
+    // Condición: !row.
     if (!row) throw new Error('CATEGORIA_NO_ENCONTRADA');
+    // Condición: input.specialtyId !== undefined.
     if (input.specialtyId !== undefined) {
       row.specialtyId = input.specialtyId;
       const specialty = this.specialties.get(input.specialtyId);
@@ -522,9 +543,13 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
         ? { id: specialty.id, code: specialty.code, name: specialty.name }
         : null;
     }
+    // Condición: input.code !== undefined.
     if (input.code !== undefined) row.code = input.code;
+    // Condición: input.name !== undefined.
     if (input.name !== undefined) row.name = input.name;
+    // Condición: input.defaultPriority !== undefined.
     if (input.defaultPriority !== undefined) row.defaultPriority = input.defaultPriority;
+    // Condición: input.status !== undefined.
     if (input.status !== undefined) row.status = input.status;
     return { ...row, specialty: row.specialty ? { ...row.specialty } : null };
   }
@@ -566,8 +591,10 @@ export class RepositorioCatalogosMemoria implements IRepositorioCatalogos {
     updatedBy: string
   ): Promise<RegistroParametroSistema> {
     const row = this.parameters.get(key);
+    // Condición: !row.
     if (!row) throw new Error('PARAMETRO_NO_ENCONTRADO');
     row.value = input.value;
+    // Condición: input.description !== undefined.
     if (input.description !== undefined) row.description = input.description;
     row.updatedBy = updatedBy;
     row.updatedAt = new Date();

@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/app.ts
+ * configura la aplicación Express: seguridad, CORS, middlewares y rutas.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import express, { Express } from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';

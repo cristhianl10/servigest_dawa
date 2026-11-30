@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/clients/clients.routes.ts
+ * implementa el módulo clients (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Router } from 'express';
 import { prisma } from '../../infrastructure/prisma/client.ts';
 import { autenticar, autorizar } from '../../presentation/middlewares/auth.ts';

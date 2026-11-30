@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/users/users.service.ts
+ * implementa el módulo users (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type {
   CrearUsuarioDto,
   RegistroRol,
@@ -121,6 +128,7 @@ export class ServicioUsuarios {
    */
   public async obtenerPorId(id: string): Promise<RegistroUsuario> {
     const user = await this.repository.buscarPorId(id);
+    // Condición: !user.
     if (!user) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
@@ -134,6 +142,7 @@ export class ServicioUsuarios {
   public async crear(input: CrearUsuarioDto): Promise<RegistroUsuario> {
     const email = input.email.trim().toLowerCase();
     const existing = await this.repository.buscarPorCorreo(email);
+    // Condición: existing.
     if (existing) {
       throw new ErrorDominio('EMAIL_DUPLICADO', 409, 'El correo ya se encuentra registrado.');
     }
@@ -170,8 +179,10 @@ export class ServicioUsuarios {
       (input.status === 'INACTIVO' && existing.status === 'ACTIVO') ||
       (nextRole !== 'ADMIN' && existing.role === 'ADMIN' && existing.status === 'ACTIVO');
 
+    // Condición: deactivating && existing.role === 'ADMIN' && existing.status === 'ACTIVO'.
     if (deactivating && existing.role === 'ADMIN' && existing.status === 'ACTIVO') {
       const activeAdmins = await this.repository.contarAdministradoresActivos();
+      // Condición: activeAdmins <= 1.
       if (activeAdmins <= 1) {
         throw new ErrorDominio(
           'ENTIDAD_EN_USO',
@@ -196,10 +207,13 @@ export class ServicioUsuarios {
    */
   public async desactivar(id: string): Promise<void> {
     const existing = await this.obtenerPorId(id);
+    // Condición: existing.status === 'INACTIVO'.
     if (existing.status === 'INACTIVO') return;
 
+    // Condición: existing.role === 'ADMIN'.
     if (existing.role === 'ADMIN') {
       const activeAdmins = await this.repository.contarAdministradoresActivos();
+      // Condición: activeAdmins <= 1.
       if (activeAdmins <= 1) {
         throw new ErrorDominio(
           'ENTIDAD_EN_USO',
@@ -229,6 +243,7 @@ export class ServicioUsuarios {
    * @param clientId - Valor de clientId.
    */
   private assertRoleClientConsistency(role: Rol, clientId: string | null): void {
+    // Condición: role === 'CLIENTE' && !clientId.
     if (role === 'CLIENTE' && !clientId) {
       throw new ErrorDominio(
         'VALIDACION_FALLIDA',
@@ -237,6 +252,7 @@ export class ServicioUsuarios {
         [{ field: 'clientId', issue: 'Obligatorio para el rol CLIENTE' }]
       );
     }
+    // Condición: role !== 'CLIENTE' && clientId.
     if (role !== 'CLIENTE' && clientId) {
       throw new ErrorDominio(
         'VALIDACION_FALLIDA',

@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/users/users.controller.ts
+ * implementa el módulo users (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import { esquemaCrearUsuario, esquemaActualizarUsuario, esquemaFiltroListaUsuarios } from '@servigest/shared';
 import type { RegistroUsuario } from './users.service.ts';
@@ -10,6 +17,7 @@ export class ControladorUsuarios {
   constructor(private readonly usersService: ServicioUsuarios) {}
 
   public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const filter = esquemaFiltroListaUsuarios.parse(req.query);
       const result = await this.usersService.listar(filter);
@@ -30,6 +38,7 @@ export class ControladorUsuarios {
   };
 
   public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const user = await this.usersService.obtenerPorId(req.params.id);
       res.status(200).json({ data: this.aSalida(user) });
@@ -39,6 +48,7 @@ export class ControladorUsuarios {
   };
 
   public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearUsuario.parse(req.body);
       const user = await this.usersService.crear(input);
@@ -49,6 +59,7 @@ export class ControladorUsuarios {
   };
 
   public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaActualizarUsuario.parse(req.body);
       const user = await this.usersService.actualizar(req.params.id, input);
@@ -59,6 +70,7 @@ export class ControladorUsuarios {
   };
 
   public desactivar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       await this.usersService.desactivar(req.params.id);
       res.status(204).send();
@@ -68,6 +80,7 @@ export class ControladorUsuarios {
   };
 
   public roles = async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       res.status(200).json({ data: this.usersService.listarRoles() });
     } catch (err) {

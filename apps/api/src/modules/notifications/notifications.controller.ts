@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/notifications/notifications.controller.ts
+ * implementa el módulo notifications (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { NextFunction, Request, Response } from 'express';
 import { esquemaFiltroListaNotificaciones } from '@servigest/shared';
 import { hubSse } from '../../infrastructure/sse/sse-hub.ts';
@@ -28,6 +35,7 @@ export class ControladorNotificaciones {
   constructor(private readonly service: ServicioNotificaciones) {}
 
   public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const filter = esquemaFiltroListaNotificaciones.parse(req.query);
       const result = await this.service.listar(res.locals.user.id, filter);
@@ -47,6 +55,7 @@ export class ControladorNotificaciones {
   };
 
   public marcarLeida = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const notification = await this.service.marcarLeida(
         res.locals.user.id,
@@ -63,6 +72,7 @@ export class ControladorNotificaciones {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       await this.service.marcarTodasLeidas(res.locals.user.id);
       res.status(204).send();

@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/ClientsPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { usarAutenticacion } from '../auth/AuthContext';
@@ -122,7 +129,9 @@ export function PaginaClientes() {
     queryKey: ['clients', page, search, status],
     queryFn: () => {
       const params = new URLSearchParams({ page: String(page), pageSize: '12' });
+      // Condición: search.trim().
       if (search.trim()) params.set('search', search.trim());
+      // Condición: status.
       if (status) params.set('status', status);
       return api.listar<Cliente>(`/clientes?${params.toString()}`);
     },
@@ -139,6 +148,7 @@ export function PaginaClientes() {
   }, [search, status]);
 
   useEffect(() => {
+    // Condición: !selectedClientId && clientsQuery.data?.data.length.
     if (!selectedClientId && clientsQuery.data?.data.length) {
       setSelectedClientId(clientsQuery.data.data[0].id);
     }
@@ -198,6 +208,7 @@ export function PaginaClientes() {
   const submitClient = async (event: FormEvent) => {
     event.preventDefault();
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
       const payload = {
         ruc: clientForm.ruc.trim(),
@@ -207,6 +218,7 @@ export function PaginaClientes() {
         phone: clientForm.phone.trim() || null,
         address: clientForm.address.trim() || null,
       };
+      // Condición: clientModal === 'create'.
       if (clientModal === 'create') {
         const created = await api.enviar<Cliente>('/clientes', payload);
         aviso.exito('Cliente registrado');
@@ -229,7 +241,9 @@ export function PaginaClientes() {
   };
 
   const deactivateClient = async (client: Cliente) => {
+    // Condición: !window.confirm(`¿Desactivar el cliente ${client.businessName}?`).
     if (!window.confirm(`¿Desactivar el cliente ${client.businessName}?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/clientes/${client.id}`);
       aviso.exito('Cliente desactivado');
@@ -260,8 +274,10 @@ export function PaginaClientes() {
 
   const submitSite = async (event: FormEvent) => {
     event.preventDefault();
+    // Condición: !selectedClientId.
     if (!selectedClientId) return;
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
       const payload = {
         name: siteForm.name.trim(),
@@ -270,6 +286,7 @@ export function PaginaClientes() {
         contactName: siteForm.contactName.trim() || null,
         contactPhone: siteForm.contactPhone.trim() || null,
       };
+      // Condición: siteModal === 'create'.
       if (siteModal === 'create') {
         await api.enviar(`/clientes/${selectedClientId}/sedes`, payload);
         aviso.exito('Sede registrada');
@@ -288,7 +305,9 @@ export function PaginaClientes() {
   };
 
   const deactivateSite = async (site: Sede) => {
+    // Condición: !window.confirm(`¿Desactivar la sede ${site.name}?`).
     if (!window.confirm(`¿Desactivar la sede ${site.name}?`)) return;
+    // Bloque con manejo controlado de errores.
     try {
       await api.eliminar(`/sedes/${site.id}`);
       aviso.exito('Sede desactivada');
@@ -318,8 +337,10 @@ export function PaginaClientes() {
 
   const submitAsset = async (event: FormEvent) => {
     event.preventDefault();
+    // Condición: !selectedSiteId.
     if (!selectedSiteId) return;
     setSaving(true);
+    // Bloque con manejo controlado de errores.
     try {
       const payload = {
         code: assetForm.code.trim(),
@@ -327,6 +348,7 @@ export function PaginaClientes() {
         assetType: assetForm.assetType.trim() || null,
         serialNumber: assetForm.serialNumber.trim() || null,
       };
+      // Condición: assetModal === 'create'.
       if (assetModal === 'create') {
         await api.enviar(`/sedes/${selectedSiteId}/equipos`, payload);
         aviso.exito('Equipo registrado');

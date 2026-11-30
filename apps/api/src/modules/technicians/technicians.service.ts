@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/technicians/technicians.service.ts
+ * implementa el módulo technicians (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type {
   CrearTecnicoDto,
   Rol,
@@ -162,7 +169,9 @@ export class ServicioTecnicos {
     actor: SimilarActor
   ): Promise<ResultadoListaTecnicos> {
     let scope: string | undefined;
+    // Condición: actor.role === 'TECNICO'.
     if (actor.role === 'TECNICO') {
+      // Condición: !actor.technicianId.
       if (!actor.technicianId) {
         return { items: [], total: 0 };
       }
@@ -177,10 +186,12 @@ export class ServicioTecnicos {
    * @param actor - Valor de actor.
    */
   public async obtenerPorId(id: string, actor?: SimilarActor): Promise<RegistroTecnico> {
+    // Condición: actor?.role === 'TECNICO' && actor.technicianId !== id.
     if (actor?.role === 'TECNICO' && actor.technicianId !== id) {
       throw new ErrorDominio('SIN_PERMISO', 403, 'Solo puede consultar su propio perfil técnico.');
     }
     const technician = await this.repository.buscarPorId(id);
+    // Condición: !technician.
     if (!technician) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Técnico no encontrado.');
     }
@@ -193,9 +204,11 @@ export class ServicioTecnicos {
    */
   public async crear(input: CrearTecnicoDto): Promise<RegistroTecnico> {
     const user = await this.repository.buscarUsuario(input.userId);
+    // Condición: !user.
     if (!user) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Usuario no encontrado.');
     }
+    // Condición: user.role !== 'TECNICO'.
     if (user.role !== 'TECNICO') {
       throw new ErrorDominio(
         'VALIDACION_FALLIDA',
@@ -204,16 +217,19 @@ export class ServicioTecnicos {
         [{ field: 'userId', issue: 'Rol distinto de TECNICO' }]
       );
     }
+    // Condición: user.status !== 'ACTIVO'.
     if (user.status !== 'ACTIVO') {
       throw new ErrorDominio('TECNICO_NO_DISPONIBLE', 409, 'El usuario técnico está inactivo.');
     }
 
     const existingUser = await this.repository.buscarPorUsuarioId(input.userId);
+    // Condición: existingUser.
     if (existingUser) {
       throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El usuario ya tiene un perfil de técnico.');
     }
 
     const existingCode = await this.repository.buscarPorCodigoEmpleado(input.employeeCode.trim());
+    // Condición: existingCode.
     if (existingCode) {
       throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de empleado ya está registrado.');
     }
@@ -234,8 +250,10 @@ export class ServicioTecnicos {
   public async actualizar(id: string, input: ActualizarTecnicoDto): Promise<RegistroTecnico> {
     await this.obtenerPorId(id);
 
+    // Condición: input.employeeCode.
     if (input.employeeCode) {
       const existing = await this.repository.buscarPorCodigoEmpleado(input.employeeCode.trim());
+      // Condición: existing && existing.id !== id.
       if (existing && existing.id !== id) {
         throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de empleado ya está registrado.');
       }
@@ -291,6 +309,7 @@ export class ServicioTecnicos {
    * @param specialties - Valor de specialties.
    */
   private async validarEspecialidades(specialties: EspecialidadTecnicoDto[]): Promise<void> {
+    // Condición: specialties.length === 0.
     if (specialties.length === 0) {
       throw new ErrorDominio(
         'TECNICO_SIN_ESPECIALIDAD',
@@ -302,6 +321,7 @@ export class ServicioTecnicos {
     const uniqueIds = Array.from(new Set(specialties.map((item) => item.specialtyId)));
     const existing = await this.repository.buscarIdsEspecialidadesExistentes(uniqueIds);
     const missing = uniqueIds.filter((id) => !existing.includes(id));
+    // Condición: missing.length > 0.
     if (missing.length > 0) {
       throw new ErrorDominio(
         'VALIDACION_FALLIDA',

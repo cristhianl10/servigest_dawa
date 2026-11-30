@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/requests/requests.routes.ts
+ * implementa el módulo requests (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Router } from 'express';
 import { ControladorSolicitudes } from './requests.controller.ts';
 import { ServicioSolicitudes } from './requests.service.ts';

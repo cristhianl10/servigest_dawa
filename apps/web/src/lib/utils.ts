@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/lib/utils.ts
+ * agrupa código del proyecto ServiGest.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
 
 /**
@@ -47,8 +54,10 @@ export const ETIQUETAS_ROL: Record<string, string> = {
  * @param value - Valor de value.
  */
 export function formatearFechaHora(value?: string | null): string {
+  // Condición: !value.
   if (!value) return '—';
   const date = new Date(value);
+  // Condición: Number.isNaN(date.getTime()).
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('es-EC', {
     dateStyle: 'medium',
@@ -61,8 +70,10 @@ export function formatearFechaHora(value?: string | null): string {
  * @param value - Valor de value.
  */
 export function formatearFecha(value?: string | null): string {
+  // Condición: !value.
   if (!value) return '—';
   const date = new Date(value);
+  // Condición: Number.isNaN(date.getTime()).
   if (Number.isNaN(date.getTime())) return '—';
   return new Intl.DateTimeFormat('es-EC', { dateStyle: 'medium' }).format(date);
 }
@@ -72,7 +83,9 @@ export function formatearFecha(value?: string | null): string {
  * @param bytes - Valor de bytes.
  */
 export function formatearBytes(bytes: number): string {
+  // Condición: bytes < 1024.
   if (bytes < 1024) return `${bytes} B`;
+  // Condición: bytes < 1024 * 1024.
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -115,6 +128,7 @@ export function tonoPrioridad(priority: Prioridad): string {
  * @param err - Valor de err.
  */
 export function mensajeError(err: unknown): string {
+  // Condición: err instanceof Error && err.message.
   if (err instanceof Error && err.message) return err.message;
   return 'Ocurrió un error inesperado.';
 }

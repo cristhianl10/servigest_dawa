@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/infrastructure/mail/mailer.ts
+ * agrupa adaptadores de infraestructura (Prisma, correo, logging, SSE).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import nodemailer, { type Transporter } from 'nodemailer';
 import { registrador } from '../logging/logger.ts';
 
@@ -18,6 +25,7 @@ export interface ServicioCorreo {
  */
 function construirTransportador(): Transporter | null {
   const host = process.env.SMTP_HOST;
+  // Condición: !host.
   if (!host) return null;
 
   const puerto = Number(process.env.SMTP_PORT ?? 587);
@@ -56,7 +64,9 @@ export function crearServicioCorreo(): ServicioCorreo {
     async enviarRestablecimiento(correo: string, token: string): Promise<void> {
       const enlace = construirEnlace(token);
 
+      // Condición: !transportador.
       if (!transportador) {
+        // Condición: process.env.LOG_RESET_LINK === 'true'.
         if (process.env.LOG_RESET_LINK === 'true') {
           registrador.info({ correo }, `Enlace de restablecimiento (solo desarrollo): ${enlace}`);
         } else {

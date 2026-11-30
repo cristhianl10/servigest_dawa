@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/domain/sla.acceptance.test.ts
+ * contiene reglas de dominio puras, sin dependencias de infraestructura.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it, expect } from 'vitest';
 import { MotorSla, CONFIGURACION_SLA_PREDETERMINADA } from '../../../src/domain/sla/sla-engine';
 

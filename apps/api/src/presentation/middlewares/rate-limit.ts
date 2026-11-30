@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/presentation/middlewares/rate-limit.ts
+ * contiene middleware y rutas de la capa de presentación HTTP.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 
@@ -45,8 +52,11 @@ function clavePara(req: Request): string {
  * @param now - Valor de now.
  */
 function limpieza(now: number): void {
+  // Condición: buckets.size < 1000.
   if (buckets.size < 1000) return;
+  // Bucle: for (const [key, bucket] of buckets) { .
   for (const [key, bucket] of buckets) {
+    // Condición: bucket.resetAt <= now.
     if (bucket.resetAt <= now) buckets.delete(key);
   }
 }
@@ -64,12 +74,14 @@ export function limitadorInicioSesion(req: Request, _res: Response, next: NextFu
   const key = clavePara(req);
   const current = buckets.get(key);
 
+  // Condición: !current || current.resetAt <= now.
   if (!current || current.resetAt <= now) {
     buckets.set(key, { count: 1, resetAt: now + WINDOW_MS });
     next();
     return;
   }
 
+  // Condición: current.count >= MAX_ATTEMPTS.
   if (current.count >= MAX_ATTEMPTS) {
     const retryAfterSeconds = Math.ceil((current.resetAt - now) / 1000);
     next(

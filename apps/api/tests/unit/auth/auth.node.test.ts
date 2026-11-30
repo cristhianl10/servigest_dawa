@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/auth/auth.node.test.ts
+ * contiene pruebas automatizadas del proyecto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { ServicioAutenticacion, type RegistroUsuarioAutenticado } from '../../../src/modules/auth/auth.service.ts';
@@ -86,7 +93,9 @@ describe('Módulo de Seguridad y Autenticación (TC-AUTH / RF-AUTH / NFR-SEG)', 
   it('TC-AUTH-04: al 5to intento fallido se bloquea temporalmente (429 DEMASIADOS_INTENTOS)', async () => {
     const { service } = await crearEscenario();
 
+    // Bucle: for (let i = 0; i < 4; i++) { .
     for (let i = 0; i < 4; i++) {
+      // Bloque con manejo controlado de errores.
       try {
         await service.iniciarSesion('coordinador@servigest.ec', 'ClaveIncorrecta1*');
       } catch (_e) {}

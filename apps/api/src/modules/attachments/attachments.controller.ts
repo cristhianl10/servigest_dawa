@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/attachments/attachments.controller.ts
+ * implementa el módulo attachments (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { NextFunction, Request, Response } from 'express';
 import type { ContextoActor } from '../../domain/state-machine/transitions.ts';
 import type { RegistroAdjunto } from './attachments.repository.ts';
@@ -35,6 +42,7 @@ export class ControladorAdjuntos {
   constructor(private readonly service: ServicioAdjuntos) {}
 
   public subir = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const actor = res.locals.user as ContextoActor;
       const attachment = await this.service.subir(req.params.id, req.file, actor);
@@ -48,6 +56,7 @@ export class ControladorAdjuntos {
   };
 
   public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const actor = res.locals.user as ContextoActor;
       const attachments = await this.service.listar(req.params.id, actor);
@@ -58,6 +67,7 @@ export class ControladorAdjuntos {
   };
 
   public descargar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const actor = res.locals.user as ContextoActor;
       const { attachment, content } = await this.service.descargar(
@@ -77,6 +87,7 @@ export class ControladorAdjuntos {
   };
 
   public eliminar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const actor = res.locals.user as ContextoActor;
       await this.service.eliminar(req.params.id, req.params.attachmentId, actor);

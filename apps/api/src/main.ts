@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/main.ts
+ * es el punto de entrada: carga entorno, crea la aplicación y abre el puerto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import dotenv from 'dotenv';
 dotenv.config();
 

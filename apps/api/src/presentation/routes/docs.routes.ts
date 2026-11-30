@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/presentation/routes/docs.routes.ts
+ * contiene middleware y rutas de la capa de presentación HTTP.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, Router } from 'express';
 import { documentoOpenApi } from '../../docs/openapi.ts';
 
@@ -11,6 +18,7 @@ rutasOpenapi.get('/openapi.json', (_req: Request, res: Response) => {
 });
 
 rutasOpenapi.get('/docs', (_req: Request, res: Response) => {
+  // Condición: process.env.NODE_ENV === 'production'.
   if (process.env.NODE_ENV === 'production') {
     res.status(404).json({ error: { code: 'RECURSO_NO_ENCONTRADO', message: 'No disponible.' } });
     return;

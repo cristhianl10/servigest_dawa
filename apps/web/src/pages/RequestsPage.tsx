@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/RequestsPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -30,9 +37,13 @@ export function PaginaSolicitudes() {
     const params = new URLSearchParams();
     params.set('page', String(page));
     params.set('pageSize', '15');
+    // Condición: deferredSearch.trim().
     if (deferredSearch.trim()) params.set('search', deferredSearch.trim());
+    // Condición: status.
     if (status) params.set('status', status);
+    // Condición: priority.
     if (priority) params.set('priority', priority);
+    // Condición: overdue.
     if (overdue) params.set('overdue', 'true');
     params.set('sort', '-createdAt');
     return params.toString();

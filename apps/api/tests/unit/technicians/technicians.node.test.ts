@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/technicians/technicians.node.test.ts
+ * contiene pruebas automatizadas del proyecto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { ServicioTecnicos } from '../../../src/modules/technicians/technicians.service.ts';

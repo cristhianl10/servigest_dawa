@@ -1,3 +1,10 @@
+/**
+ * packages/shared/src/users.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { z } from 'zod';
 import { ROLES } from './roles.ts';
 import { esquemaContrasena } from './auth.ts';

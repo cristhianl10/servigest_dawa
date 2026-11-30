@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/components/Layout.tsx
+ * define un componente reutilizable de interfaz.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import type { Rol } from '@servigest/shared';
@@ -77,6 +84,7 @@ export function Estructura() {
   const location = useLocation();
   const navigate = useNavigate();
 
+  // Condición: !user.
   if (!user) return null;
 
   const title = TITLES.find((item) => item.match.test(location.pathname))?.title ?? 'ServiGest';

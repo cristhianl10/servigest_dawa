@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/performance/dashboard.performance.test.ts
+ * contiene pruebas automatizadas del proyecto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
@@ -29,6 +36,7 @@ describe('Rendimiento del dashboard (TC-PERF)', () => {
       const createdBy = '00000000-0000-0000-0000-000000000002';
       const lote = 1000;
 
+      // Bucle: for (let loteIndex = 0; loteIndex < 10; loteIndex++) {.
       for (let loteIndex = 0; loteIndex < 10; loteIndex++) {
         const datos = Array.from({ length: lote }, (_, index) => {
           const n = loteIndex * lote + index;
@@ -58,6 +66,7 @@ describe('Rendimiento del dashboard (TC-PERF)', () => {
       const hasta = '2026-12-31';
       const tiempos: number[] = [];
 
+      // Bucle: for (let i = 0; i < MUESTRAS; i++) {.
       for (let i = 0; i < MUESTRAS; i++) {
         const inicio = performance.now();
         const response = await request(app)

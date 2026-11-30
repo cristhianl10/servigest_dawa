@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/lib/types.ts
+ * agrupa código del proyecto ServiGest.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type {
   Prioridad,
   EstadoSolicitud,

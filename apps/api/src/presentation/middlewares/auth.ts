@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/presentation/middlewares/auth.ts
+ * contiene middleware y rutas de la capa de presentación HTTP.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
 import { Rol } from '@servigest/shared';
@@ -24,11 +31,13 @@ export interface CargaUtilJwt {
  */
 export function autenticar(req: Request, res: Response, next: NextFunction): void {
   const authHeader = req.headers.authorization;
+  // Condición: !authHeader.
   if (!authHeader) {
     return next(new ErrorDominio('TOKEN_INVALIDO', 401, 'Cabecera Authorization no proporcionada.'));
   }
 
   const [scheme, token] = authHeader.split(' ');
+  // Condición: scheme !== 'Bearer' || !token.
   if (scheme !== 'Bearer' || !token) {
     return next(new ErrorDominio('TOKEN_INVALIDO', 401, 'Esquema de autenticación debe ser Bearer.'));
   }
@@ -37,6 +46,7 @@ export function autenticar(req: Request, res: Response, next: NextFunction): voi
   const issuer = process.env.JWT_ISSUER || 'servigest-api';
   const audience = process.env.JWT_AUDIENCE || 'servigest-web';
 
+  // Bloque con manejo controlado de errores.
   try {
     const payload = jwt.verify(token, secret, {
       issuer,
@@ -68,6 +78,7 @@ export const autorizar = (...roles: Rol[]) => {
  * Valor user utilizado en auth.
  */
     const user = res.locals.user;
+    // Condición: !user || !roles.includes(user.role).
     if (!user || !roles.includes(user.role)) {
       return next(new ErrorDominio('SIN_PERMISO', 403, 'No tiene permisos para acceder a este recurso.'));
     }

@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/notifications/notifications.repository.ts
+ * implementa el módulo notifications (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { PrismaClient } from '@prisma/client';
 import type { FiltroListaNotificaciones, TipoNotificacion } from '@servigest/shared';
 
@@ -220,6 +227,7 @@ export class RepositorioNotificacionesMemoria implements IRepositorioNotificacio
    */
   public async marcarLeida(id: string, readAt: Date): Promise<RegistroNotificacion> {
     const notification = this.notifications.find((item) => item.id === id);
+    // Condición: !notification.
     if (!notification) {
       throw new Error(`Notification ${id} not found`);
     }
@@ -234,7 +242,9 @@ export class RepositorioNotificacionesMemoria implements IRepositorioNotificacio
    */
   public async marcarTodasLeidas(userId: string, readAt: Date): Promise<number> {
     let count = 0;
+    // Bucle: for (const item of this.notifications) { .
     for (const item of this.notifications) {
+      // Condición: item.userId === userId && item.readAt === null.
       if (item.userId === userId && item.readAt === null) {
         item.readAt = readAt;
         count++;

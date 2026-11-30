@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/technicians/technicians.controller.ts
+ * implementa el módulo technicians (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import {
   esquemaCrearTecnico,
@@ -34,6 +41,7 @@ export class ControladorTecnicos {
   constructor(private readonly service: ServicioTecnicos) {}
 
   public listar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const filter = esquemaFiltroListaTecnicos.parse(req.query);
       const actor = res.locals.user as SimilarActor;
@@ -53,6 +61,7 @@ export class ControladorTecnicos {
   };
 
   public obtenerPorId = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const technician = await this.service.obtenerPorId(
         req.params.id,
@@ -65,6 +74,7 @@ export class ControladorTecnicos {
   };
 
   public crear = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaCrearTecnico.parse(req.body);
       const technician = await this.service.crear(input);
@@ -78,6 +88,7 @@ export class ControladorTecnicos {
   };
 
   public actualizar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaActualizarTecnico.parse(req.body);
       const technician = await this.service.actualizar(req.params.id, input);
@@ -92,6 +103,7 @@ export class ControladorTecnicos {
     res: Response,
     next: NextFunction
   ): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const input = esquemaReemplazarEspecialidadesTecnico.parse(req.body);
       const technician = await this.service.reemplazarEspecialidades(
@@ -105,6 +117,7 @@ export class ControladorTecnicos {
   };
 
   public desactivar = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       await this.service.desactivar(req.params.id);
       res.status(204).send();
@@ -114,6 +127,7 @@ export class ControladorTecnicos {
   };
 
   public load = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    // Bloque con manejo controlado de errores.
     try {
       const load = await this.service.obtenerCarga(req.params.id, res.locals.user as SimilarActor);
       res.status(200).json({ data: load });

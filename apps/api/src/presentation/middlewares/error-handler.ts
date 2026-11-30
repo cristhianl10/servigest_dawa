@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/presentation/middlewares/error-handler.ts
+ * contiene middleware y rutas de la capa de presentación HTTP.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import { ZodError } from 'zod';
@@ -9,7 +16,9 @@ import { ErrorDominio } from '../../domain/errors/domain-error.ts';
  * @param err - Valor de err.
  */
 export function traducirErrorConocido(err: unknown): ErrorDominio | null {
+  // Condición: err instanceof Prisma.PrismaClientKnownRequestError.
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    // Condición: err.code === 'P2002'.
     if (err.code === 'P2002') {
       return new ErrorDominio(
         'ENTIDAD_EN_USO',
@@ -17,6 +26,7 @@ export function traducirErrorConocido(err: unknown): ErrorDominio | null {
         'Ya existe un registro con los mismos datos únicos.'
       );
     }
+    // Condición: err.code === 'P2003'.
     if (err.code === 'P2003') {
       return new ErrorDominio(
         'ENTIDAD_EN_USO',
@@ -24,11 +34,13 @@ export function traducirErrorConocido(err: unknown): ErrorDominio | null {
         'La entidad está referenciada por otros registros.'
       );
     }
+    // Condición: err.code === 'P2025'.
     if (err.code === 'P2025') {
       return new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'El recurso no existe.');
     }
   }
 
+  // Condición: err instanceof SyntaxError && 'body' in err && (err as SyntaxError & { type?: string }).type === 'entity.parse.
   if (
     err instanceof SyntaxError &&
     'body' in err &&
@@ -71,6 +83,7 @@ export function middlewareManejadorErrores(
 
   // 2. Errores conocidos de Prisma o del parser de JSON
   const translated = traducirErrorConocido(err);
+  // Condición: translated.
   if (translated) {
     const response: RespuestaErrorApi = {
       error: {

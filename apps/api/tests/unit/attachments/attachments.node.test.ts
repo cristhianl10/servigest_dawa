@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/attachments/attachments.node.test.ts
+ * contiene pruebas automatizadas del proyecto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { ServicioAdjuntos } from '../../../src/modules/attachments/attachments.service.ts';
@@ -43,9 +50,11 @@ describe('Módulo de Adjuntos (TC-ADJ)', () => {
     const requestAccess = {
       async obtenerSolicitudPorId(requestId: string, actor: ContextoActor) {
         const request = requests[requestId];
+        // Condición: !request.
         if (!request) {
           throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
         }
+        // Condición: actor.role === 'CLIENTE' && request.clientId !== actor.clientId.
         if (actor.role === 'CLIENTE' && request.clientId !== actor.clientId) {
           throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Solicitud no encontrada.');
         }
@@ -139,6 +148,7 @@ describe('Módulo de Adjuntos (TC-ADJ)', () => {
   });
 
   it('TC-ADJ-05: no permite adjuntar a solicitudes cerradas o canceladas', async () => {
+    // Bucle: for (const status of ['CERRADA', 'CANCELADA'] as const) { .
     for (const status of ['CERRADA', 'CANCELADA'] as const) {
       const { service, storage } = crearEscenario(status);
 

@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/LoginPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { usarAutenticacion } from '../auth/AuthContext';
@@ -18,6 +25,7 @@ export function PaginaInicioSesion() {
   const [requestId, setRequestId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
+  // Condición: !loading && user.
   if (!loading && user) return <Navigate to="/dashboard" replace />;
 
   const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
@@ -27,11 +35,13 @@ export function PaginaInicioSesion() {
     setError(null);
     setRequestId(null);
     setSubmitting(true);
+    // Bloque con manejo controlado de errores.
     try {
       await iniciarSesion({ email, password });
       navigate(from, { replace: true });
     } catch (err) {
       setError(mensajeError(err));
+      // Condición: err instanceof ErrorApi.
       if (err instanceof ErrorApi) setRequestId(err.requestId ?? null);
     } finally {
       setSubmitting(false);

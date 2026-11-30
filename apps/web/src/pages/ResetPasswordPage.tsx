@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/pages/ResetPasswordPage.tsx
+ * define una pantalla del frontend React.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { esquemaContrasena } from '@servigest/shared';
@@ -23,16 +30,19 @@ export function PaginaRestablecerContrasena() {
     setError(null);
 
     const parsed = esquemaContrasena.safeParse(password);
+    // Condición: !parsed.success.
     if (!parsed.success) {
       setError(parsed.error.errors[0]?.message ?? 'Contraseña inválida.');
       return;
     }
+    // Condición: password !== confirmation.
     if (password !== confirmation) {
       setError('Las contraseñas no coinciden.');
       return;
     }
 
     setSubmitting(true);
+    // Bloque con manejo controlado de errores.
     try {
       await api.enviar('/auth/reset-password', { token, newPassword: password }, { auth: false });
       navigate('/login', { replace: true });

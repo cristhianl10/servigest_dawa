@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/clients/clients.repository.ts
+ * implementa el módulo clients (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { Prisma, type PrismaClient } from '@prisma/client';
 import type {
   FiltroListaClientes,
@@ -397,8 +404,11 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
       assets?: RegistroEquipo[];
     } = {}
   ) {
+    // Bucle: for (const client of initial.clients ?? []) this.clients.set(client.id, { ...client });.
     for (const client of initial.clients ?? []) this.clients.set(client.id, { ...client });
+    // Bucle: for (const site of initial.sites ?? []) this.sites.set(site.id, { ...site });.
     for (const site of initial.sites ?? []) this.sites.set(site.id, { ...site });
+    // Bucle: for (const asset of initial.assets ?? []) this.assets.set(asset.id, { ...asset });.
     for (const asset of initial.assets ?? []) this.assets.set(asset.id, { ...asset });
   }
 
@@ -440,7 +450,9 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
    * @param ruc - Valor de ruc.
    */
   public async buscarClientePorRuc(ruc: string): Promise<RegistroCliente | null> {
+    // Bucle: for (const client of this.clients.values()) { .
     for (const client of this.clients.values()) {
+      // Condición: client.ruc === ruc.
       if (client.ruc === ruc) return { ...client };
     }
     return null;
@@ -475,6 +487,7 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
    */
   public async actualizarCliente(id: string, input: ActualizarClienteDto): Promise<RegistroCliente> {
     const client = this.clients.get(id);
+    // Condición: !client.
     if (!client) throw new Error('CLIENTE_NO_ENCONTRADO');
     Object.assign(client, input, { updatedAt: new Date() });
     return { ...client };
@@ -522,7 +535,9 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
    * @param name - Valor de name.
    */
   public async buscarSedePorNombre(clientId: string, name: string): Promise<RegistroSedeCliente | null> {
+    // Bucle: for (const site of this.sites.values()) { .
     for (const site of this.sites.values()) {
+      // Condición: site.clientId === clientId && site.name.toLowerCase() === name.toLowerCase().
       if (site.clientId === clientId && site.name.toLowerCase() === name.toLowerCase()) {
         return { ...site };
       }
@@ -560,6 +575,7 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
    */
   public async actualizarSede(id: string, input: ActualizarSedeDto): Promise<RegistroSedeCliente> {
     const site = this.sites.get(id);
+    // Condición: !site.
     if (!site) throw new Error('SEDE_NO_ENCONTRADA');
     Object.assign(site, input, { updatedAt: new Date() });
     return { ...site };
@@ -591,7 +607,9 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
    * @param code - Valor de code.
    */
   public async buscarEquipoPorCodigo(siteId: string, code: string): Promise<RegistroEquipo | null> {
+    // Bucle: for (const asset of this.assets.values()) { .
     for (const asset of this.assets.values()) {
+      // Condición: asset.siteId === siteId && asset.code.toLowerCase() === code.toLowerCase().
       if (asset.siteId === siteId && asset.code.toLowerCase() === code.toLowerCase()) {
         return { ...asset };
       }
@@ -628,6 +646,7 @@ export class RepositorioClientesMemoria implements IRepositorioClientes {
    */
   public async actualizarEquipo(id: string, input: ActualizarEquipoDto): Promise<RegistroEquipo> {
     const asset = this.assets.get(id);
+    // Condición: !asset.
     if (!asset) throw new Error('EQUIPO_NO_ENCONTRADO');
     Object.assign(asset, input, { updatedAt: new Date() });
     return { ...asset };

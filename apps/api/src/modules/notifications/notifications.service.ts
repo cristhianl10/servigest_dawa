@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/notifications/notifications.service.ts
+ * implementa el módulo notifications (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type { FiltroListaNotificaciones } from '@servigest/shared';
 import { ErrorDominio } from '../../domain/errors/domain-error.ts';
 import type {
@@ -33,6 +40,7 @@ export class ServicioNotificaciones {
     now: Date = new Date()
   ): Promise<RegistroNotificacion> {
     const notification = await this.repository.buscarPorId(notificationId);
+    // Condición: !notification || notification.userId !== userId.
     if (!notification || notification.userId !== userId) {
       throw new ErrorDominio(
         'RECURSO_NO_ENCONTRADO',
@@ -41,6 +49,7 @@ export class ServicioNotificaciones {
       );
     }
 
+    // Condición: notification.readAt.
     if (notification.readAt) {
       return notification;
     }

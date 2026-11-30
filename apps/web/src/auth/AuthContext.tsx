@@ -1,3 +1,10 @@
+/**
+ * apps/web/src/auth/AuthContext.tsx
+ * agrupa código del proyecto ServiGest.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import {
   createContext,
   useCallback,
@@ -67,15 +74,20 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
      * Realiza la operación bootstrap en AuthContext.
      */
     async function bootstrap() {
+      // Bloque con manejo controlado de errores.
       try {
         const token = await refrescarTokenAcceso();
+        // Condición: !token || !active.
         if (!token || !active) return;
         const profile = await api.obtener<Usuario>('/auth/me');
+        // Condición: active.
         if (active) setUser(profile);
       } catch {
         establecerTokenAcceso(null);
+        // Condición: active.
         if (active) setUser(null);
       } finally {
+        // Condición: active.
         if (active) setLoading(false);
       }
     }
@@ -97,6 +109,7 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   }, []);
 
   const cerrarSesion = useCallback(async () => {
+    // Bloque con manejo controlado de errores.
     try {
       await api.enviar('/auth/logout');
     } catch {
@@ -108,6 +121,7 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
   }, []);
 
   const refrescarUsuario = useCallback(async () => {
+    // Condición: !obtenerTokenAcceso().
     if (!obtenerTokenAcceso()) return;
     const profile = await api.obtener<Usuario>('/auth/me');
     setUser(profile);
@@ -126,6 +140,7 @@ export function ProveedorAutenticacion({ children }: { children: ReactNode }) {
  */
 export function usarAutenticacion(): ValorContextoAutenticacion {
   const context = useContext(AuthContext);
+  // Condición: !context.
   if (!context) throw new Error('useAuth debe usarse dentro de AuthProvider');
   return context;
 }

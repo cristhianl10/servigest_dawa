@@ -1,6 +1,10 @@
 /**
- * Constante ACCIONES_TRANSICION de configuración de actions.
+ * packages/shared/src/actions.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
  */
+
 export const ACCIONES_TRANSICION = [
   'aprobar',
   'cancelar',

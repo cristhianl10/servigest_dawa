@@ -1,3 +1,10 @@
+/**
+ * apps/api/tests/unit/clients/clients.node.test.ts
+ * contiene pruebas automatizadas del proyecto.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import { describe, it } from 'node:test';
 import assert from 'node:assert';
 import { ServicioClientes } from '../../../src/modules/clients/clients.service.ts';

@@ -1,3 +1,10 @@
+/**
+ * packages/shared/src/index.ts
+ * define contratos, esquemas Zod y tipos compartidos entre API y frontend.
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 export * from './roles.ts';
 export * from './statuses.ts';
 export * from './priorities.ts';

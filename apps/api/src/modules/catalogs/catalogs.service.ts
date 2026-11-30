@@ -1,3 +1,10 @@
+/**
+ * apps/api/src/modules/catalogs/catalogs.service.ts
+ * implementa el módulo catalogs (API Express/Prisma).
+ *
+ * Los bloques internos se documentan con comentarios para facilitar su lectura.
+ */
+
 import type {
   CrearFeriadoDto,
   CrearCategoriaServicioDto,
@@ -193,9 +200,11 @@ export class ServicioCatalogos {
    */
   public async crearEspecialidad(input: CrearEspecialidadDto): Promise<RegistroEspecialidad> {
     const code = input.code.trim().toUpperCase();
+    // Condición: await this.repository.buscarEspecialidadPorCodigo(code).
     if (await this.repository.buscarEspecialidadPorCodigo(code)) {
       throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de especialidad ya existe.');
     }
+    // Condición: await this.repository.buscarEspecialidadPorNombre(input.name.trim()).
     if (await this.repository.buscarEspecialidadPorNombre(input.name.trim())) {
       throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El nombre de especialidad ya existe.');
     }
@@ -212,18 +221,23 @@ export class ServicioCatalogos {
     input: ActualizarEspecialidadDto
   ): Promise<RegistroEspecialidad> {
     const current = await this.repository.buscarEspecialidadPorId(id);
+    // Condición: !current.
     if (!current) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Especialidad no encontrada.');
     }
 
+    // Condición: input.code.
     if (input.code) {
       const duplicated = await this.repository.buscarEspecialidadPorCodigo(input.code.trim().toUpperCase());
+      // Condición: duplicated && duplicated.id !== id.
       if (duplicated && duplicated.id !== id) {
         throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de especialidad ya existe.');
       }
     }
+    // Condición: input.name.
     if (input.name) {
       const duplicated = await this.repository.buscarEspecialidadPorNombre(input.name.trim());
+      // Condición: duplicated && duplicated.id !== id.
       if (duplicated && duplicated.id !== id) {
         throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El nombre de especialidad ya existe.');
       }
@@ -242,9 +256,11 @@ export class ServicioCatalogos {
    */
   public async desactivarEspecialidad(id: number): Promise<void> {
     const current = await this.repository.buscarEspecialidadPorId(id);
+    // Condición: !current.
     if (!current) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Especialidad no encontrada.');
     }
+    // Condición: current.status === 'INACTIVA'.
     if (current.status === 'INACTIVA') return;
     await this.repository.actualizarEspecialidad(id, { status: 'INACTIVA' });
   }
@@ -262,6 +278,7 @@ export class ServicioCatalogos {
    */
   public async crearCategoria(input: CrearCategoriaServicioDto): Promise<RegistroCategoriaServicio> {
     const code = input.code.trim().toUpperCase();
+    // Condición: await this.repository.buscarCategoriaPorCodigo(code).
     if (await this.repository.buscarCategoriaPorCodigo(code)) {
       throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de categoría ya existe.');
     }
@@ -279,18 +296,22 @@ export class ServicioCatalogos {
     input: ActualizarCategoriaServicioDto
   ): Promise<RegistroCategoriaServicio> {
     const current = await this.repository.buscarCategoriaPorId(id);
+    // Condición: !current.
     if (!current) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Categoría de servicio no encontrada.');
     }
 
+    // Condición: input.code.
     if (input.code) {
       const duplicated = await this.repository.buscarCategoriaPorCodigo(
         input.code.trim().toUpperCase()
       );
+      // Condición: duplicated && duplicated.id !== id.
       if (duplicated && duplicated.id !== id) {
         throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'El código de categoría ya existe.');
       }
     }
+    // Condición: input.specialtyId !== undefined.
     if (input.specialtyId !== undefined) {
       await this.validarEspecialidad(input.specialtyId);
     }
@@ -308,9 +329,11 @@ export class ServicioCatalogos {
    */
   public async desactivarCategoria(id: number): Promise<void> {
     const current = await this.repository.buscarCategoriaPorId(id);
+    // Condición: !current.
     if (!current) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Categoría de servicio no encontrada.');
     }
+    // Condición: current.status === 'INACTIVA'.
     if (current.status === 'INACTIVA') return;
     await this.repository.actualizarCategoria(id, { status: 'INACTIVA' });
   }
@@ -341,6 +364,7 @@ export class ServicioCatalogos {
     updatedBy: string
   ): Promise<RegistroParametroSistema> {
     const current = await this.repository.buscarParametroPorClave(key);
+    // Condición: !current.
     if (!current) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Parámetro no encontrado.');
     }
@@ -360,6 +384,7 @@ export class ServicioCatalogos {
    */
   public async crearFeriado(input: CrearFeriadoDto): Promise<RegistroFeriado> {
     const existing = await this.repository.buscarFeriado(input.date);
+    // Condición: existing.
     if (existing) {
       throw new ErrorDominio('ENTIDAD_EN_USO', 409, 'La fecha ya está registrada como feriado.');
     }
@@ -372,6 +397,7 @@ export class ServicioCatalogos {
    */
   public async eliminarFeriado(date: string): Promise<void> {
     const existing = await this.repository.buscarFeriado(date);
+    // Condición: !existing.
     if (!existing) {
       throw new ErrorDominio('RECURSO_NO_ENCONTRADO', 404, 'Feriado no encontrado.');
     }
@@ -384,6 +410,7 @@ export class ServicioCatalogos {
    */
   private async validarEspecialidad(id: number): Promise<void> {
     const specialty = await this.repository.buscarEspecialidadPorId(id);
+    // Condición: !specialty.
     if (!specialty) {
       throw new ErrorDominio(
         'VALIDACION_FALLIDA',
