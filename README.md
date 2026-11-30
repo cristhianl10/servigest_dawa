@@ -100,10 +100,11 @@ Deshabilite o cambie estas cuentas en cualquier ambiente público.
 
 ## Estado y pendientes
 
-El backend y el frontend están implementados y verificados con typecheck, build y pruebas unitarias. Siguen pendientes, con evidencia documentada en `docs/12-verificacion-local.md` y `docs/13-auditoria-pendientes.md`:
+El backend y el frontend están implementados, renombrados a español y documentados con JSDoc. Verificación actual: 100 pruebas unitarias, 4 de integración, 1 de rendimiento (p95 176 ms) y 14 E2E en verde; typecheck y builds correctos.
 
-- pruebas de integración contra PostgreSQL y cobertura ≥80 % en dominio/servicios;
-- pruebas de componentes UI y de rendimiento (p95);
-- despliegue público y checklist de seguridad operativa;
-- evidencia manual de accesibilidad, manuales y video;
-- ejecución de la matriz E2E y de pruebas de integración en un entorno con PostgreSQL.
+La configuración de despliegue está lista en `render.yaml` (API) y `vercel.json` (frontend). Siguen pendientes, con evidencia documentada en `docs/12-verificacion-local.md` y `docs/13-auditoria-pendientes.md`:
+
+- publicación efectiva en Render/Vercel (requiere credenciales de las cuentas del equipo) y checklist de seguridad operativa;
+- cobertura ≥80 % en dominio/servicios y pruebas de componentes UI;
+- evidencia manual de accesibilidad con lector de pantalla y contraste percibido;
+- manuales y video de entrega.

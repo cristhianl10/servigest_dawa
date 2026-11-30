@@ -5,6 +5,7 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
+    preDeployCommand: pnpm --filter @servigest/api exec prisma migrate deploy
     envVars:
       - key: NODE_ENV
         value: production
@@ -26,3 +27,17 @@ services:
         value: local
       - key: STORAGE_LOCAL_PATH
         value: /app/apps/api/storage
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: LOG_RESET_LINK
+        value: "false"

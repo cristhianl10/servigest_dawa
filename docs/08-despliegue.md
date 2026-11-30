@@ -257,6 +257,25 @@ pg_restore --clean --if-exists -d "$DATABASE_URL" backup_20261115.dump
 
 > Cambiar o deshabilitar estas cuentas en cualquier ambiente público.
 
+## 10.1. Despliegue público (configuración lista)
+
+Arquitectura prevista: **API en Render** (`render.yaml`) + **frontend en Vercel** (`vercel.json`) + PostgreSQL administrada.
+
+1. Crear la base PostgreSQL en el proveedor y copiar su `DATABASE_URL`.
+2. En Render, crear un *Blueprint* desde `render.yaml`. El servicio `servigest-api` ejecuta `prisma migrate deploy` antes de arrancar y expone `/api/health`.
+3. Cargar una sola vez los datos canónicos (la migración crea tablas, pero no roles/estados ni cuentas demo). Desde una máquina con `psql`:
+
+   ```bash
+   psql "$DATABASE_URL" -f database/01-init-schema.sql
+   psql "$DATABASE_URL" -f database/02-seed-data.sql
+   ```
+
+4. Configurar en Render `CORS_ORIGIN` y `WEB_URL` con la URL de Vercel, además de `SMTP_*` si se quiere correo de recuperación. Nunca activar `LOG_RESET_LINK` en producción.
+5. Crear el proyecto en Vercel apuntando a este repositorio. `vercel.json` instala con Corepack y compila solo `@servigest/web`. Definir `VITE_API_URL=https://<api-render>/api`.
+6. Verificar: `/api/health` con `db: UP`, login con una cuenta demo, SSE en vivo y dashboard con datos.
+
+**Estado real:** la configuración está preparada y validada con builds locales, pero **no existe una URL pública desplegada** porque requiere las credenciales de las cuentas de Render/Vercel del equipo. Cambiar las credenciales demo antes de publicar.
+
 ## 11. Checklist de entrega reproducible
 
 - [ ] Repositorio con README de instalación.

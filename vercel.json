@@ -1,7 +1,7 @@
 {
-  "buildCommand": "pnpm build",
+  "buildCommand": "corepack pnpm --filter @servigest/web build",
   "outputDirectory": "apps/web/dist",
-  "installCommand": "pnpm install --frozen-lockfile",
+  "installCommand": "corepack enable && corepack pnpm install --frozen-lockfile",
   "framework": "vite",
   "rewrites": [
     {
