@@ -74,7 +74,7 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     return user ? mapearUsuario(user) : null;
   }
 
-  public async incrementFailedAttempts(
+  public async incrementarIntentosFallidos(
     userId: string,
     attempts: number,
     lockedUntil: Date | null
@@ -85,7 +85,7 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
-  public async recordLoginSuccess(userId: string): Promise<void> {
+  public async registrarInicioSesionExitoso(userId: string): Promise<void> {
     await this.client.user.update({
       where: { id: userId },
       data: { failedAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
@@ -121,7 +121,7 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     });
   }
 
-  public async revokeAllUserRefreshTokens(userId: string): Promise<void> {
+  public async revocarTodosTokensRefresco(userId: string): Promise<void> {
     await this.client.refreshToken.updateMany({
       where: { userId, revokedAt: null },
       data: { revokedAt: new Date() },
@@ -140,7 +140,7 @@ export class RepositorioAutenticacionPrisma implements IRepositorioAutenticacion
     return mapearUsuario(user);
   }
 
-  public async updatePassword(userId: string, passwordHash: string): Promise<void> {
+  public async actualizarContrasena(userId: string, passwordHash: string): Promise<void> {
     await this.client.user.update({
       where: { id: userId },
       data: { passwordHash, mustChangePassword: false },
@@ -206,7 +206,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     return user ? { ...user } : null;
   }
 
-  public async incrementFailedAttempts(
+  public async incrementarIntentosFallidos(
     userId: string,
     attempts: number,
     lockedUntil: Date | null
@@ -218,7 +218,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     }
   }
 
-  public async recordLoginSuccess(userId: string): Promise<void> {
+  public async registrarInicioSesionExitoso(userId: string): Promise<void> {
     const user = this.users.get(userId);
     if (user) {
       user.failedAttempts = 0;
@@ -253,7 +253,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     }
   }
 
-  public async revokeAllUserRefreshTokens(userId: string): Promise<void> {
+  public async revocarTodosTokensRefresco(userId: string): Promise<void> {
     const now = new Date();
     for (const token of this.refreshTokens.values()) {
       if (token.userId === userId && !token.revokedAt) {
@@ -272,7 +272,7 @@ export class RepositorioAutenticacionMemoria implements IRepositorioAutenticacio
     return { ...user };
   }
 
-  public async updatePassword(userId: string, passwordHash: string): Promise<void> {
+  public async actualizarContrasena(userId: string, passwordHash: string): Promise<void> {
     const user = this.users.get(userId);
     if (!user) {
       throw new Error('USUARIO_NO_ENCONTRADO');

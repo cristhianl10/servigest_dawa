@@ -37,14 +37,14 @@ export interface RegistroTokenRestablecimiento {
 export interface IRepositorioAutenticacion {
   buscarUsuarioPorCorreo(email: string): Promise<RegistroUsuarioAutenticado | null>;
   buscarUsuarioPorId(id: string): Promise<RegistroUsuarioAutenticado | null>;
-  incrementFailedAttempts(userId: string, attempts: number, lockedUntil: Date | null): Promise<void>;
-  recordLoginSuccess(userId: string): Promise<void>;
+  incrementarIntentosFallidos(userId: string, attempts: number, lockedUntil: Date | null): Promise<void>;
+  registrarInicioSesionExitoso(userId: string): Promise<void>;
   crearTokenRefresco(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
   buscarTokenRefresco(tokenHash: string): Promise<RegistroTokenRefresco | null>;
   revocarTokenRefresco(tokenHash: string): Promise<void>;
-  revokeAllUserRefreshTokens(userId: string): Promise<void>;
+  revocarTodosTokensRefresco(userId: string): Promise<void>;
   actualizarPerfil(userId: string, input: ActualizarPerfilDto): Promise<RegistroUsuarioAutenticado>;
-  updatePassword(userId: string, passwordHash: string): Promise<void>;
+  actualizarContrasena(userId: string, passwordHash: string): Promise<void>;
   crearTokenRestablecimiento(userId: string, tokenHash: string, expiresAt: Date): Promise<void>;
   buscarTokenRestablecimiento(tokenHash: string): Promise<RegistroTokenRestablecimiento | null>;
   marcarTokenRestablecimientoUsado(id: string): Promise<void>;
@@ -109,13 +109,13 @@ export class ServicioAutenticacion {
     if (!isValidPassword) {
       const attempts = user.failedAttempts + 1;
       const lockedUntil = attempts >= 5 ? new Date(now.getTime() + 15 * 60 * 1000) : null;
-      await this.repository.incrementFailedAttempts(user.id, attempts, lockedUntil);
+      await this.repository.incrementarIntentosFallidos(user.id, attempts, lockedUntil);
 
       throw new ErrorDominio('CREDENCIALES_INVALIDAS', 401, 'Credenciales de acceso no válidas.');
     }
 
     // Éxito: resetear intentos y actualizar último login
-    await this.repository.recordLoginSuccess(user.id);
+    await this.repository.registrarInicioSesionExitoso(user.id);
 
     // Generar tokens
     const accessToken = UtilCriptografia.signJwt({
@@ -159,7 +159,7 @@ export class ServicioAutenticacion {
 
     // Detección de reuso de token revocado (NFR-SEG-02 / Ataque de repetición)
     if (tokenRecord.revokedAt) {
-      await this.repository.revokeAllUserRefreshTokens(tokenRecord.userId);
+      await this.repository.revocarTodosTokensRefresco(tokenRecord.userId);
       throw new ErrorDominio(
         'REFRESH_INVALIDO',
         401,
@@ -243,8 +243,8 @@ export class ServicioAutenticacion {
     }
 
     const passwordHash = await UtilCriptografia.hashPassword(newPassword);
-    await this.repository.updatePassword(userId, passwordHash);
-    await this.repository.revokeAllUserRefreshTokens(userId);
+    await this.repository.actualizarContrasena(userId, passwordHash);
+    await this.repository.revocarTodosTokensRefresco(userId);
   }
 
   public async olvidarContrasena(email: string): Promise<void> {
@@ -279,8 +279,8 @@ export class ServicioAutenticacion {
     }
 
     const passwordHash = await UtilCriptografia.hashPassword(newPassword);
-    await this.repository.updatePassword(user.id, passwordHash);
+    await this.repository.actualizarContrasena(user.id, passwordHash);
     await this.repository.marcarTokenRestablecimientoUsado(record.id);
-    await this.repository.revokeAllUserRefreshTokens(user.id);
+    await this.repository.revocarTodosTokensRefresco(user.id);
   }
 }

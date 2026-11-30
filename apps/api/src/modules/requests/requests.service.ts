@@ -28,7 +28,7 @@ import {
 } from './requests.repository.ts';
 import { hubSse } from '../../infrastructure/sse/sse-hub.ts';
 
-const OPEN_STATUSES: readonly EstadoSolicitud[] = [
+const ESTADOS_ABIERTOS: readonly EstadoSolicitud[] = [
   'REGISTRADA',
   'APROBADA',
   'ASIGNADA',
@@ -90,7 +90,7 @@ export class ServicioSolicitudes {
       const period = this.currentPeriod(now);
       const code = await repo.obtenerSiguienteCodigo(period);
       const sla = await this.loadSla(repo);
-      const dueAt = sla.engine.calculateDueAt(
+      const dueAt = sla.engine.calcularFechaVencimiento(
         now,
         input.priority,
         0,
@@ -221,11 +221,11 @@ export class ServicioSolicitudes {
       if (rule.to === 'EN_PROCESO') {
         if (input.action === 'reanudar' && request.pausedAt) {
           const sla = await this.loadSla(repo);
-          const pausedMinutes = sla.engine.calculateBusinessMinutesBetween(request.pausedAt, now);
+          const pausedMinutes = sla.engine.calcularMinutosLaborablesEntre(request.pausedAt, now);
           const totalPaused = request.slaPausedMinutes + pausedMinutes;
           updates.slaPausedMinutes = totalPaused;
           updates.pausedAt = null;
-          updates.dueAt = sla.engine.calculateDueAt(
+          updates.dueAt = sla.engine.calcularFechaVencimiento(
             request.createdAt,
             request.priority,
             totalPaused,
@@ -459,7 +459,7 @@ export class ServicioSolicitudes {
         );
       }
 
-      if (!OPEN_STATUSES.includes(request.status)) {
+      if (!ESTADOS_ABIERTOS.includes(request.status)) {
         throw new ErrorDominio(
           request.status === 'CERRADA' ? 'SOLICITUD_CERRADA' : 'TRANSICION_INVALIDA',
           409,
@@ -525,7 +525,7 @@ export class ServicioSolicitudes {
       if (input.priority !== undefined && input.priority !== request.priority) {
         const sla = await this.loadSla(repo);
         updates.priority = input.priority;
-        updates.dueAt = sla.engine.calculateDueAt(
+        updates.dueAt = sla.engine.calcularFechaVencimiento(
           request.createdAt,
           input.priority,
           request.slaPausedMinutes,
@@ -732,7 +732,7 @@ export class ServicioSolicitudes {
       currentAssignment: null,
       history: [],
       attachments: [],
-      isOverdue: OPEN_STATUSES.includes(request.status) && new Date() > request.dueAt,
+      isOverdue: ESTADOS_ABIERTOS.includes(request.status) && new Date() > request.dueAt,
     };
   }
 }

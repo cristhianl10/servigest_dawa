@@ -13,7 +13,7 @@ describe('Suite de Aceptación Independiente de SLA con Almuerzo (TC-SLA / T-025
 
   it('TC-SLA-01: CRITICA (4 h) creada lunes 09:00 vence lunes a las 13:00 antes de almuerzo', () => {
     const start = local(2026, 7, 20, 9, 0);
-    const dueAt = slaEngine.calculateDueAt(start, 'CRITICA');
+    const dueAt = slaEngine.calcularFechaVencimiento(start, 'CRITICA');
     assert.strictEqual(dueAt.toISOString(), local(2026, 7, 20, 13, 0).toISOString());
   });
 
@@ -21,13 +21,13 @@ describe('Suite de Aceptación Independiente de SLA con Almuerzo (TC-SLA / T-025
     // 09:00 a 13:00 (4h) + 14:00 a 17:00 (3h) = 7 horas consumidas el lunes.
     // Queda 1 hora para el martes de 08:00 a 09:00.
     const start = local(2026, 7, 20, 9, 0);
-    const dueAt = slaEngine.calculateDueAt(start, 'ALTA');
+    const dueAt = slaEngine.calcularFechaVencimiento(start, 'ALTA');
     assert.strictEqual(dueAt.toISOString(), local(2026, 7, 21, 9, 0).toISOString());
   });
 
   it('TC-SLA-03: solicitud creada durante almuerzo (13:30) inicia a las 14:00', () => {
     const duringLunch = local(2026, 7, 20, 13, 30);
-    const dueAt = slaEngine.calculateDueAt(duringLunch, 'CRITICA'); // 4h
+    const dueAt = slaEngine.calcularFechaVencimiento(duringLunch, 'CRITICA'); // 4h
     // 14:00 a 17:00 (3h lunes) + 08:00 a 09:00 (1h martes)
     assert.strictEqual(dueAt.toISOString(), local(2026, 7, 21, 9, 0).toISOString());
   });
@@ -40,7 +40,7 @@ describe('Suite de Aceptación Independiente de SLA con Almuerzo (TC-SLA / T-025
     // Lunes 14:00 a 15:00: 1h restante.
     // Vence lunes a las 15:00.
     const startFriday = local(2026, 7, 17, 15, 0);
-    const dueAt = slaEngine.calculateDueAt(startFriday, 'ALTA');
+    const dueAt = slaEngine.calcularFechaVencimiento(startFriday, 'ALTA');
     assert.strictEqual(dueAt.toISOString(), local(2026, 7, 20, 15, 0).toISOString());
   });
 
@@ -51,7 +51,7 @@ describe('Suite de Aceptación Independiente de SLA con Almuerzo (TC-SLA / T-025
     // Sábado 25 y Domingo 26: Fin de semana.
     // Lunes 27: 08:00 + 2h = 10:00.
     const startThursday = local(2026, 7, 23, 15, 0);
-    const dueAt = slaEngine.calculateDueAt(startThursday, 'CRITICA');
+    const dueAt = slaEngine.calcularFechaVencimiento(startThursday, 'CRITICA');
     assert.strictEqual(dueAt.toISOString(), local(2026, 7, 27, 10, 0).toISOString());
   });
 
@@ -59,14 +59,14 @@ describe('Suite de Aceptación Independiente de SLA con Almuerzo (TC-SLA / T-025
     // Lunes 09:00 CRITICA (4h -> 13:00) + 60 min de pausa
     // 09:00 a 13:00 (4h) + almuerzo 13:00 a 14:00 + 1h de pausa = 15:00
     const start = local(2026, 7, 20, 9, 0);
-    const dueAt = slaEngine.calculateDueAt(start, 'CRITICA', 60);
+    const dueAt = slaEngine.calcularFechaVencimiento(start, 'CRITICA', 60);
     assert.strictEqual(dueAt.toISOString(), local(2026, 7, 20, 15, 0).toISOString());
   });
 
   it('TC-SLA-07: recálculo por cambio de prioridad (MEDIA 24h a CRITICA 4h)', () => {
     const start = local(2026, 7, 20, 9, 0);
-    const dueMedia = slaEngine.calculateDueAt(start, 'MEDIA');
-    const dueCritica = slaEngine.calculateDueAt(start, 'CRITICA');
+    const dueMedia = slaEngine.calcularFechaVencimiento(start, 'MEDIA');
+    const dueCritica = slaEngine.calcularFechaVencimiento(start, 'CRITICA');
     assert.ok(dueCritica.getTime() < dueMedia.getTime());
     assert.strictEqual(dueCritica.toISOString(), local(2026, 7, 20, 13, 0).toISOString());
   });
@@ -74,11 +74,11 @@ describe('Suite de Aceptación Independiente de SLA con Almuerzo (TC-SLA / T-025
   it('TC-SLA-08: detección de vencimiento (isOverdue)', () => {
     const dueAt = local(2026, 7, 20, 12, 0);
     const beforeNow = local(2026, 7, 20, 11, 0);
-    assert.strictEqual(slaEngine.isOverdue(dueAt, 'EN_PROCESO', beforeNow), false);
+    assert.strictEqual(slaEngine.estaVencida(dueAt, 'EN_PROCESO', beforeNow), false);
 
     const afterNow = local(2026, 7, 20, 13, 0);
-    assert.strictEqual(slaEngine.isOverdue(dueAt, 'EN_PROCESO', afterNow), true);
-    assert.strictEqual(slaEngine.isOverdue(dueAt, 'RESUELTA', afterNow), false);
-    assert.strictEqual(slaEngine.isOverdue(dueAt, 'CERRADA', afterNow), false);
+    assert.strictEqual(slaEngine.estaVencida(dueAt, 'EN_PROCESO', afterNow), true);
+    assert.strictEqual(slaEngine.estaVencida(dueAt, 'RESUELTA', afterNow), false);
+    assert.strictEqual(slaEngine.estaVencida(dueAt, 'CERRADA', afterNow), false);
   });
 });

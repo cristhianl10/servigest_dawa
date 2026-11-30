@@ -15,7 +15,7 @@ describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
   it('TC-SLA-01: cálculo básico de 4 horas para prioridad CRITICA dentro del mismo día laboral', () => {
     // Lunes 2026-07-20 09:00 local (día laborable ordinario)
     const start = local(2026, 7, 20, 9, 0);
-    const dueAt = slaEngine.calculateDueAt(start, 'CRITICA');
+    const dueAt = slaEngine.calcularFechaVencimiento(start, 'CRITICA');
 
     // 09:00 + 4h laborables = 13:00 del mismo lunes
     expect(dueAt.toISOString()).toBe(local(2026, 7, 20, 13, 0).toISOString());
@@ -24,7 +24,7 @@ describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
   it('TC-SLA-02: solicitud creada fuera de jornada laboral avanza a las 08:00 del siguiente día hábil', () => {
     // Lunes 2026-07-20 06:30 local (antes de las 08:00)
     const earlyStart = local(2026, 7, 20, 6, 30);
-    const dueAt = slaEngine.calculateDueAt(earlyStart, 'CRITICA');
+    const dueAt = slaEngine.calcularFechaVencimiento(earlyStart, 'CRITICA');
 
     // Comienza a contar a las 08:00 + 4 horas = 12:00
     expect(dueAt.toISOString()).toBe(local(2026, 7, 20, 12, 0).toISOString());
@@ -34,7 +34,7 @@ describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
     // Viernes 2026-07-17 15:00 local (quedan 2 horas laborables hasta las 17:00)
     // Prioridad ALTA = 8 horas laborables
     const startFriday = local(2026, 7, 17, 15, 0);
-    const dueAt = slaEngine.calculateDueAt(startFriday, 'ALTA');
+    const dueAt = slaEngine.calcularFechaVencimiento(startFriday, 'ALTA');
 
     // Viernes consume 2 horas (15:00 a 17:00). Quedan 6 horas.
     // Salta sábado 18 y domingo 19.
@@ -47,7 +47,7 @@ describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
     // Viernes 2026-07-24 es FERIADO en nuestra configuración.
     // Prioridad CRITICA = 4 horas laborables.
     const startThursday = local(2026, 7, 23, 15, 0);
-    const dueAt = slaEngine.calculateDueAt(startThursday, 'CRITICA');
+    const dueAt = slaEngine.calcularFechaVencimiento(startThursday, 'CRITICA');
 
     // Jueves consume 2 horas (15:00 a 17:00). Quedan 2 horas.
     // Viernes 24 es feriado (0 horas consumidas).
@@ -60,7 +60,7 @@ describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
     // Lunes 2026-07-20 09:00, CRITICA (4 horas = 240 minutos).
     // Si hubo una pausa acumulada de 60 minutos:
     const start = local(2026, 7, 20, 9, 0);
-    const dueAt = slaEngine.calculateDueAt(start, 'CRITICA', 60);
+    const dueAt = slaEngine.calcularFechaVencimiento(start, 'CRITICA', 60);
 
     // 09:00 + 4 horas = 13:00; la pausa de 1 hora se consume tras el almuerzo = 15:00
     expect(dueAt.toISOString()).toBe(local(2026, 7, 20, 15, 0).toISOString());
@@ -68,8 +68,8 @@ describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
 
   it('TC-SLA-06: recálculo por cambio de prioridad (ej. MEDIA 24h a CRITICA 4h)', () => {
     const start = local(2026, 7, 20, 9, 0);
-    const dueMedia = slaEngine.calculateDueAt(start, 'MEDIA');
-    const dueCritica = slaEngine.calculateDueAt(start, 'CRITICA');
+    const dueMedia = slaEngine.calcularFechaVencimiento(start, 'MEDIA');
+    const dueCritica = slaEngine.calcularFechaVencimiento(start, 'CRITICA');
 
     // La fecha límite para crítica debe ser anterior a la de media
     expect(dueCritica.getTime()).toBeLessThan(dueMedia.getTime());
@@ -81,14 +81,14 @@ describe('Suite de Aceptación Independiente de SLA (TC-SLA / T-025)', () => {
 
     // Antes de vencer:
     const beforeNow = local(2026, 7, 20, 11, 0);
-    expect(slaEngine.isOverdue(dueAt, 'EN_PROCESO', beforeNow)).toBe(false);
+    expect(slaEngine.estaVencida(dueAt, 'EN_PROCESO', beforeNow)).toBe(false);
 
     // Después de vencer y solicitud sigue abierta:
     const afterNow = local(2026, 7, 20, 13, 0);
-    expect(slaEngine.isOverdue(dueAt, 'EN_PROCESO', afterNow)).toBe(true);
+    expect(slaEngine.estaVencida(dueAt, 'EN_PROCESO', afterNow)).toBe(true);
 
     // Después de vencer pero solicitud ya fue RESUELTA o CERRADA:
-    expect(slaEngine.isOverdue(dueAt, 'RESUELTA', afterNow)).toBe(false);
-    expect(slaEngine.isOverdue(dueAt, 'CERRADA', afterNow)).toBe(false);
+    expect(slaEngine.estaVencida(dueAt, 'RESUELTA', afterNow)).toBe(false);
+    expect(slaEngine.estaVencida(dueAt, 'CERRADA', afterNow)).toBe(false);
   });
 });

@@ -219,7 +219,7 @@ const STATUS_IDS: Record<EstadoSolicitud, number> = {
   CANCELADA: 8,
 };
 
-const CLOSED_STATUSES: readonly EstadoSolicitud[] = ['RESUELTA', 'CERRADA', 'CANCELADA'];
+const ESTADOS_CERRADOS: readonly EstadoSolicitud[] = ['RESUELTA', 'CERRADA', 'CANCELADA'];
 const PRIORITY_ORDER: Record<Prioridad, number> = {
   CRITICA: 0,
   ALTA: 1,
@@ -466,7 +466,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
           assignedTechnician: row.assignedTechnician
             ? { id: row.assignedTechnician.id, fullName: row.assignedTechnician.user.fullName }
             : null,
-          isOverdue: this.isOverdue(item, now),
+          isOverdue: this.estaVencida(item, now),
         };
       }),
     };
@@ -548,7 +548,7 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
         sizeBytes: attachment.sizeBytes,
         createdAt: attachment.createdAt,
       })),
-      isOverdue: this.isOverdue(item, new Date()),
+      isOverdue: this.estaVencida(item, new Date()),
     };
   }
 
@@ -820,8 +820,8 @@ export class RepositorioSolicitudesPrisma implements IRepositorioSolicitudes {
     }
   }
 
-  private isOverdue(request: RegistroSolicitudServicio, now: Date): boolean {
-    if (CLOSED_STATUSES.includes(request.status)) return false;
+  private estaVencida(request: RegistroSolicitudServicio, now: Date): boolean {
+    if (ESTADOS_CERRADOS.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();
   }
 }
@@ -972,7 +972,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     if (query.to) list = list.filter((request) => request.createdAt <= query.to!);
     if (query.overdue) {
       const now = new Date();
-      list = list.filter((request) => this.isOverdue(request, now));
+      list = list.filter((request) => this.estaVencida(request, now));
     }
 
     list.sort((a, b) => this.compare(a, b, query.sort));
@@ -1024,7 +1024,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
       currentAssignment: currentAssignment ? { ...currentAssignment } : null,
       history: await this.listarHistorial(id),
       attachments: [],
-      isOverdue: this.isOverdue(request, new Date()),
+      isOverdue: this.estaVencida(request, new Date()),
     };
   }
 
@@ -1066,7 +1066,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     for (const assignment of this.assignments.values()) {
       if (assignment.technicianId !== technicianId || assignment.status !== 'VIGENTE') continue;
       const request = this.requests.get(assignment.requestId);
-      if (request && !CLOSED_STATUSES.includes(request.status)) count++;
+      if (request && !ESTADOS_CERRADOS.includes(request.status)) count++;
     }
     return count;
   }
@@ -1166,7 +1166,7 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
       assignedTechnician: technician
         ? { id: technician.id, fullName: technician.fullName }
         : null,
-      isOverdue: this.isOverdue(request, now),
+      isOverdue: this.estaVencida(request, now),
     };
   }
 
@@ -1186,8 +1186,8 @@ export class RepositorioSolicitudesMemoria implements IRepositorioSolicitudes {
     return (a.createdAt.getTime() - b.createdAt.getTime()) * direction;
   }
 
-  private isOverdue(request: RegistroSolicitudServicio, now: Date): boolean {
-    if (CLOSED_STATUSES.includes(request.status)) return false;
+  private estaVencida(request: RegistroSolicitudServicio, now: Date): boolean {
+    if (ESTADOS_CERRADOS.includes(request.status)) return false;
     return now.getTime() > request.dueAt.getTime();
   }
 }

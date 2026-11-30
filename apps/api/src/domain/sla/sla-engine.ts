@@ -37,7 +37,7 @@ export class MotorSla {
     this.holidays = holidays;
   }
 
-  private toLocalComponents(date: Date) {
+  private aComponentesLocales(date: Date) {
     const utcMs = date.getTime();
     const localMs = utcMs + this.config.timeZoneOffsetMinutes * 60 * 1000;
     const localDate = new Date(localMs);
@@ -67,7 +67,7 @@ export class MotorSla {
     };
   }
 
-  private fromLocalComponents(
+  private desdeComponentesLocales(
     year: number,
     month: number,
     day: number,
@@ -80,8 +80,8 @@ export class MotorSla {
     return new Date(localUtcMs - this.config.timeZoneOffsetMinutes * 60 * 1000);
   }
 
-  public isBusinessDay(date: Date): boolean {
-    const local = this.toLocalComponents(date);
+  public esDiaLaborable(date: Date): boolean {
+    const local = this.aComponentesLocales(date);
     if (local.dayOfWeek === 0 || local.dayOfWeek === 6) return false;
     if (this.holidays.has(local.dateString)) return false;
     return true;
@@ -90,7 +90,7 @@ export class MotorSla {
   /**
    * Avanza al siguiente momento laboral disponible considerando horario, almuerzo (13-14), fines de semana y feriados
    */
-  public nextBusinessMoment(date: Date): Date {
+  public siguienteMomentoLaborable(date: Date): Date {
     let cursor = new Date(date);
     const workStartMin = this.config.startHour * 60 + this.config.startMinute; // 480 (08:00)
     const workEndMin = this.config.endHour * 60 + this.config.endMinute; // 1020 (17:00)
@@ -98,11 +98,11 @@ export class MotorSla {
     const lunchEndMin = this.config.lunchEndHour * 60 + this.config.lunchEndMinute; // 840 (14:00)
 
     while (true) {
-      const local = this.toLocalComponents(cursor);
+      const local = this.aComponentesLocales(cursor);
       const isBusiness = local.dayOfWeek !== 0 && local.dayOfWeek !== 6 && !this.holidays.has(local.dateString);
 
       if (!isBusiness) {
-        cursor = this.fromLocalComponents(
+        cursor = this.desdeComponentesLocales(
           local.year,
           local.month,
           local.day + 1,
@@ -116,7 +116,7 @@ export class MotorSla {
 
       // Antes del inicio de jornada (antes de 08:00)
       if (local.minutesFromMidnight < workStartMin) {
-        return this.fromLocalComponents(
+        return this.desdeComponentesLocales(
           local.year,
           local.month,
           local.day,
@@ -129,7 +129,7 @@ export class MotorSla {
 
       // Durante la hora de almuerzo (13:00 a 14:00)
       if (local.minutesFromMidnight >= lunchStartMin && local.minutesFromMidnight < lunchEndMin) {
-        return this.fromLocalComponents(
+        return this.desdeComponentesLocales(
           local.year,
           local.month,
           local.day,
@@ -142,7 +142,7 @@ export class MotorSla {
 
       // Al o después del cierre de jornada (17:00 o posterior)
       if (local.minutesFromMidnight >= workEndMin) {
-        cursor = this.fromLocalComponents(
+        cursor = this.desdeComponentesLocales(
           local.year,
           local.month,
           local.day + 1,
@@ -161,7 +161,7 @@ export class MotorSla {
   /**
    * Calcula la fecha límite sumando horas laborales hábiles y pausas
    */
-  public calculateDueAt(
+  public calcularFechaVencimiento(
     createdAt: Date,
     priority: Prioridad,
     slaPausedMinutes: number = 0,
@@ -169,14 +169,14 @@ export class MotorSla {
   ): Date {
     const hours = customSlaHours ?? HORAS_SLA[priority];
     let remainingMinutes = hours * 60 + Math.max(0, slaPausedMinutes);
-    let cursor = this.nextBusinessMoment(createdAt);
+    let cursor = this.siguienteMomentoLaborable(createdAt);
 
     const workEndMin = this.config.endHour * 60 + this.config.endMinute; // 1020 (17:00)
     const lunchStartMin = this.config.lunchStartHour * 60 + this.config.lunchStartMinute; // 780 (13:00)
 
     while (remainingMinutes > 0) {
-      cursor = this.nextBusinessMoment(cursor);
-      const local = this.toLocalComponents(cursor);
+      cursor = this.siguienteMomentoLaborable(cursor);
+      const local = this.aComponentesLocales(cursor);
 
       // Si estamos en la mañana (08:00 a 13:00)
       let availableChunk = 0;
@@ -195,7 +195,7 @@ export class MotorSla {
       const newMin = Math.floor(newMinFromMidnight % 60);
       const newSec = Math.round((newMinFromMidnight % 1) * 60);
 
-      cursor = this.fromLocalComponents(
+      cursor = this.desdeComponentesLocales(
         local.year,
         local.month,
         local.day,
@@ -209,19 +209,19 @@ export class MotorSla {
     return cursor;
   }
 
-  public calculateBusinessMinutesBetween(start: Date, end: Date): number {
+  public calcularMinutosLaborablesEntre(start: Date, end: Date): number {
     if (end <= start) return 0;
-    let cursor = this.nextBusinessMoment(start);
+    let cursor = this.siguienteMomentoLaborable(start);
     let totalMinutes = 0;
 
     const workEndMin = this.config.endHour * 60 + this.config.endMinute;
     const lunchStartMin = this.config.lunchStartHour * 60 + this.config.lunchStartMinute;
 
     while (cursor < end) {
-      cursor = this.nextBusinessMoment(cursor);
+      cursor = this.siguienteMomentoLaborable(cursor);
       if (cursor >= end) break;
 
-      const local = this.toLocalComponents(cursor);
+      const local = this.aComponentesLocales(cursor);
       let availableChunk = 0;
       if (local.minutesFromMidnight < lunchStartMin) {
         availableChunk = lunchStartMin - local.minutesFromMidnight;
@@ -239,7 +239,7 @@ export class MotorSla {
     return Math.round(totalMinutes);
   }
 
-  public isOverdue(dueAt: Date, status: EstadoSolicitud, now: Date = new Date()): boolean {
+  public estaVencida(dueAt: Date, status: EstadoSolicitud, now: Date = new Date()): boolean {
     if (['RESUELTA', 'CERRADA', 'CANCELADA'].includes(status)) {
       return false;
     }

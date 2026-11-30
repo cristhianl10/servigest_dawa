@@ -1,18 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const credentials = { email: 'admin@servigest.ec', password: 'ServiGest2026*' };
+const credenciales = { email: 'admin@servigest.ec', password: 'ServiGest2026*' };
 
-async function login(page: Page) {
+async function iniciarSesion(page: Page) {
   await page.goto('/login');
-  await page.getByLabel('Correo electrónico').fill(credentials.email);
-  await page.locator('input[autocomplete="current-password"]').fill(credentials.password);
+  await page.getByLabel('Correo electrónico').fill(credenciales.email);
+  await page.locator('input[autocomplete="current-password"]').fill(credenciales.password);
   await page.getByRole('button', { name: 'Ingresar' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
 test.describe('accesibilidad y responsive automatizados', () => {
   test('mantiene el layout sin desbordamiento en tamaños clave', async ({ page }) => {
-    await login(page);
+    await iniciarSesion(page);
     for (const viewport of [
       { width: 360, height: 800 },
       { width: 768, height: 900 },
@@ -28,16 +28,16 @@ test.describe('accesibilidad y responsive automatizados', () => {
 
   test('mantiene logout accesible en móvil', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    await login(page);
-    const logout = page.getByRole('banner').getByRole('button', { name: 'Cerrar sesión' });
-    await expect(logout).toBeVisible();
-    await expect(logout).toHaveAttribute('aria-label', 'Cerrar sesión');
-    await logout.click();
+    await iniciarSesion(page);
+    const respuestaCierreSesion = page.getByRole('banner').getByRole('button', { name: 'Cerrar sesión' });
+    await expect(respuestaCierreSesion).toBeVisible();
+    await expect(respuestaCierreSesion).toHaveAttribute('aria-label', 'Cerrar sesión');
+    await respuestaCierreSesion.click();
     await expect(page).toHaveURL(/\/login$/);
   });
 
   test('el modal conserva foco, cierra con Escape y devuelve el foco', async ({ page }) => {
-    await login(page);
+    await iniciarSesion(page);
     await page.goto('/admin/usuarios');
     const opener = page.getByRole('button', { name: 'Nuevo usuario' });
     await opener.focus();
@@ -52,7 +52,7 @@ test.describe('accesibilidad y responsive automatizados', () => {
 
   test('respeta prefers-reduced-motion y mantiene controles etiquetados', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await login(page);
+    await iniciarSesion(page);
     await expect(page.getByRole('banner').getByRole('button', { name: 'Cerrar sesión' })).toHaveAttribute('aria-label', 'Cerrar sesión');
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBeTruthy();
   });
