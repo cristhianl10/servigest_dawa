@@ -74,3 +74,11 @@ Después de esta verificación se completaron, en la rama `dev/jeremy`:
 
 Sigue pendiente únicamente el despliegue público y la evidencia manual con lector de
 pantalla. Los comandos y variables de entorno están en el README raíz.
+
+## Actualización 2026-12-04
+
+La base PostgreSQL administrada de Render ya está creada y accesible mediante TLS.
+Se verificó en línea el esquema y los datos canónicos: 20 tablas en `public`,
+4 roles, 4 usuarios demo y 1 solicitud semilla. `render.yaml` usa esa cadena con
+`sslmode=require` y ejecuta las migraciones desde la imagen de la API. La
+verificación de la API pública se hace con `scripts/verificar-despliegue.ps1`.

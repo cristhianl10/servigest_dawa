@@ -257,28 +257,104 @@ pg_restore --clean --if-exists -d "$DATABASE_URL" backup_20261115.dump
 
 > Cambiar o deshabilitar estas cuentas en cualquier ambiente público.
 
-## 10.1. Despliegue público (configuración lista)
+## 10.1. Despliegue público del backend en Render
 
-Arquitectura prevista: **API en Render** (`render.yaml`) + **frontend en Vercel** (`vercel.json`) + PostgreSQL administrada.
+Arquitectura prevista: **API en Render** (`render.yaml`) + **frontend en Vercel** (`vercel.json`) + PostgreSQL administrada de Render.
 
-1. Crear la base PostgreSQL en el proveedor y copiar su `DATABASE_URL`.
-2. En Render, crear un *Blueprint* desde `render.yaml`. El servicio `servigest-api` ejecuta `prisma migrate deploy` antes de arrancar y expone `/api/health`.
-3. Cargar una sola vez los datos canónicos (la migración crea tablas, pero no roles/estados ni cuentas demo). Desde una máquina con `psql`:
+### 10.1.1. Base de datos (lista y verificada)
 
-   ```bash
-   psql "$DATABASE_URL" -f database/01-init-schema.sql
-   psql "$DATABASE_URL" -f database/02-seed-data.sql
-   ```
+La instancia PostgreSQL administrada ya fue creada en Render (región Virginia) y su
+*External Database URL* es:
 
-4. Configurar en Render `CORS_ORIGIN` y `WEB_URL` con la URL de Vercel, además de `SMTP_*` si se quiere correo de recuperación. Nunca activar `LOG_RESET_LINK` en producción.
-5. Crear el proyecto en Vercel apuntando a este repositorio. `vercel.json` instala con Corepack y compila solo `@servigest/web`. Definir `VITE_API_URL=https://<api-render>/api`.
-6. Verificar: `/api/health` con `db: UP`, login con una cuenta demo, SSE en vivo y dashboard con datos.
+```text
+postgresql://servigest_user:QAmDJIEwPnO5NeLQFvGSt7fcuSXJnHGr@dpg-dc2duu7lk1mc739mdfl0-a.virginia-postgres.render.com/servigest
+```
 
-**Verificación de producción local (2026-11-30):** se compilaron shared, API y web, se ejecutó la API compilada con `NODE_ENV=production` (`node dist/main.js`) y el frontend con `vite preview`. Resultado: `/api/health` con `db: UP`, frontend `200` y **14/14 E2E en verde**, incluido SSE.
+Para conexiones externas se debe anexar `?schema=public&sslmode=require`; es el valor
+que usa `render.yaml`. Verificación realizada el **2026-12-04** contra esa cadena:
+conexión TLS correcta, 20 tablas en `public`, 4 roles, 4 usuarios demo y 1 solicitud
+semilla. Por lo tanto, **el esquema y el seed ya están cargados y no deben repetirse**.
 
-> `VITE_API_URL` se incorpora al bundle en tiempo de **build**: debe definirse antes de `pnpm build`, no solo al arrancar el servidor estático. Para la suite E2E conviene elevar `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` en el entorno de pruebas.
+Como el esquema se creó originalmente con los SQL y no con Prisma, la tabla
+`_prisma_migrations` no existía: `prisma migrate status` reportaba
+`20261129000000_init` como no aplicada y un `migrate deploy` habría intentado crear
+tablas ya existentes. Se regularizó con:
 
-**Estado real:** la configuración está preparada y validada en modo producción local, pero **no existe una URL pública desplegada** porque requiere las credenciales de las cuentas de Render/Vercel del equipo. Cambiar las credenciales demo antes de publicar.
+```powershell
+corepack pnpm --filter @servigest/api exec prisma migrate resolve --applied 20261129000000_init --schema prisma/schema.prisma
+```
+
+Tras eso, `prisma migrate deploy` responde **“No pending migrations to apply”**, de modo
+que el `preDeployCommand` de Render es seguro. Repetir este paso solo si una base se
+inicializó con los SQL en lugar de las migraciones.
+
+También se detectó que las cuatro cuentas demo guardaban un hash bcrypt obsoleto
+(`$2a$10$w8k2f...`) que no coincide con `ServiGest2026*`; por eso el login devolvía
+`CREDENCIALES_INVALIDAS`. Se actualizaron las cuatro cuentas con el hash correcto que
+ya aparece en los INSERT de `database/02-seed-data.sql`
+(`$2a$10$y5degX...`) y se reiniciaron `failed_attempts` y `locked_until`. El
+comentario obsoleto del seed fue corregido para evitar que se repita. Verificación
+local contra la base de Render: health `db: UP`, `openapi.json` y login `200`.
+
+Si en otro ambiente hiciera falta recargar los datos una sola vez:
+
+```powershell
+$env:DATABASE_URL='postgresql://.../servigest?schema=public&sslmode=require'
+corepack pnpm --filter @servigest/api exec prisma migrate deploy
+corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/01-init-schema.sql
+corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/02-seed-data.sql
+```
+
+> `prisma db execute` permite cargar los SQL sin necesidad de `psql`. Los archivos usan
+> `ON CONFLICT DO NOTHING`, así que son idempotentes.
+
+### 10.1.2. Crear el servicio de la API en Render
+
+1. En Render, crear un **Blueprint** apuntando a este repositorio y seleccionar
+   `render.yaml`. Se creará el servicio web `servigest-api` con `runtime: docker`.
+2. El Blueprint ya incluye `DATABASE_URL`, `JWT_SECRET` (generado por Render), zona
+   horaria, TTL de tokens, almacenamiento local y `LOG_RESET_LINK=false`.
+3. Antes de arrancar, Render ejecuta el `preDeployCommand`:
+   `cd /app/apps/api && ./node_modules/.bin/prisma migrate deploy`. Se invoca el
+   binario de Prisma directamente porque la imagen de ejecución no contiene el
+   workspace root ni `pnpm`; así las migraciones siempre quedan aplicadas.
+4. El *health check* apunta a `/api/health` y debe responder `status: UP`, `db: UP`.
+
+### 10.1.3. Variables que se completan después del frontend
+
+`CORS_ORIGIN` y `WEB_URL` están declaradas con `sync: false`: Render pedirá sus valores
+al crear el Blueprint y deben ser la URL definitiva de Vercel (sin barra final).
+Mientras tanto, la API responde por HTTP pero el navegador bloqueará las peticiones
+del frontend. Configurar `SMTP_*` solo si se dispone de un servidor de correo;
+nunca activar `LOG_RESET_LINK` en producción.
+
+Los nombres de las variables de límite de login son los que lee el código:
+`LOGIN_RATE_LIMIT_MAX_ATTEMPTS` y `LOGIN_RATE_LIMIT_WINDOW_MS` (15 minutos =
+`900000` ms).
+
+### 10.1.4. Verificación posterior
+
+```powershell
+.\scripts\verificar-despliegue.ps1 -ApiUrl https://servigest-api.onrender.com
+```
+
+El script comprueba health con base de datos, `openapi.json` y login con una cuenta
+demo. Después, verificar en el navegador el SSE en vivo y el dashboard con datos.
+
+**Verificación de producción local (2026-11-30):** se compilaron shared, API y web, se
+ejecutó la API compilada con `NODE_ENV=production` (`node dist/main.js`) y el frontend
+con `vite preview`. Resultado: `/api/health` con `db: UP`, frontend `200` y **14/14 E2E
+en verde**, incluido SSE.
+
+> `VITE_API_URL` se incorpora al bundle en tiempo de **build**: debe definirse antes de
+> `pnpm build`, no solo al arrancar el servidor estático. Para la suite E2E conviene
+> elevar `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` en el entorno de pruebas.
+
+**Estado real:** la base de datos está creada, migrada y sembrada, y la configuración
+de Render está corregida y lista para crear el Blueprint. Falta ejecutar el despliegue
+con la cuenta de Render del equipo y publicar el frontend en Vercel. Rotar las
+credenciales demo antes de publicar. El almacenamiento local de adjuntos en Render es
+efímero; para producción se recomienda migrar a S3 (`STORAGE_DRIVER=s3`).
 
 ## 11. Checklist de entrega reproducible
 

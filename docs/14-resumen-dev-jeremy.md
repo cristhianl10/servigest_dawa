@@ -1,6 +1,7 @@
 # 14 — Resumen de ejecución de la rama `dev/jeremy`
 
 **Fecha:** 2026-11-30  
+**Actualización:** 2026-12-04 — configuración del despliegue de la API en Render corregida y base PostgreSQL verificada.  
 **Rama de trabajo:** `dev/jeremy`  
 **Base:** `origin/master` en `9137244` (`feat: diferenciar menú por rol autenticado`)  
 **Respaldo:** rama local `backup/dev-jeremy-2026-11-29` con el trabajo previo.
@@ -30,7 +31,8 @@ Este documento describe **qué se hizo** en la rama y **qué falta todavía**, c
 | 17 | `ffea4b5` | Configuración de despliegue: `render.yaml` con `preDeployCommand` de migraciones y variables SMTP, `vercel.json` corregido, sección 10.1 en `docs/08` y README actualizado. |
 | 18 | `58c16ed` | Verificación de producción local: API compilada con `NODE_ENV=production` + `vite preview`, health `db: UP`, 14/14 E2E. Documentación de que `VITE_API_URL` se hornea en el build. |
 | 19 | `d57f35e` | Comentarios de bloque en 121 archivos: cabecera por archivo y comentario antes de cada `if`, ciclo, `try/catch` y `switch`, indicando la condición real. |
-| 20 | (este commit) | Este documento de resumen. |
+| 20 | `325f41e` | Este documento de resumen. |
+| 21 | (este cambio) | Despliegue del backend en Render: `render.yaml` usa la *External Database URL* real con `sslmode=require`, corrige el `preDeployCommand` para invocar Prisma directamente desde la imagen de ejecución y añade los parámetros que faltaban (TTL, zona horaria, logs y límites de login). `.env.example` alinea los nombres de las variables de rate limit con el código. Script `scripts/verificar-despliegue.ps1` y actualización de `docs/08`, `docs/12` y README. Base verificada en línea: 20 tablas, 4 roles, 4 usuarios y 1 solicitud (esquema y seed ya cargados). La migración inicial se regularizó con `prisma migrate resolve --applied` para que el `preDeployCommand` no intente recrear tablas. Se corrigió el hash bcrypt obsoleto de las 4 cuentas demo en la base real (login 401 → 200) y el comentario del seed. Verificación final contra la base de Render: health `db: UP`, OpenAPI y login OK. |
 
 ---
 
@@ -74,16 +76,21 @@ Se detectaron y corrigieron dos rupturas accidentales de este tipo: `meta.unread
 
 ## 4. Lo que falta por hacer (específico)
 
-### 4.1 Publicación real del sistema — **bloqueante externo**
+### 4.1 Publicación real del sistema — **parcialmente desbloqueado (2026-12-04)**
 
-- No existe URL pública. La configuración está lista, pero hay que:
-  1. Crear la base PostgreSQL administrada y copiar su `DATABASE_URL`.
-  2. Crear el Blueprint de Render desde `render.yaml`.
-  3. Cargar el seed **una sola vez** con `psql "$DATABASE_URL" -f database/01-init-schema.sql` y `database/02-seed-data.sql` (la migración crea tablas, pero no roles/estados ni cuentas demo).
-  4. Configurar `CORS_ORIGIN` y `WEB_URL` con la URL de Vercel, y `SMTP_*`.
-  5. Crear el proyecto en Vercel; definir `VITE_API_URL=https://<api-render>/api` **antes del build**.
-  6. Cambiar las credenciales demo `ServiGest2026*` antes de publicar.
-- Requiere las credenciales de Render/Vercel del equipo.
+- Ya resuelto:
+  1. Base PostgreSQL administrada creada en Render; su *External Database URL* está configurada en `render.yaml` con `?schema=public&sslmode=require`.
+  2. Conectividad y datos verificados en línea: 20 tablas, 4 roles, 4 usuarios demo y 1 solicitud. **El esquema y el seed ya están cargados; no volver a ejecutarlos.**
+  3. `preDeployCommand` corregido: la imagen de Render no trae `pnpm` ni el workspace root, así que se ejecuta `./node_modules/.bin/prisma migrate deploy` desde `/app/apps/api`.
+  4. La migración inicial se marcó como aplicada con `prisma migrate resolve --applied` (el esquema venía de los SQL y `_prisma_migrations` no existía). `prisma migrate deploy` confirma que no hay migraciones pendientes.
+  5. Variables de entorno completadas (TTL, `APP_TIMEZONE`, `LOG_LEVEL`, `LOGIN_RATE_LIMIT_*`) y script de verificación `scripts/verificar-despliegue.ps1`.
+  6. Las cuentas demo tenían un hash bcrypt obsoleto en la base real (login `CREDENCIALES_INVALIDAS`); se alinearon con el hash correcto del seed y se limpiaron intentos fallidos. Comprobación final: health `db: UP`, OpenAPI y login `200`.
+- Sigue dependiendo del equipo (credenciales de Render/Vercel):
+  1. Crear el Blueprint en Render desde `render.yaml` y asignar `CORS_ORIGIN` y `WEB_URL` con la URL definitiva de Vercel; configurar `SMTP_*` si se desea correo.
+  2. Crear el proyecto en Vercel; definir `VITE_API_URL=https://<api-render>/api` **antes del build**.
+  3. Ejecutar `.\scripts\verificar-despliegue.ps1` y comprobar SSE/dashboard en el navegador.
+  4. Rotar o deshabilitar las credenciales demo `ServiGest2026*` antes de publicar, y mover la cadena de conexión al gestor de secretos si el repositorio es público.
+  5. Planear el paso a `STORAGE_DRIVER=s3`: el almacenamiento local de Render es efímero.
 
 ### 4.2 Evidencia manual de accesibilidad — **revisión humana**
 
@@ -131,6 +138,14 @@ corepack pnpm --filter @servigest/web test:e2e
 ```
 
 Para ver la interfaz: `http://127.0.0.1:5174` con `admin@servigest.ec` / `ServiGest2026*` (o cualquiera de las cuentas demo).
+
+Una vez creado el servicio en Render, verificar la API pública con:
+
+```powershell
+.\scripts\verificar-despliegue.ps1 -ApiUrl https://servigest-api.onrender.com
+```
+
+El script valida `/api/health` (con `db: UP`), `/api/openapi.json` y el login demo.
 
 ---
 

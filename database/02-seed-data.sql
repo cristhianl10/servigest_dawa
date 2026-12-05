@@ -46,7 +46,10 @@ INSERT INTO service_categories (id, code, name, specialty_id, default_priority, 
 ON CONFLICT (id) DO NOTHING;
 
 -- 6. Usuarios del Sistema (Password: "ServiGest2026*")
--- Password hash: $2a$10$w8k2fDkHQb6r/4G34K6xNu3yMbmP8uYd5vJj8ZfL6iRz0Xw4qPzqm
+-- Hash bcrypt correcto (debe coincidir con el de los INSERT de abajo):
+-- $2a$10$y5degXN5I5iLJ8JziN2iSOgs4CLNOf05DOytFPhyP7OeVMGIymV8u
+-- Si una base ya sembrada conserva el hash antiguo $2a$10$w8k2f..., actualizar
+-- password_hash con el valor anterior y reiniciar failed_attempts/locked_until.
 INSERT INTO users (id, email, password_hash, full_name, phone, role_id, client_id, status) VALUES
 ('00000000-0000-0000-0000-000000000001', 'admin@servigest.ec', '$2a$10$y5degXN5I5iLJ8JziN2iSOgs4CLNOf05DOytFPhyP7OeVMGIymV8u', 'Administrador General', '0990000001', 1, NULL, 'ACTIVO'),
 ('00000000-0000-0000-0000-000000000002', 'coordinador@servigest.ec', '$2a$10$y5degXN5I5iLJ8JziN2iSOgs4CLNOf05DOytFPhyP7OeVMGIymV8u', 'Ing. Ana Torres (Coordinación)', '0990000002', 2, NULL, 'ACTIVO'),

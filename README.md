@@ -102,9 +102,14 @@ Deshabilite o cambie estas cuentas en cualquier ambiente público.
 
 El backend y el frontend están implementados, renombrados a español y documentados con JSDoc. Verificación actual: 100 pruebas unitarias, 4 de integración, 1 de rendimiento (p95 176 ms) y 14 E2E en verde; typecheck y builds correctos.
 
-La configuración de despliegue está lista en `render.yaml` (API) y `vercel.json` (frontend). Siguen pendientes, con evidencia documentada en `docs/12-verificacion-local.md` y `docs/13-auditoria-pendientes.md`:
+La base PostgreSQL de Render ya está creada, migrada y sembrada (verificada el 2026-12-04) y `render.yaml` contiene su cadena de conexión con `sslmode=require`, además de un `preDeployCommand` que ejecuta Prisma directamente desde la imagen. La configuración del frontend está en `vercel.json`.
 
-- publicación efectiva en Render/Vercel (requiere credenciales de las cuentas del equipo) y checklist de seguridad operativa;
+Para crear el servicio de la API: importar `render.yaml` como Blueprint en Render y completar `CORS_ORIGIN`/`WEB_URL` con la URL de Vercel. Después verificar con `.\scripts\verificar-despliegue.ps1 -ApiUrl https://servigest-api.onrender.com`. El detalle está en `docs/08-despliegue.md` §10.1.
+
+Siguen pendientes, con evidencia documentada en `docs/12-verificacion-local.md`, `docs/13-auditoria-pendientes.md` y `docs/14-resumen-dev-jeremy.md`:
+
+- ejecutar el Blueprint con la cuenta de Render del equipo y publicar el frontend en Vercel (rotar antes las credenciales demo);
+- checklist de seguridad operativa y migración a S3 para adjuntos;
 - cobertura ≥80 % en dominio/servicios y pruebas de componentes UI;
 - evidencia manual de accesibilidad con lector de pantalla y contraste percibido;
 - manuales y video de entrega.
