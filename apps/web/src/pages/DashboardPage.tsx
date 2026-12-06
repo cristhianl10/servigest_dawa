@@ -13,7 +13,6 @@ import { usarAutenticacion } from '../auth/AuthContext';
 import { EstadoVacio, BloqueError, BloqueCarga } from '../components/Feedback';
 import { Icono } from '../components/Icon';
 import { Tarjeta, EncabezadoPagina, TarjetaEstadistica } from '../components/Ui';
-import StarBorder from '../components/bits/StarBorder';
 import { api } from '../lib/api';
 import {
   ETIQUETAS_PRIORIDAD,
@@ -89,24 +88,9 @@ export function PaginaPanel() {
               </label>
             </div>
             {canCreate && (
-              <StarBorder
-                as={Link}
-                to="/solicitudes/nueva"
-                className="btn-star"
-                color="#5eead4"
-                trailColor="#22d3ee"
-                backgroundColor="transparent"
-                textColor="#f0fdfa"
-                borderColor="rgba(94, 234, 212, 0.38)"
-                radius={10}
-                thickness={1}
-                duration={5}
-                trailLength={0.3}
-                glow={0.75}
-                hover="brighten"
-              >
+              <Link to="/solicitudes/nueva" className="btn btn-primary">
                 <Icono name="plus" size={16} /> Nueva solicitud
-              </StarBorder>
+              </Link>
             )}
           </>
         }
