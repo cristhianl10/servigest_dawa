@@ -12,6 +12,7 @@ import { usarAutenticacion } from '../auth/AuthContext';
 import { usarNotificaciones } from '../hooks/useNotifications';
 import { ETIQUETAS_ROL, combinarClases } from '../lib/utils';
 import { Icono, type NombreIcono } from './Icon';
+import ShinyText from './bits/ShinyText';
 
 /**
  * Define el tipo SeccionNavegacion para Layout.
@@ -111,7 +112,15 @@ export function Estructura() {
         <div className="brand">
           <span className="brand-mark">SG</span>
           <div>
-            <strong>ServiGest</strong>
+            <ShinyText
+              className="brand-name"
+              text="ServiGest"
+              color="#f0fdfa"
+              shineColor="#5eead4"
+              speed={5}
+              shineWidth={24}
+              softness={0.85}
+            />
             <small>Bitácora de servicio</small>
           </div>
         </div>
@@ -190,6 +199,16 @@ export function Estructura() {
             <h2>{title}</h2>
             <span className="topbar-folio">Registro operativo · {today}</span>
           </div>
+          <NavLink
+            to="/notificaciones"
+            className="topbar-bell"
+            aria-label={`Notificaciones${cantidadNoLeidas > 0 ? `, ${cantidadNoLeidas} sin leer` : ''}`}
+          >
+            <Icono name="bell" size={18} />
+            {cantidadNoLeidas > 0 && (
+              <span className="topbar-bell-badge">{cantidadNoLeidas > 99 ? '99+' : cantidadNoLeidas}</span>
+            )}
+          </NavLink>
           <div className="topbar-user">
             <span className="avatar" aria-hidden="true">
               {user.fullName

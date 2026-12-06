@@ -8,6 +8,8 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import type { Prioridad, EstadoSolicitud } from '@servigest/shared';
 import { Icono } from './Icon';
+import { ContadorAnimado } from './bits/ContadorAnimado';
+import SpotlightCard from './bits/SpotlightCard';
 import {
   ETIQUETAS_PRIORIDAD,
   ETIQUETAS_ESTADO,
@@ -87,7 +89,21 @@ export function Tarjeta({
   children: ReactNode;
   className?: string;
 }) {
-  return <section className={combinarClases('card', className)}>{children}</section>;
+  return (
+    <SpotlightCard
+      theme="light"
+      className={combinarClases('card', 'spotlight-card', className)}
+      spotlightColor="rgba(13, 148, 136, 0.55)"
+      intensity={0.12}
+      spotlightSize={340}
+      borderGlow={0.45}
+      softness={0.78}
+      smoothing={0.35}
+      grain={0.035}
+    >
+      {children}
+    </SpotlightCard>
+  );
 }
 
 /**
@@ -105,11 +121,22 @@ export function TarjetaEstadistica({
   tone?: 'default' | 'danger' | 'success' | 'brand';
 }) {
   return (
-    <div className={combinarClases('stat-card', `stat-${tone}`)}>
+    <SpotlightCard
+      theme="light"
+      className={combinarClases('stat-card', 'spotlight-card', `stat-${tone}`)}
+      spotlightColor={tone === 'brand' ? 'rgba(94, 234, 212, 0.9)' : 'rgba(13, 148, 136, 0.5)'}
+      intensity={tone === 'brand' ? 0.2 : 0.12}
+      spotlightSize={300}
+      borderGlow={0.5}
+      softness={0.72}
+      grain={0.04}
+    >
       <span>{label}</span>
-      <strong>{value}</strong>
+      <strong>
+        <ContadorAnimado value={value} />
+      </strong>
       {hint && <small>{hint}</small>}
-    </div>
+    </SpotlightCard>
   );
 }
 
