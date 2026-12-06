@@ -1,0 +1,45 @@
+export default {
+  file: '01-despliegue.drawio',
+  id: 'despliegue',
+  name: 'Despliegue',
+  pageWidth: 1600,
+  pageHeight: 1080,
+  dx: 1600,
+  dy: 1050,
+  nodes: [
+    { id: 'usuario', kind: 'actor', x: 70, y: 70, w: 70, h: 90, label: 'Usuario' },
+    { id: 'navegador', kind: 'node', x: 160, y: 85, w: 210, h: 70, label: '<b>Navegador web</b><br>Chrome / Edge / Firefox' },
+    { id: 'internet', kind: 'cloud', x: 430, y: 55, w: 250, h: 120, label: '<b>Internet</b><br>HTTPS · TLS 1.2+' },
+    { id: 'github', kind: 'node', x: 1200, y: 70, w: 280, h: 90, label: '<b>GitHub</b><br>repositorio · rama master' },
+
+    { id: 'vercel', kind: 'group', x: 90, y: 300, w: 500, h: 300, label: 'Vercel · CDN global (frontend)' },
+    { id: 'spa', kind: 'server', parent: 'vercel', x: 30, y: 50, w: 440, h: 80, label: '<b>SPA React 18 + Vite</b><br>HTML, CSS y JS estáticos · TanStack Query' },
+    { id: 'rewrites', kind: 'node', parent: 'vercel', x: 30, y: 155, w: 440, h: 60, label: 'Rewrites SPA: /(.*) → /index.html' },
+    { id: 'buildenv', kind: 'node', parent: 'vercel', x: 30, y: 235, w: 440, h: 50, label: 'VITE_API_URL se incrusta en tiempo de build' },
+
+    { id: 'render', kind: 'group', x: 760, y: 280, w: 560, h: 500, label: 'Render · Virginia (backend)' },
+    { id: 'api', kind: 'server', parent: 'render', x: 30, y: 55, w: 500, h: 100, label: '<b>Contenedor Docker · servigest-api</b><br>Node.js 20 + Express + Prisma · puerto 3000' },
+    { id: 'health', kind: 'node', parent: 'render', x: 30, y: 180, w: 235, h: 70, label: '<b>Health check</b><br>GET /api/health' },
+    { id: 'migrate', kind: 'node', parent: 'render', x: 285, y: 180, w: 245, h: 70, label: '<b>preDeploy</b><br>prisma migrate deploy' },
+    { id: 'postgres', kind: 'db', parent: 'render', x: 30, y: 290, w: 310, h: 120, label: '<b>PostgreSQL administrado</b><br>servigest · SSL obligatorio' },
+    { id: 'disco', kind: 'disk', parent: 'render', x: 370, y: 290, w: 160, h: 120, label: '<b>Disco local</b><br>/app/.../storage' },
+
+    { id: 'smtp', kind: 'cloud', x: 1200, y: 430, w: 260, h: 110, label: '<b>SMTP</b><br>recuperación de contraseña' },
+    { id: 'objetos', kind: 'cloud', x: 1200, y: 600, w: 260, h: 110, label: '<b>S3 (opcional)</b><br>adjuntos en producción' },
+
+    { id: 'nota', kind: 'note', x: 90, y: 700, w: 580, h: 130, label: '<b>Notas de despliegue</b><br>· Arquitectura objetivo: Vercel + Render + PostgreSQL administrado.<br>· El backend usa el Blueprint render.yaml (Docker).<br>· La base de Render ya está migrada y sembrada.<br>· CORS_ORIGIN y WEB_URL deben apuntar al dominio de Vercel.<br>· El disco local de Render es efímero: usar S3 en producción.' },
+    { id: 'nota2', kind: 'note', x: 760, y: 820, w: 560, h: 100, label: '<b>Flujo de una petición</b><br>1. El navegador descarga la SPA desde Vercel.<br>2. La SPA llama a la API por HTTPS con JWT.<br>3. La API valida, persiste en PostgreSQL y publica SSE.<br>4. Las notificaciones llegan al navegador sin recargar.' },
+  ],
+  edges: [
+    { from: 'usuario', to: 'navegador', kind: 'straight', entry: 'w' },
+    { from: 'navegador', to: 'internet', exit: 'e', entry: 'w', label: 'HTTPS' },
+    { from: 'internet', to: 'spa', exit: 's', entry: 'n', label: 'assets estáticos', points: [[430, 240], [310, 240]] },
+    { from: 'internet', to: 'api', exit: 'e', entry: 'n', label: 'HTTPS JSON + JWT · SSE', points: [[760, 115], [760, 300], [1040, 300]] },
+    { from: 'api', to: 'postgres', exit: 's', entry: 'n', label: 'Prisma · TLS' },
+    { from: 'api', to: 'disco', exit: 'e', entry: 'e', label: 'adjuntos', points: [[1340, 385], [1340, 630]] },
+    { from: 'api', to: 'smtp', exit: 'e', entry: 'e', label: 'SMTP / TLS', points: [[1480, 385], [1480, 485]] },
+    { from: 'api', to: 'objetos', exit: 'e', entry: 'e', label: 'S3 API', kind: 'dependencia', points: [[1510, 385], [1510, 655]] },
+    { from: 'github', to: 'spa', exit: 'w', entry: 'e', label: 'auto deploy', kind: 'dependencia', points: [[1100, 115], [1100, 250], [560, 250], [560, 390]] },
+    { from: 'github', to: 'api', exit: 'w', entry: 'n', label: 'auto deploy Docker', kind: 'dependencia', points: [[1180, 140], [1180, 250], [1040, 250]] },
+  ],
+};
