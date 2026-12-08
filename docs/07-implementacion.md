@@ -5,14 +5,17 @@ Lineamientos concretos para materializar el diseño. El código de ejemplo es or
 ## 1. Puesta en marcha del monorepo
 
 ```bash
-pnpm install
-cp .env.example .env
+corepack pnpm install --frozen-lockfile
 docker compose up -d db
-pnpm --filter api prisma migrate dev
-pnpm --filter api prisma db seed
-pnpm --filter api dev
-pnpm --filter web dev
+cp .env.example apps/api/.env
+corepack pnpm --filter @servigest/shared build
+corepack pnpm --filter @servigest/api prisma:generate
+corepack pnpm --filter @servigest/api exec prisma migrate resolve --applied 20261129000000_init --schema prisma/schema.prisma
+corepack pnpm --filter @servigest/api dev
+corepack pnpm --filter @servigest/web dev
 ```
+
+El contenedor `db` ejecuta los SQL de `database/` al crear el volumen. Si la base está vacía y usa Prisma, reemplace `migrate resolve` por `migrate deploy` y cargue después `database/01-init-schema.sql` y `database/02-seed-data.sql` con `prisma db execute`.
 
 Orden de construcción y verificación local: `packages/shared` → `apps/api` → `apps/web`.
 
@@ -30,7 +33,7 @@ export const passwordSchema = z.string()
   .regex(/[^A-Za-z0-9]/, "Debe incluir un símbolo");
 ```
 
-- Hash con `argon2id` (`memoryCost: 19456`, `timeCost: 2`, `parallelism: 1`) o bcrypt coste 12.
+- Hash con `bcrypt` (`bcryptjs`, coste 10 en el seed de desarrollo).
 - `password_hash` nunca se selecciona en consultas de salida.
 
 ### 2.2. Login y bloqueo

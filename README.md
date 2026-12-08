@@ -12,6 +12,41 @@ Monorepo con tres paquetes:
 
 La documentación completa (especificación, arquitectura, contratos, pruebas y despliegue) está en [`docs/README.md`](docs/README.md).
 
+## Qué problema resuelve
+
+ServiGest centraliza la atención de solicitudes de servicio técnico de una empresa: el cliente registra una falla en una sede o equipo, el coordinador la aprueba y asigna al técnico adecuado, el técnico documenta el trabajo y el cliente cierra la solicitud. El sistema controla el ciclo de vida completo, calcula plazos de SLA en horario laboral, registra auditoría inmutable y notifica cambios en tiempo real.
+
+Sin el sistema, esas solicitudes se pierden entre correos, hojas de cálculo y mensajes: no hay trazabilidad, no se mide el cumplimiento de plazos y no se balancea la carga de los técnicos.
+
+## Inicio rápido
+
+```bash
+corepack pnpm install --frozen-lockfile
+cp .env.example .env
+cp .env.example apps/api/.env
+docker compose up -d db
+corepack pnpm --filter @servigest/shared build
+corepack pnpm --filter @servigest/api prisma:generate
+corepack pnpm dev:api
+corepack pnpm dev:web
+```
+
+> En Windows/PowerShell use `Copy-Item .env.example .env -Force` y `Copy-Item .env.example apps/api/.env -Force`. Si `pnpm` no está en el `PATH`, use `corepack pnpm` en todos los comandos.
+
+Guía detallada: [`docs/16-guia-instalacion.md`](docs/16-guia-instalacion.md).
+
+## Documentación por objetivo
+
+| Necesitas… | Documento |
+| :--- | :--- |
+| Instalar y ejecutar | [`docs/16-guia-instalacion.md`](docs/16-guia-instalacion.md) |
+| Consumir la API | [`docs/04-contratos-api.md`](docs/04-contratos-api.md) y `/api/docs` |
+| Entender tablas y reglas | [`docs/15-diccionario-datos.md`](docs/15-diccionario-datos.md) |
+| Contribuir con código | [`docs/17-estandares-flujo-trabajo.md`](docs/17-estandares-flujo-trabajo.md) |
+| Desplegar o revertir | [`docs/18-ci-cd.md`](docs/18-ci-cd.md) y [`docs/19-runbooks.md`](docs/19-runbooks.md) |
+| Entender decisiones técnicas | [`docs/adr/README.md`](docs/adr/README.md) |
+| Usar la aplicación | [`docs/09-manual-usuario.md`](docs/09-manual-usuario.md) |
+
 ## Requisitos
 
 - Node.js 20 o superior.
@@ -25,35 +60,43 @@ La documentación completa (especificación, arquitectura, contratos, pruebas y 
 ```bash
 corepack pnpm install --frozen-lockfile
 cp .env.example .env
+cp .env.example apps/api/.env
 ```
 
-Ajuste `DATABASE_URL` y `JWT_SECRET` en `.env`. Los valores incluidos son **solo de desarrollo**.
+Ajuste `DATABASE_URL` y `JWT_SECRET` en `apps/api/.env`. Los valores incluidos son **solo de desarrollo**. Con Docker Compose, la base se expone en `localhost:5433` (puerto interno `5432`), así que `DATABASE_URL` debe usar `5433`.
 
 Para recuperación de contraseña configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM`. Sin SMTP el endpoint sigue respondiendo `202` pero no envía correo; en desarrollo puede activar `LOG_RESET_LINK=true` para imprimir el enlace en los logs. Nunca habilite esa opción en producción.
 
 ### Base de datos
 
+**Opción A — Docker (recomendada).** El contenedor ejecuta automáticamente `database/01-init-schema.sql` y `database/02-seed-data.sql` al crear un volumen nuevo:
+
+```bash
+docker compose up -d db
+corepack pnpm --filter @servigest/shared build
+corepack pnpm --filter @servigest/api prisma:generate
+corepack pnpm --filter @servigest/api exec prisma migrate resolve --applied 20261129000000_init --schema prisma/schema.prisma
+```
+
+No ejecute `prisma migrate deploy` sobre una base que ya tiene las tablas creadas por los SQL.
+
+**Opción B — PostgreSQL vacío con Prisma:**
+
 ```bash
 corepack pnpm --filter @servigest/shared build
 corepack pnpm --filter @servigest/api prisma:generate
 corepack pnpm --filter @servigest/api exec prisma migrate deploy
+corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/01-init-schema.sql
+corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/02-seed-data.sql
 ```
 
-La migración inicial está en `apps/api/prisma/migrations/`. El esquema y los datos seed SQL alternativos están en `database/`. Para cargarlos en una base vacía, ejecute `01-init-schema.sql` y luego `02-seed-data.sql` (el primero inserta roles y estados que la migración no incluye).
+La migración inicial está en `apps/api/prisma/migrations/` y crea las tablas, pero no inserta roles, estados ni parámetros: por eso se cargan los SQL de `database/`. Ambos son idempotentes. Si la base ya está inicializada, no ejecute migraciones ni seed; solo verifique con `prisma migrate status`.
 
 Las pruebas de integración requieren `DATABASE_URL` y `JWT_SECRET` apuntando a una base de prueba; se ejecutan con `corepack pnpm --filter @servigest/api test:integration` y se omiten automáticamente en `test` normal. Las pruebas solo leen datos, pero conviene usar una base desechable para no depender del estado de la base de desarrollo.
 
 `test:performance` inserta 10 000 solicitudes con prefijo `PERF-` y las elimina al terminar; mide 20 llamadas a `/api/dashboard/indicadores` y exige p95 < 2 s. Resultado obtenido en entorno local: **p95 231 ms**.
 
 Para E2E, levante API y frontend y defina `E2E_API_URL` (por ejemplo `http://127.0.0.1:3000/api`) y `E2E_BASE_URL` (por defecto `http://127.0.0.1:5174`). Resultado obtenido: **14/14 pruebas Playwright en verde** con Chromium, incluyendo E2E-01/02/03, matriz de autorización y accesibilidad responsive. Use una base desechable: los flujos crean solicitudes y renuevan tokens de refresh. Para evitar el límite de intentos de login durante la matriz, configure `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` alto en el entorno de pruebas.
-
-También puede levantar PostgreSQL con Docker:
-
-```bash
-docker compose up -d db
-```
-
-El puerto expuesto es `5433` (interno `5432`).
 
 ### Desarrollo
 

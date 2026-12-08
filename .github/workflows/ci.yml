@@ -1,0 +1,129 @@
+# ==============================================================================
+# Integración continua de ServiGest
+# ------------------------------------------------------------------------------
+# Se ejecuta en cada push a master o a una rama dev/* y en cada PR hacia master.
+# No despliega: la entrega a Render/Vercel se documenta en docs/18-ci-cd.md.
+# ==============================================================================
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - 'dev/**'
+  pull_request:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Tipos, pruebas unitarias y build
+    runs-on: ubuntu-latest
+    env:
+      NODE_ENV: test
+      JWT_SECRET: ci-only-secret-servigest-2026-change-me
+      DATABASE_URL: postgresql://servigest:servigest@localhost:5432/servigest?schema=public
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar contratos compartidos
+        run: pnpm --filter @servigest/shared build
+
+      - name: Generar cliente Prisma
+        run: pnpm --filter @servigest/api prisma:generate
+
+      - name: Typecheck de todos los paquetes
+        run: pnpm -r typecheck
+
+      - name: Pruebas unitarias de la API
+        run: pnpm --filter @servigest/api test
+
+      - name: Build de la API
+        run: pnpm --filter @servigest/api build
+
+      - name: Build del frontend
+        run: pnpm --filter @servigest/web build
+
+  integration:
+    name: Integración contra PostgreSQL
+    runs-on: ubuntu-latest
+    needs: quality
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: servigest
+          POSTGRES_PASSWORD: servigest
+          POSTGRES_DB: servigest
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U servigest"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://servigest:servigest@localhost:5432/servigest?schema=public
+      JWT_SECRET: ci-only-secret-servigest-2026-change-me
+      JWT_ISSUER: servigest-api
+      JWT_AUDIENCE: servigest-web
+      APP_TIMEZONE: America/Guayaquil
+      LOGIN_RATE_LIMIT_MAX_ATTEMPTS: '1000'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar contratos compartidos
+        run: pnpm --filter @servigest/shared build
+
+      - name: Generar cliente Prisma
+        run: pnpm --filter @servigest/api prisma:generate
+
+      - name: Aplicar migraciones
+        run: pnpm --filter @servigest/api exec prisma migrate deploy --schema prisma/schema.prisma
+
+      - name: Cargar datos de referencia
+        run: pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/01-init-schema.sql
+
+      - name: Cargar datos demo
+        run: pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/02-seed-data.sql
+
+      - name: Pruebas de integración
+        run: pnpm --filter @servigest/api test:integration

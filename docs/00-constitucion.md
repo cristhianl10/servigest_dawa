@@ -38,7 +38,7 @@
 | Validación | Zod | Esquemas compartibles con el frontend vía `packages/shared`. |
 | ORM | Prisma | Migraciones reproducibles, tipado y transacciones. |
 | Autenticación | JWT de acceso + refresh token rotativo | Estándar, sin estado en el servidor para el access token. |
-| Hash | argon2id (o bcrypt coste ≥ 12) | Hash seguro de contraseñas. |
+| Hash | bcrypt (`bcryptjs`) | Hash seguro de contraseñas; coste 10 en el seed de desarrollo. |
 | Documentación | OpenAPI 3.1 + Swagger UI | Entregable obligatorio. |
 | Tiempo real | Server-Sent Events (SSE) | Menor complejidad que WebSocket y suficiente para notificaciones unidireccionales. |
 | Pruebas | Vitest + Supertest; Testcontainers opcional | Unitarias e integración contra PostgreSQL real. |

@@ -22,6 +22,25 @@ Este repositorio de documentación aplica **Spec-Driven Development (SDD)**: pri
 | 11 | [Plan de equipo y ownership](11-plan-equipo.md) | División por integrante, dueños de datos, contratos y handoffs | Todo el equipo |
 | 12 | [Documentos por integrante](equipo/README.md) | Alcance, tareas, pruebas, handoffs y entregables de cada integrante | Todo el equipo |
 | 13 | [Auditoría de pendientes](13-auditoria-pendientes.md) | Hallazgos, severidades, criterios de aceptación y pendientes de validación | Todo el equipo + IA |
+| 14 | [Resumen de la rama dev/jeremy](14-resumen-dev-jeremy.md) | Bitácora de cambios y verificación del backend | Backend |
+| 15 | [Diccionario de datos](15-diccionario-datos.md) | Tablas, campos, relaciones y reglas de negocio | Backend + DB + QA |
+| 16 | [Guía de configuración e instalación](16-guia-instalacion.md) | Requisitos, `.env`, base de datos y arranque paso a paso | Todo el equipo |
+| 17 | [Estándares y flujo de trabajo](17-estandares-flujo-trabajo.md) | Convenciones, capas, ramas, commits, pruebas y PR | Todo el equipo |
+| 18 | [Guía de despliegue y CI/CD](18-ci-cd.md) | Pipeline, ambientes, Render/Vercel, migraciones y rollback | Despliegue + backend |
+| 19 | [Runbooks](19-runbooks.md) | Diagnóstico y resolución de fallos operativos | Soporte + guardia |
+| ADR | [Decisiones de arquitectura](adr/README.md) | Contexto, decisión, alternativas y consecuencias | Todo el equipo |
+
+## Rutas rápidas según el objetivo
+
+| Si necesitas… | Lee |
+| :--- | :--- |
+| Entender qué hace el sistema y levantarlo en minutos | [README raíz](../README.md) y [16 — Instalación](16-guia-instalacion.md) |
+| Consumir o extender la API | [04 — Contratos API](04-contratos-api.md) y Swagger en `/api/docs` |
+| Entender una tabla o una regla de negocio | [15 — Diccionario de datos](15-diccionario-datos.md) y [02 — Modelo de dominio](02-modelo-dominio.md) |
+| Contribuir con código | [17 — Estándares](17-estandares-flujo-trabajo.md) y [00 — Constitución](00-constitucion.md) |
+| Desplegar o revertir | [18 — CI/CD](18-ci-cd.md) y [19 — Runbooks](19-runbooks.md) |
+| Entender por qué se eligió una tecnología | [ADR](adr/README.md) |
+| Usar la aplicación | [09 — Manual de usuario](09-manual-usuario.md) |
 
 ## Flujo SDD del equipo
 

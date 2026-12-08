@@ -225,7 +225,7 @@ Formato: **Como** rol, **quiero** acción, **para** beneficio.
 | RN-12 | Una solicitud solo puede tener una asignación vigente a la vez. | Cierre de la anterior en la misma transacción. |
 | RN-13 | No se puede asignar un técnico inactivo o no disponible. | Validación previa + restricción de estado. |
 | RN-14 | El adjunto no puede superar 10 MB ni usar tipos no permitidos. | Validación de MIME y tamaño en servidor; almacenamiento fuera del webroot. |
-| RN-15 | Las contraseñas cumplen política y nunca se devuelven en respuestas. | Zod + argon2id; `select` explícito sin `password_hash`. |
+| RN-15 | Las contraseñas cumplen política y nunca se devuelven en respuestas. | Zod + bcrypt (`bcryptjs`); `select` explícito sin `password_hash`. |
 
 ### 6.1. Definición operativa del SLA
 
@@ -248,7 +248,7 @@ Formato: **Como** rol, **quiero** acción, **para** beneficio.
 
 | ID | Categoría | Requisito verificable |
 | :--- | :--- | :--- |
-| NFR-SEG-01 | Seguridad | Contraseñas con argon2id/bcrypt ≥ 12; nunca en logs ni respuestas. |
+| NFR-SEG-01 | Seguridad | Contraseñas con bcrypt (`bcryptjs`); nunca en logs ni respuestas. |
 | NFR-SEG-02 | Seguridad | JWT firmado, access 15 min, refresh 7 días con rotación y revocación. |
 | NFR-SEG-03 | Seguridad | Autorización por rol + propiedad en el 100 % de rutas privadas. |
 | NFR-SEG-04 | Seguridad | Rate limit en login (5/15 min) y endpoints sensibles. |
