@@ -2,6 +2,59 @@
 
 **Base URL:** `/api` · **Formato:** JSON `application/json; charset=utf-8` · **OpenAPI:** `/api/docs` (Swagger UI) y `/api/openapi.json` · **Versión:** 1.0.
 
+## 0. Cómo usar esta referencia
+
+| Recurso | URL |
+| :--- | :--- |
+| Swagger UI | `http://localhost:3000/api/docs` |
+| OpenAPI JSON | `http://localhost:3000/api/openapi.json` |
+| Health | `http://localhost:3000/api/health` |
+
+Flujo mínimo con `curl`:
+
+```bash
+# 1. Login (guarde el accessToken)
+curl -s -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@servigest.ec","password":"ServiGest2026*"}'
+
+# 2. Consultar solicitudes
+curl -s http://localhost:3000/api/solicitudes \
+  -H "Authorization: Bearer <accessToken>"
+
+# 3. Cambiar estado
+curl -s -X PATCH http://localhost:3000/api/solicitudes/<id>/estado \
+  -H "Authorization: Bearer <accessToken>" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"aprobar","version":1}'
+```
+
+Equivalente en PowerShell:
+
+```powershell
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:3000/api/auth/login `
+  -ContentType 'application/json' `
+  -Body (@{ email = 'admin@servigest.ec'; password = 'ServiGest2026*' } | ConvertTo-Json)
+
+$headers = @{ Authorization = "Bearer $($login.data.accessToken)" }
+Invoke-RestMethod -Uri http://localhost:3000/api/solicitudes -Headers $headers
+```
+
+Resumen de recursos:
+
+| Recurso | Prefijo |
+| :--- | :--- |
+| Autenticación y perfil | `/api/auth` |
+| Usuarios y roles | `/api/usuarios`, `/api/roles` |
+| Clientes, sedes y equipos | `/api/clientes`, `/api/sedes`, `/api/equipos` |
+| Técnicos y especialidades | `/api/tecnicos`, `/api/especialidades` |
+| Catálogos y parámetros | `/api/categorias-servicio`, `/api/estados`, `/api/parametros`, `/api/feriados` |
+| Solicitudes, historial y adjuntos | `/api/solicitudes` |
+| Notificaciones y SSE | `/api/notificaciones` |
+| Dashboard | `/api/dashboard` |
+
+> Los ejemplos usan datos de demostración. En producción reemplace las credenciales y use HTTPS.
+
 ## 1. Convenciones generales
 
 | Aspecto | Regla |

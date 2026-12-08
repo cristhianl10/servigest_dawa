@@ -22,7 +22,7 @@ Crear `.env` a partir de `.env.example`. Nunca versionar `.env`.
 | :--- | :--- | :-: | :--- |
 | `NODE_ENV` | `development` | Sí | `development`, `test`, `production`. |
 | `PORT` | `3000` | Sí | Puerto de la API. En la instancia local de pruebas se usa `3001`. |
-| `DATABASE_URL` | `postgresql://servigest:servigest@localhost:5432/servigest?schema=public` | Sí | Conexión Prisma. La instancia aislada local de pruebas usa el puerto `5433`. |
+| `DATABASE_URL` | `postgresql://servigest:servigest@localhost:5433/servigest?schema=public` | Sí | Conexión Prisma. Docker Compose y la instancia aislada exponen `5433`; use `5432` solo si su PostgreSQL local escucha en el puerto estándar. |
 | `JWT_SECRET` | cadena aleatoria ≥ 32 caracteres | Sí | Firma del access token. |
 | `JWT_ISSUER` | `servigest-api` | Sí | Emisor. |
 | `JWT_AUDIENCE` | `servigest-web` | Sí | Audiencia. |
@@ -36,8 +36,8 @@ Crear `.env` a partir de `.env.example`. Nunca versionar `.env`.
 | `S3_BUCKET` / `S3_REGION` / `S3_ACCESS_KEY` / `S3_SECRET_KEY` | — | Si `s3` | Almacenamiento de objetos. |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` / `SMTP_FROM` | — | No | Correo de recuperación. |
 | `LOG_LEVEL` | `info` | No | Nivel de logs. |
-| `RATE_LIMIT_LOGIN_MAX` | `5` | No | Intentos por ventana. |
-| `RATE_LIMIT_LOGIN_WINDOW_MIN` | `15` | No | Ventana de bloqueo. |
+| `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` | `5` | No | Intentos por ventana. |
+| `LOGIN_RATE_LIMIT_WINDOW_MS` | `900000` | No | Ventana de bloqueo (15 minutos). |
 
 ### 2.2. Frontend (`apps/web/.env`)
 
@@ -55,25 +55,38 @@ Crear `.env` a partir de `.env.example`. Nunca versionar `.env`.
 ```bash
 cp .env.example .env
 docker compose up -d --build
-docker compose exec api pnpm prisma migrate deploy
-docker compose exec api pnpm prisma db seed
 ```
 
 - Web: `http://localhost:8080`
 - API: `http://localhost:3000/api`
 - Swagger: `http://localhost:3000/api/docs`
-- PostgreSQL: `localhost:5432`
+- PostgreSQL: `localhost:5433` (interno `5432`)
+
+El contenedor `db` ejecuta automáticamente `database/01-init-schema.sql` y `database/02-seed-data.sql` al crear un volumen nuevo. No ejecute `prisma migrate deploy` sobre esa base: registraría tablas ya existentes. Si necesita dejar `_prisma_migrations` coherente, ejecute una sola vez:
+
+```bash
+docker compose exec api ./node_modules/.bin/prisma migrate resolve --applied 20261129000000_init --schema prisma/schema.prisma
+```
 
 ### 3.2. Sin Docker
 
 ```bash
-pnpm install
+corepack pnpm install --frozen-lockfile
 docker compose up -d db
 cp .env.example apps/api/.env
-pnpm --filter api prisma migrate dev
-pnpm --filter api prisma db seed
-pnpm --filter api dev
-pnpm --filter web dev
+corepack pnpm --filter @servigest/shared build
+corepack pnpm --filter @servigest/api prisma:generate
+corepack pnpm --filter @servigest/api exec prisma migrate resolve --applied 20261129000000_init --schema prisma/schema.prisma
+corepack pnpm --filter @servigest/api dev
+corepack pnpm --filter @servigest/web dev
+```
+
+Si la base está vacía y prefiere que Prisma cree el esquema, use `prisma migrate deploy` y luego cargue los SQL de referencia:
+
+```bash
+corepack pnpm --filter @servigest/api exec prisma migrate deploy
+corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/01-init-schema.sql
+corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/schema.prisma --file ../../database/02-seed-data.sql
 ```
 
 ### 3.3. Instancia local aislada para pruebas
@@ -95,7 +108,7 @@ Para esta instancia, configurar `apps/api/.env` con `DATABASE_URL` apuntando a
 `127.0.0.1:5433` y ejecutar la API en `3001`; el frontend puede usar `5174` si
 `5173` está ocupado.
 
-### 3.3. `docker-compose.yml` de referencia
+### 3.4. `docker-compose.yml` de referencia
 
 ```yaml
 services:
@@ -142,7 +155,8 @@ volumes:
 
 - Desarrollo: `pnpm prisma migrate dev --name <descripcion>`.
 - Producción: `pnpm prisma migrate deploy` (nunca `db push`).
-- Seed: `pnpm prisma db seed` (idempotente; no ejecutar en producción con datos reales).
+- Datos de referencia y demo: `database/01-init-schema.sql` y `database/02-seed-data.sql`. No existe un `prisma/seed.ts`; el seed canónico son esos SQL. Ambos son idempotentes.
+- No ejecutar el seed demo en producción con datos reales.
 - Respaldo previo a migraciones en producción:
 
 ```bash
@@ -156,14 +170,15 @@ La verificación se realiza en local antes de desplegar, contra una base de prue
 ```bash
 docker compose up -d db
 pnpm install --frozen-lockfile
-pnpm lint
-pnpm typecheck
+pnpm -r typecheck
 pnpm --filter api prisma migrate deploy
 pnpm test
 pnpm test:integration
 pnpm test:e2e
 pnpm build
 ```
+
+> El script `lint` existe en `package.json`, pero ESLint aún no está declarado como dependencia ni configurado. Hasta que se agregue, las puertas efectivas son `typecheck`, pruebas y build.
 
 - Si alguna verificación falla, no se despliega.
 - Las pruebas E2E requieren `pnpm exec playwright install --with-deps`.
@@ -257,11 +272,11 @@ pg_restore --clean --if-exists -d "$DATABASE_URL" backup_20261115.dump
 
 > Cambiar o deshabilitar estas cuentas en cualquier ambiente público.
 
-## 10.1. Despliegue público del backend en Render
+### 10.1. Despliegue público del backend en Render
 
 Arquitectura prevista: **API en Render** (`render.yaml`) + **frontend en Vercel** (`vercel.json`) + PostgreSQL administrada de Render.
 
-### 10.1.1. Base de datos (lista y verificada)
+#### 10.1.1. Base de datos (lista y verificada)
 
 La instancia PostgreSQL administrada ya fue creada en Render (región Virginia) y su
 *External Database URL* es:
@@ -308,7 +323,7 @@ corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/sch
 > `prisma db execute` permite cargar los SQL sin necesidad de `psql`. Los archivos usan
 > `ON CONFLICT DO NOTHING`, así que son idempotentes.
 
-### 10.1.2. Crear el servicio de la API en Render
+#### 10.1.2. Crear el servicio de la API en Render
 
 1. En Render, crear un **Blueprint** apuntando a este repositorio y seleccionar
    `render.yaml`. Se creará el servicio web `servigest-api` con `runtime: docker`.
@@ -320,7 +335,7 @@ corepack pnpm --filter @servigest/api exec prisma db execute --schema prisma/sch
    workspace root ni `pnpm`; así las migraciones siempre quedan aplicadas.
 4. El *health check* apunta a `/api/health` y debe responder `status: UP`, `db: UP`.
 
-### 10.1.3. Variables que se completan después del frontend
+#### 10.1.3. Variables que se completan después del frontend
 
 `CORS_ORIGIN` y `WEB_URL` están declaradas con `sync: false`: Render pedirá sus valores
 al crear el Blueprint y deben ser la URL definitiva de Vercel (sin barra final).
@@ -332,7 +347,7 @@ Los nombres de las variables de límite de login son los que lee el código:
 `LOGIN_RATE_LIMIT_MAX_ATTEMPTS` y `LOGIN_RATE_LIMIT_WINDOW_MS` (15 minutos =
 `900000` ms).
 
-### 10.1.4. Verificación posterior
+#### 10.1.4. Verificación posterior
 
 ```powershell
 .\scripts\verificar-despliegue.ps1 -ApiUrl https://servigest-api.onrender.com
@@ -354,7 +369,9 @@ en verde**, incluido SSE.
 de Render está corregida y lista para crear el Blueprint. Falta ejecutar el despliegue
 con la cuenta de Render del equipo y publicar el frontend en Vercel. Rotar las
 credenciales demo antes de publicar. El almacenamiento local de adjuntos en Render es
-efímero; para producción se recomienda migrar a S3 (`STORAGE_DRIVER=s3`).
+efímero: el código solo implementa almacenamiento local, así que los adjuntos no deben
+usarse en producción hasta implementar S3 (ADR-009) o montar un volumen persistente.
+`STORAGE_DRIVER=s3` es una extensión prevista, no una función operativa.
 
 ## 11. Checklist de entrega reproducible
 

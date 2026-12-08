@@ -406,12 +406,11 @@ addBusinessHours(start, hours, pauseMinutes):
 
 - Migraciones con `prisma migrate dev --name <descripcion>` en desarrollo.
 - Producción: `prisma migrate deploy` (nunca `db push`).
-- Seed idempotente (`prisma db seed`) con:
-  - 4 roles, 4 estados base y parámetros por defecto.
-  - 4 usuarios (uno por rol) con contraseña `ServiGest2026*` (solo desarrollo).
-  - 3 clientes, 5 sedes, 8 equipos, 4 técnicos, 6 especialidades y 8 categorías.
-  - 60 solicitudes distribuidas en estados y fechas para alimentar el dashboard.
-  - Notificaciones e historial coherentes con las solicitudes.
+- El seed canónico son los SQL de `database/`, ejecutados de forma idempotente:
+  - `01-init-schema.sql`: extensiones, tablas, índices, 4 roles, catálogo de estados y parámetros por defecto.
+  - `02-seed-data.sql`: 4 usuarios (uno por rol) con contraseña `ServiGest2026*` (solo desarrollo), 3 clientes, 5 sedes, 8 equipos, 4 técnicos, 6 especialidades, 8 categorías, una solicitud demo con su historial y notificaciones.
+- No existe `apps/api/prisma/seed.ts` ni configuración `prisma.seed`; no use `prisma db seed`.
+- El contenedor `db` de Docker Compose carga ambos SQL al crear el volumen.
 - Datos de prueba documentados en `08-despliegue.md § 6`.
 
 ## 8. Retención y protección de datos

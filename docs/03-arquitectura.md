@@ -278,6 +278,8 @@ sequenceDiagram
 
 ## 9. Decisiones de arquitectura (ADR)
 
+> Cada decisión tiene una versión extendida con contexto, alternativas y consecuencias en [`docs/adr/`](adr/README.md). Este resumen se mantiene como vista rápida.
+
 ### ADR-001 · Express con capas explícitas
 
 - **Contexto:** se requiere Node.js con Express o NestJS y defensa individual del código.
